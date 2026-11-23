@@ -393,6 +393,7 @@ public:
     int next_control(Car& c) {
         auto& ms=route(c).movements;
         while(c.control_cursor<ms.size() && ms[c.control_cursor].end<=c.s.distance-c.s.length/2) ++c.control_cursor;
+        // A movement's claim stays with the rear while the front approaches the next control.
         for(size_t i=c.control_cursor;i<ms.size();++i) {
             auto& m=ms[i]; auto& con=connections[m.connection];
             if(con.role==3 || con.maneuver==3) continue;
@@ -400,6 +401,11 @@ public:
             if(!(committed && c.s.distance+c.s.length/2>=m.start)) return static_cast<int>(i);
         }
         return -1;
+    }
+    static bool can_wait_between(const Car& c, double exit, double next_entry) {
+        // At the next yield line the car's full body must clear the previous movement.
+        // The following gap applies to another vehicle, not to the yield line.
+        return next_entry-exit>=c.s.length;
     }
     int next_route(Car& c) {
         auto& ms=route(c).movements;
@@ -696,7 +702,7 @@ public:
         double end=m.end;
         for(auto& following:route(c).movements) {
             if(following.start<m.end) continue;
-            if(following.start-end>=c.s.length+4) break;
+            if(can_wait_between(c,end,following.start)) break;
             if(blocked(c,following.connection) || room_blocked(c,following.end,4)) return false;
             if(connections[following.connection].target>=0 && !physical_merge(c,following,snapshot)) return false;
             end=following.end;
@@ -951,7 +957,7 @@ public:
                     double end=m.end;
                     for(auto& f:route(c).movements) {
                         if(f.start<m.end) continue;
-                        if(f.start-end>=c.s.length+4) break;
+                        if(can_wait_between(c,end,f.start)) break;
                         if(connections[f.connection].target>=0) {
                             auto choice=merge_choice(c,observe_merge(c,f,merge_snapshot),cruise(c));
                             if(!choice.clear || blocked(c,f.connection)) {i.priority=false;i.decision.reason="waiting before short link for the next yield";break;}

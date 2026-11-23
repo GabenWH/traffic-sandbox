@@ -2,6 +2,7 @@
 #include <cassert>
 #include <ctime>
 #include <iostream>
+#include <iterator>
 #include <string_view>
 #include <initializer_list>
 
@@ -217,6 +218,92 @@ void test_room_checks_across_lanes() {
     assert(!engine.path_clear(query, 0, snapshot));
 }
 
+void test_divided_road_two_stage_yield() {
+    Engine engine(15);
+    constexpr int near_side = 0, far_side = 1, through = 2;
+    constexpr int approach_lane = 0, near_connector = 1, refuge_lane = 2;
+    constexpr int far_connector = 3, westbound_entry = 4, westbound_connector = 5, westbound_exit = 6;
+    constexpr int westbound_departure = 7;
+    constexpr double near_start = 90, near_end = 110, far_start = 127, far_end = 161;
+    const NTConnection network[] = {
+        {0, 0, 0, 0, -1, 0, 1, 0, -10},
+        {1, 0, 1, 0, westbound_exit, 0, 1, 0, 27},
+        {1, 0, 0, 0, -1, -1, 0, 10, 37},
+    };
+    const NTRelation relations[] = {
+        {near_side, near_side, 1}, {far_side, far_side, 1}, {through, through, 1},
+        {far_side, through, 3}, {through, far_side, 1},
+    };
+    assert(nt_network_sparse(&engine, network, 3, relations, 5) == 0);
+    assert(nt_connection_key(&engine, near_side, near_connector) == 0);
+    assert(nt_connection_key(&engine, far_side, far_connector) == 0);
+    assert(nt_connection_key(&engine, through, westbound_connector) == 0);
+
+    // The 17 ft refuge holds one 14 ft car, with its rear clear of the first crossing.
+    const NTPoint turn_points[] = {{0, -100}, {0, 37}, {-24, 37}, {-280, 37}};
+    const NTSection turn_sections[] = {
+        {0, near_start, 0, approach_lane}, {near_start, near_end, 0, near_connector},
+        {near_end, far_start, 0, refuge_lane}, {far_start, far_end, 0, far_connector},
+        {far_end, 417, 0, westbound_exit},
+    };
+    const NTMovement turn_movements[] = {
+        {near_start, near_end, -1, near_side, approach_lane},
+        {far_start, far_end, -1, far_side, refuge_lane},
+    };
+    int turn_route = nt_route(&engine, turn_points, 4, turn_sections, 5, turn_movements, 2);
+    assert(turn_route >= 0);
+
+    const NTPoint through_points[] = {{220, 37}, {-280, 37}};
+    const NTSection through_sections[] = {
+        {0, 210, 0, westbound_entry}, {210, 230, 0, westbound_connector},
+        {230, 244, 0, westbound_departure}, {244, 500, 0, westbound_exit},
+    };
+    const NTMovement through_movement{210, 230, -1, through, westbound_entry};
+    int through_route = nt_route(&engine, through_points, 2, through_sections, 4, &through_movement, 1);
+    assert(through_route >= 0);
+
+    constexpr int through_count = 3;
+    add_car(engine, 0, turn_route, "turning", 81, 12);
+    // A moving platoon keeps the far-side yield closed while the turn reaches the refuge.
+    for (int i = 0; i < through_count; ++i)
+        add_car(engine, i + 1, through_route, ("through-" + std::to_string(i)).c_str(), 222 - 65*i, 22);
+    assert(nt_claim(&engine, 1, through) == 0);
+
+    Car& turning = engine.car(0);
+    int blocked_at_yield_ticks = 0;
+    bool cleared_far_side = false;
+    for (int tick = 0; tick < 400; ++tick) {
+        assert(nt_step(&engine, 0.05) == 0);
+        const double front = turning.s.distance + turning.s.length/2;
+        const double rear = turning.s.distance - turning.s.length/2;
+        const bool far_blocked = engine.blocked_by_claims(turning, far_side);
+        if (tick == 0) {
+            assert(far_blocked);
+            assert(engine.has(turning, near_side));
+        }
+        if (front > near_start)
+            assert(engine.has(turning, near_side) == (rear < near_end));
+        if (far_blocked) {
+            assert(front <= far_start + 1e-8);
+            assert(!engine.has(turning, far_side));
+            if (rear >= near_end && std::abs(front - far_start) < 1e-8 && turning.s.speed == 0)
+                ++blocked_at_yield_ticks;
+        }
+        if (front > far_start + 1e-8) {
+            assert(blocked_at_yield_ticks > 1);
+            assert(engine.has(turning, far_side) == (rear < far_end));
+        }
+        for (auto a = engine.cars.begin(); a != engine.cars.end(); ++a)
+            for (auto b = std::next(a); b != engine.cars.end(); ++b)
+                assert(!Engine::overlaps(*a->second, *b->second));
+        if (rear >= far_end) {
+            cleared_far_side = true;
+            break;
+        }
+    }
+    assert(cleared_far_side);
+}
+
 double decision_cpu_seconds(int junctions, bool merge) {
     Engine engine(25);
     std::vector<NTConnection> network;
@@ -300,6 +387,10 @@ int check_arrival_scaling() {
 int main(int argc, char** argv) {
     if (argc == 2) {
         const std::string_view mode = argv[1];
+        if (mode == "two-stage-yield") {
+            test_divided_road_two_stage_yield();
+            return 0;
+        }
         if (mode == "arrival") return check_arrival_scaling();
         return check_scaling(mode == "merge");
     }

@@ -26,6 +26,9 @@ class NativeTrafficIndexTests(unittest.TestCase):
     def test_merge_candidates_and_intersection_bookkeeping(self):
         self.run_native()
 
+    def test_divided_road_two_stage_yield(self):
+        self.run_native('two-stage-yield')
+
     def test_merge_observations_scale_with_local_traffic(self):
         self.run_native('merge')
 
