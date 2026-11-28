@@ -8,7 +8,9 @@ from types import SimpleNamespace
 from mobility import nearest_lane_position, vehicle_route_points,LaneTraversal,lane_position_at_distance
 from models import polyline_length
 from vehicle import CAR_COLORS, VehicleAppearance
+from driver_store import VehicleDriver, bind_vehicle_driver
 from fleet_cargo import VehicleCargo
+from supply_store import SupplyBalances, bind_vehicle_cargo
 
 
 @dataclass
@@ -23,7 +25,7 @@ class FleetVehicle:
     width: float = 6.0
     phase: str = 'parked'
     cargo: dict = field(default_factory=dict)
-    driver: int | None = None
+    driver: int | None = VehicleDriver()
     destination: str | None = None
     trips: int = 0
     distance_feet: float = 0.0
@@ -54,7 +56,11 @@ class FleetVehicle:
 
     def __setattr__(self, name, value):
         previous = self.__dict__.get(name)
-        if name=='cargo':value=VehicleCargo(value,self)
+        if name == 'cargo':
+            if isinstance(previous, SupplyBalances):
+                previous.replace(value)
+                return
+            value = VehicleCargo(value, self)
         object.__setattr__(self, name, value)
         if name == 'color' and previous != value:
             actor = self.__dict__.get('_actor')
@@ -80,6 +86,8 @@ class PersistentFleet:
     def __init__(self, transit, sites):
         self.transit, self.sites = transit, sites
         self.vehicles, self.routes = {}, BoundedCache()
+        self.relationship_store = None
+        self.drivers = None
         self.arrivals = []
         self.routing=None
         self.background=False
@@ -100,6 +108,8 @@ class PersistentFleet:
         self._presentation_revision = 0
 
     def add(self, vehicle):
+        if isinstance(vehicle.cargo, SupplyBalances) or vehicle.__dict__.get('_driver_store') is not None:
+            raise ValueError('Vehicle already belongs to a live map')
         if not vehicle.id or vehicle.id in self.vehicles or vehicle.site not in self.sites:
             raise ValueError('Vehicle needs a unique ID and known parking site')
         if any(not isfinite(x) or x < 0 for x in (vehicle.fuel_liters, vehicle.capacity, vehicle.liters_per_mile)):
@@ -109,6 +119,18 @@ class PersistentFleet:
         space = self._available_space(vehicle, vehicle.site)
         if space is False:
             raise ValueError('No initial parking space')
+        if self.relationship_store is not None:
+            cargo, driver = vehicle.cargo, vehicle.driver
+            try:
+                with self.relationship_store.transaction():
+                    bind_vehicle_cargo(self.relationship_store, vehicle)
+                    if self.drivers is not None:
+                        bind_vehicle_driver(self.drivers, vehicle, driver)
+            except BaseException:
+                object.__setattr__(vehicle, 'cargo', cargo)
+                vehicle.__dict__.pop('_driver_store', None)
+                vehicle.driver = driver
+                raise
         vehicle.parking_space_id = space
         self.vehicles[vehicle.id] = vehicle
         self.vehicle_changed(vehicle.id)

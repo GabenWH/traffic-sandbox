@@ -117,12 +117,13 @@ def build_scenario(city, *, cars=1000, seed=42, start_hour=6, population=None,co
     for home in homes:
         for size in sizes[home.id]:
             hid=f'household-{runtime._next_household}';runtime._next_household+=1
-            members=[]
+            people=[]
             for k in range(size):
                 pid=runtime._next_person;runtime._next_person+=1
                 person=Resident(pid,home.id,pid%2==0,mode='walk',workplace=None)
-                runtime.residents[pid]=person;members.append(pid);runtime._membership[pid]=hid
-            runtime.households[hid]=Household(hid,home.id,members,memory=HousingMemory(updated_at=start))
+                people.append(person)
+            members = [person.id for person in people]
+            runtime._install_household(Household(hid,home.id,members,memory=HousingMemory(updated_at=start)), people)
             first_worker=next((pid for pid in members if runtime.residents[pid].worker),None)
             if first_worker is not None:drivers.append((first_worker,hid))
     slots=[b.id for b in workplaces for _ in range(b.jobs)]

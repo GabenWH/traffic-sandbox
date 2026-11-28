@@ -56,7 +56,8 @@ class ResidentResourceTests(unittest.TestCase):
         runtime,home,target,cafe,bakery,market=neighborhood()
         h=runtime.invite_household(target.id,1)
         runtime.import_resources(market.id,'food',20)
-        runtime.jobs['existing']={'source':market.id,'destination':target.id,
+        truck = runtime.commission_truck(market.id)
+        runtime.jobs[truck.id]={'source':market.id,'destination':target.id,
             'resource':'food','amount':3,'reserved':3,'stage':'to_source'}
         self.assertFalse(runtime.request_shopping(h.members[0],market.id,'food',3))
         self.assertEqual(market.inventory.amounts['food'],20)
@@ -280,8 +281,8 @@ class ConstructionCompanyTests(unittest.TestCase):
     def test_builder_retrieves_car_at_company_before_going_home(self):
         from persistent_fleet import FleetVehicle
         runtime,site,p=self.runtime()
-        p.mode='car';p.car_id='builder-car'
-        runtime.fleet.add(FleetVehicle(p.car_id,'car',p.home,driver=p.id))
+        p.mode='car'
+        runtime.fleet.add(FleetVehicle('builder-car','car',p.home,driver=p.id))
         runtime._safe_depart(p);runtime.update(1400)
         self.assertEqual(p.worksite,site.id)
         self.assertEqual(p.state,'work')
@@ -315,8 +316,8 @@ class ConstructionCompanyTests(unittest.TestCase):
         runtime.import_resources(market.site,'food',20)
         runtime.request_shopping(p.id,market.site);runtime.update(1800)
         self.assertEqual(p.state,'home')
-        p.mode='car';p.car_id='builder-car'
-        runtime.fleet.add(FleetVehicle(p.car_id,'car',p.home,driver=p.id))
+        p.mode='car'
+        runtime.fleet.add(FleetVehicle('builder-car','car',p.home,driver=p.id))
         runtime._safe_depart(p);runtime.update(1400)
         self.assertEqual(p.worksite,site.id)
         self.assertEqual(p.state,'work')

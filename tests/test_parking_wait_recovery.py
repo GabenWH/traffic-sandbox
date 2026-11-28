@@ -46,9 +46,9 @@ class ParkingWaitRecoveryTests(unittest.TestCase):
         runtime = self.runtime(fallback_trip_seconds=0)
         runtime.work_end = 200
         person = worker(runtime, car=False)
-        person.mode, person.car_id = 'car', 'nearby-car'
+        person.mode = 'car'
         # An already parked car is within walking reach of home but not work.
-        runtime.fleet.add(FleetVehicle(person.car_id, 'car', 'b', driver=person.id))
+        runtime.fleet.add(FleetVehicle('nearby-car', 'car', 'b', driver=person.id))
         self.assertTrue(runtime._safe_depart(person))
         self.assertEqual(runtime.parking_trips.plans[person.id]['stage'], 'walk_to_car')
         for index, endpoint in enumerate(runtime.parking_trips.options('job')):

@@ -1,7 +1,7 @@
 """Packed resident columns with lightweight compatible Resident views.
 
-Numeric array buffers own all stored fields. Strings are interned once in a
-shared code table; no object-dtype arrays or per-resident dictionaries remain.
+Standalone tables own every field. Authored-city tables read address and
+employment through the map's relationship store; other fields stay packed.
 Views preserve identity for event/trip callers which hold a Resident reference.
 """
 import numpy as np
@@ -38,6 +38,16 @@ def _field(name):
         def get(person):
             table=person._table
             return person._values[name] if table is None else int(table.columns[name][person._row])
+    elif name in ('home', 'workplace', 'worksite', 'car_id'):
+        def get(person):
+            table = person._table
+            if table is None:
+                return person._values[name]
+            if table.relationships is not None:
+                if name == 'car_id':
+                    return table.relationships.drivers.car_for(person.id)
+                return table.relationships.resident_value(person.id, name)
+            return table.labels[table.columns[name][person._row]]
     elif name in ('worker','return_due'):
         def get(person):
             table=person._table
@@ -66,9 +76,12 @@ class ResidentTable(MutableMapping):
     live in NumPy numeric columns, with vectorized population aggregation.
     """
     flags={'worker','return_due'}
-    def __init__(self,residents=()):
+    def __init__(self,residents=(), *, relationships=None, assign_workplace=None):
+        self.relationships = relationships
+        self.assign_workplace = assign_workplace
         self._storage=NumericColumns({name:np.int64 if name=='id' else np.int8 if name in self.flags else np.int32
-                                      for name in Resident.__dataclass_fields__})
+                                      for name in Resident.__dataclass_fields__
+                                      if relationships is None or name not in ('home', 'workplace', 'worksite', 'car_id')})
         self.labels=[None];self.codes={None:0}
         self._views=[];self._sparse={};self._free=[];self._count=0
         for person in residents:self[person.id]=person
@@ -102,10 +115,26 @@ class ResidentTable(MutableMapping):
         return int(value) if name=='id' else bool(value) if name in self.flags else self.labels[value]
 
     def write(self,name,row,value):
+        if self.relationships is not None and name in ('home', 'workplace', 'worksite', 'car_id'):
+            if name == 'workplace' and self.assign_workplace is not None:
+                self.assign_workplace(int(self.columns['id'][row]), value)
+                return
+            if name == 'car_id':
+                self.relationships.drivers.set_car(int(self.columns['id'][row]), value)
+                return
+            if name == 'home':
+                raise ValueError('Move the household to change its address')
+            self.relationships.set_assignment(int(self.columns['id'][row]), name, value)
+            return
         if name=='id' and value!=self.columns['id'][row]:raise ValueError('Remove and reinsert a resident to change its ID')
         self.columns[name][row]=self._encode(name,value)
 
     def __setitem__(self,key,person):
+        if self.relationships is not None:
+            raise ValueError('Install each city resident with their household')
+        self._insert(key, person)
+
+    def _insert(self,key,person):
         if isinstance(key,bool) or not isinstance(key,int) or not isinstance(person,Resident) or key!=person.id:
             raise ValueError('Resident key must match its integer ID')
         if key in self:
@@ -124,6 +153,9 @@ class ResidentTable(MutableMapping):
         person._table=self;person._row=row;person._values=None;self._count+=1
 
     def __delitem__(self,key):
+        if self.relationships is not None:
+            raise ValueError('Cannot remove a city resident outside their household')
+
         row=self._row_for(key);person=self._views[row]
         person._values={name:self.read(name,row) for name in self.columns}
         person._table=None;person._row=-1

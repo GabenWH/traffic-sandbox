@@ -1,5 +1,6 @@
 """Owner-thread travel observations and commuter habits between simulated days."""
 from collections import Counter,defaultdict
+from copy import deepcopy
 from hashlib import blake2b
 from math import isfinite
 
@@ -58,8 +59,8 @@ class TravelLearning:
 
     def to_dict(self):
         return dict(estimates=dict(self.estimates),model_day=self.model_day,
-                    samples=[dict(day=day,links=rows) for day,rows in sorted(self.samples.items())],
-                    habits=[dict(key=list(key),plan=plan) for key,plan in self.habits.items()])
+                    samples=[dict(day=day,links=deepcopy(rows)) for day,rows in sorted(self.samples.items())],
+                    habits=[dict(key=list(key),plan=deepcopy(plan)) for key,plan in self.habits.items()])
 
     @classmethod
     def from_dict(cls,data):

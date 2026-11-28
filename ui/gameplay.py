@@ -4,6 +4,14 @@ from city import Building
 from households import DAY
 
 
+def retire_city_runtime(runtime):
+    if runtime is not None:
+        try:
+            runtime.close()
+        finally:
+            runtime.transit.traffic._discard_native()
+
+
 class CityGameplayMixin:
     def prepare_city_runtime(self,city):
         from city_simulation import CitySimulation
@@ -21,8 +29,11 @@ class CityGameplayMixin:
         return traffic,construction,runtime
 
     def install_city_runtime(self,prepared):
+        retired = self.city_simulation
         self.road_vehicles,self.construction_simulation,self.city_simulation=prepared
         self.test_traffic=self.road_vehicles
+        if retired is not self.city_simulation:
+            retire_city_runtime(retired)
 
     def _gameplay_building(self):
         selected=getattr(getattr(self,'inspector_tool',None),'selected',None)

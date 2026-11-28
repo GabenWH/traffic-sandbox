@@ -81,11 +81,12 @@ log(stage='bus_network',lines=len(runtime.transit.lines),buses=len(runtime.trans
 # Bulk seed identities; call real assignment/scheduling once to avoid timing repeated UI invitations.
 for home in homes:
  for j in range(home.residents//4):
-  hid=f'household-{runtime._next_household}';runtime._next_household+=1;members=[]
+  hid=f'household-{runtime._next_household}';runtime._next_household+=1;people=[]
   for k in range(4):
    pid=runtime._next_person;runtime._next_person+=1
-   runtime.residents[pid]=Resident(pid,home.id,k<2,mode='bus',workplace=None);members.append(pid);runtime._membership[pid]=hid
-  runtime.households[hid]=Household(hid,home.id,members,memory=HousingMemory())
+   people.append(Resident(pid,home.id,k<2,mode='bus',workplace=None))
+  members=[person.id for person in people]
+  runtime._install_household(Household(hid,home.id,members,memory=HousingMemory()), people)
 runtime._refresh_occupancy();runtime._sync_workforce_mode()
 log(stage='population_seeded',residents=len(runtime.residents))
 if AUTHORED:

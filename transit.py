@@ -17,6 +17,7 @@ from models import polyline_length
 from traffic_testbed import RoadVehicleSimulation
 from walking_cache import WalkingRouteCache, walking_geometry_key
 from vehicle import VehicleAppearance
+from riding_store import RiderRoster, RidingStore
 
 
 def _positive(value, name, zero=False):
@@ -55,13 +56,19 @@ class Bus:
     width: float = 8.0
     phase: str = field(default='docked', init=False)
     stop_index: int = field(default=0, init=False)
-    passengers: list[int] = field(default_factory=list, init=False)
     distance_feet: float = field(default=0.0, init=False)
     ready_at: float = field(default=0.0, init=False)
     position: tuple = field(default=(0, 0), init=False)
     berthed: bool = field(default=False, init=False)
     _car: object = field(default=None, init=False, repr=False)
     _last_distance: float = field(default=0.0, init=False, repr=False)
+
+
+    @property
+    def passengers(self):
+        """Return a snapshot of the current boarding order."""
+        riding = getattr(self, '_riding', None)
+        return RiderRoster() if riding is None else riding.roster(self.id)
 
 
 @dataclass
@@ -73,11 +80,16 @@ class Passenger:
     line_id: str | None = None
     board_stop: str | None = None
     alight_stop: str | None = None
-    bus_id: str | None = None
     final_walk: object = None
     arrived_at: float | None = None
     itinerary: list = field(default_factory=list)
     leg_index: int = 0
+
+
+    @property
+    def bus_id(self):
+        riding = getattr(self, '_riding', None)
+        return None if riding is None else riding.vehicle_for(self.id)
 
 
 class TransitSimulation:
@@ -94,16 +106,12 @@ class TransitSimulation:
         self.engine = self.traffic._native_backend(city).engine
         self.revision = city.mobility_revision
         self.time = self.traffic.elapsed_time
-        self.stops, self.lines, self.buses, self.people = {}, {}, {}, {}
-        self.legs, self.leg_lengths, self.queues = {}, {}, {}
-        self.line_plans = {}
-        self._next_departure = {}
+        self._riding = None
+        self._empty_service_records()
         self.events = EventHistory()
-        self._walk_routes = OrderedDict()
         self.walk_route_limit = 512
         self._next_geometry_trim = self.time+60
         self._walk_trim_size = 0
-        self._walk_cache = WalkingRouteCache()
         self.vehicle_arrivals = deque()
         self.person_arrivals = deque()
         self.arrival_observer = None
@@ -111,6 +119,24 @@ class TransitSimulation:
         # Compile during service setup, rather than pausing a movement tick on
         # the first walker. Caches belong to this immutable network revision.
         if city.pedestrian_network.lanes:city.pedestrian_network.prepare()
+
+    def _empty_service_records(self):
+        self.stops, self.lines, self.buses, self.people = {}, {}, {}, {}
+        self.legs, self.leg_lengths, self.queues = {}, {}, {}
+        self.line_plans, self._next_departure = {}, {}
+        self._walk_routes = OrderedDict()
+        self._walk_cache = WalkingRouteCache()
+
+    def bind_riding_store(self, shared):
+        if self.people or self.buses:
+            raise RuntimeError('Bind the riding store before creating transit records')
+        self._riding = RidingStore(shared)
+
+    @property
+    def riding(self):
+        if self._riding is None:
+            self._riding = RidingStore()
+        return self._riding
 
     def _check_network(self):
         if self.city.mobility_revision != self.revision:
@@ -160,7 +186,9 @@ class TransitSimulation:
             self.queues[(line.id, stop)] = deque()
 
     def add_bus(self, bus):
-        if not bus.id or bus.id in self.buses or bus.line_id not in self.lines:
+        if getattr(bus, '_riding', None) is not None:
+            raise ValueError('Bus already belongs to a transit simulation')
+        if not isinstance(bus.id, str) or not bus.id or bus.id in self.buses or bus.line_id not in self.lines:
             raise ValueError('Bus needs a unique ID and a known line')
         if isinstance(bus.capacity, bool) or not isinstance(bus.capacity, int) or bus.capacity < 1:
             raise ValueError('Bus capacity must be a positive integer')
@@ -175,7 +203,17 @@ class TransitSimulation:
         line = self.lines[bus.line_id]
         bus.ready_at = max(self.time, bus.service_at) + line.dwell_seconds
         bus.position = self.stops[line.stop_ids[0]].road_position.point
+        self._register_bus(bus)
+
+    def _register_bus(self, bus):
+        self.riding.register_bus(bus.id)
+        bus._riding = self.riding
         self.buses[bus.id] = bus
+
+    def _register_person(self, person):
+        self.riding.register_person(person.id)
+        person._riding = self.riding
+        self.people[person.id] = person
 
     def _walk(self, a, b):
         if dist(a, b) < 1e-7:
@@ -227,12 +265,13 @@ class TransitSimulation:
         person = previous or Passenger(person_id, tuple(origin), tuple(destination))
         person.origin, person.destination = tuple(origin), tuple(destination)
         person.phase, person.arrived_at = 'planned', None
-        person.line_id = person.board_stop = person.alight_stop = person.bus_id = person.final_walk = None
+        person.line_id = person.board_stop = person.alight_stop = person.final_walk = None
         person.itinerary,person.leg_index=legs,0
         person.final_walk=last
         if legs:
             person.line_id,person.board_stop,person.alight_stop=legs[0]['line'],legs[0]['board'],legs[0]['alight']
-        self.people[person.id] = person
+        if previous is None:
+            self._register_person(person)
         self._start_walk(person, first, 'walking_to_stop' if legs else 'walking_direct')
         return person
 
@@ -348,9 +387,8 @@ class TransitSimulation:
         stop = line.stop_ids[bus.stop_index]
         alighting = [p for p in bus.passengers if self.people[p].alight_stop == stop]
         for person_id in alighting:
-            bus.passengers.remove(person_id)
+            self.riding.alight(person_id, bus.id)
             person = self.people[person_id]
-            person.bus_id = None
             self._event('alight', person=person_id, bus=bus.id, stop=stop)
             person.leg_index+=1
             if person.leg_index<len(person.itinerary):
@@ -396,13 +434,13 @@ class TransitSimulation:
         passengers = tuple(bus.passengers)
         if not passengers:
             return
+        self.riding.unload(bus.id)
         for person_id in passengers:
             person = self.people[person_id]
-            person.phase, person.bus_id, person.board_stop = 'waiting', None, stop
+            person.phase, person.board_stop = 'waiting', stop
             self._event('alight', person=person_id, bus=bus.id, stop=stop, reason=reason)
             self._event('wait', person=person_id, stop=stop)
         self.queues[(bus.line_id, stop)].extendleft(reversed(passengers))
-        bus.passengers.clear()
 
     def _service(self, bus):
         if bus.phase != 'docked' or self.time < bus.service_at:
@@ -430,10 +468,12 @@ class TransitSimulation:
             bus.berthed = True
             bus.ready_at = max(bus.ready_at, self.time + line.dwell_seconds)
         queue = self.queues[(bus.line_id, stop)]
-        while queue and len(bus.passengers) < bus.capacity:
-            person = self.people[queue.popleft()]
-            person.phase, person.bus_id = 'riding', bus.id
-            bus.passengers.append(person.id)
+        board_count = min(len(queue), bus.capacity - len(bus.passengers)) if queue else 0
+        for _ in range(board_count):
+            person = self.people[queue[0]]
+            self.riding.board(person.id, bus.id)
+            queue.popleft()
+            person.phase = 'riding'
             bus.ready_at = max(bus.ready_at, self.time) + line.boarding_seconds
             self._event('board', person=person.id, bus=bus.id, stop=stop)
         if self.time + 1e-8 < bus.ready_at:

@@ -4,6 +4,7 @@ Recipe/care rates are fictional scenario units. No diagnostic or medical model
 is implied by a completed care visit. Road movement is owned by shared C++.
 """
 from collections import Counter,deque
+from contextlib import nullcontext
 from dataclasses import dataclass,asdict
 from town_simulation import TownSimulation
 from models import ResourceInventory
@@ -67,8 +68,10 @@ class ServiceTown(TownSimulation):
 
     def incoming(self, site, resource):
         """Both collection and delivery satisfy the same outstanding demand."""
-        return sum(j['amount'] for j in self.jobs.values()
-                   if j['destination']==site and j['resource']==resource and j['stage']!='return') + sum(
+        freight = (self.jobs.incoming(site, resource) if hasattr(self.jobs, 'incoming') else
+                   sum(j['amount'] for j in self.jobs.values() if j['destination']==site
+                       and j['resource']==resource and j['stage']!='return'))
+        return freight + sum(
             v['amount'] for v in self.visits.values() if v['purpose']=='shopping'
             and v['origin']==site and v['resource']==resource)
 
@@ -228,20 +231,32 @@ class ServiceTown(TownSimulation):
             used=site['building'].inventory.consume('food',wanted)[1] if wanted>0 else 0
             self.consumed+=used;self.unmet+=wanted-used
 
+    def _freight_transaction(self):
+        store = getattr(self, 'relationship_store', None)
+        return store.transaction() if store is not None else nullcontext()
+
     def _logistics(self):
         for site,(vid,finish,operation) in list(self.bay_active.items()):
             if finish>self.time+1e-8:continue
-            v=self.fleet.vehicles[vid];job=self.jobs[vid];v.phase='parked'
-            if operation=='load':
-                v.cargo[job['resource']]=job['amount'];job['reserved']=0
-                job['stage']='outbound'
-            else:
-                inv=self.sites[site]['building'].inventory.amounts
-                resource=job['resource']
-                amount=v.cargo.get(resource,0)
-                if amount:ResourceInventory(v.cargo).transfer_to(self.sites[site]['building'].inventory,resource,amount)
-                job['stage']='return';self.deliveries+=1
-                self._note('unload',site=site,resource=resource,vehicle=vid)
+            v = self.fleet.vehicles[vid]
+            job = self.jobs[vid]
+            resource = job['resource']
+            with self._freight_transaction():
+                if operation == 'load':
+                    if v.cargo.get(resource, 0):
+                        raise ValueError('Loading would overwrite existing freight cargo')
+                    v.cargo[resource] = job['amount']
+                    self.jobs[vid] = dict(job, reserved=0, stage='outbound')
+                else:
+                    amount = v.cargo.get(resource, 0)
+                    if amount != job['amount']:
+                        raise ValueError('Freight delivery and cargo disagree')
+                    ResourceInventory(v.cargo).transfer_to(self.sites[site]['building'].inventory, resource, amount)
+                    self.jobs[vid] = dict(job, stage='return')
+            v.phase = 'parked'
+            if operation == 'unload':
+                self.deliveries += 1
+                self._note('unload', site=site, resource=resource, vehicle=vid)
             del self.bay_active[site]
         for site,queue in self.handling.items():
             if queue and site not in self.bay_active:
@@ -255,7 +270,7 @@ class ServiceTown(TownSimulation):
             if v.phase!='parked':continue
             if job['stage']=='to_source':
                 if v.site==job['source']:
-                    v.phase='queued_handling';job['stage']='loading'
+                    self.jobs[vid]=dict(job,stage='loading');v.phase='queued_handling'
                     self.handling[v.site].append((vid,'load'))
                 else:self.fleet.dispatch(vid,job['source'])
             elif job['stage']=='outbound':self.fleet.dispatch(vid,job['destination'])
@@ -276,7 +291,7 @@ class ServiceTown(TownSimulation):
                     requests.append(dict(site=sid,resource=resource,amount=needed))
         self.requests=requests
         for v in self.fleet.vehicles.values():
-            if v.kind!='truck' or v.phase!='parked' or v.id in self.jobs:continue
+            if v.kind!='truck' or v.phase!='parked' or v.id in self.jobs or any(v.cargo.values()):continue
             for req in requests:
                 key=(req['site'],req['resource'])
                 if key in outstanding:continue
@@ -293,9 +308,10 @@ class ServiceTown(TownSimulation):
                 if resource is None or truck is None:continue
                 amount=material_load(resource,truck,requested=min(v.capacity,req['amount']),available=inv[req['resource']])
                 if amount<=0:continue
-                self.sites[source]['building'].consume_resource(req['resource'],amount)
-                self.jobs[v.id]=dict(source=source,destination=req['site'],resource=req['resource'],amount=amount,
-                                      reserved=amount,stage='to_source')
+                with self._freight_transaction():
+                    self.sites[source]['building'].consume_resource(req['resource'],amount)
+                    self.jobs[v.id]=dict(source=source,destination=req['site'],resource=req['resource'],amount=amount,
+                                          reserved=amount,stage='to_source')
                 outstanding.add(key);break
 
     def _arrivals(self):
@@ -307,10 +323,10 @@ class ServiceTown(TownSimulation):
             elif vid in self.jobs:
                 job=self.jobs[vid]
                 if job['stage']=='to_source':
-                    v.phase='queued_handling';job['stage']='loading'
+                    self.jobs[vid]=dict(job,stage='loading');v.phase='queued_handling'
                     self.handling[v.site].append((vid,'load'))
                 elif job['stage']=='outbound':
-                    v.phase='queued_handling';job['stage']='unloading'
+                    self.jobs[vid]=dict(job,stage='unloading');v.phase='queued_handling'
                     self.handling[v.site].append((vid,'unload'))
                 elif job['stage']=='return':del self.jobs[vid]
         self.fleet.arrivals.clear()

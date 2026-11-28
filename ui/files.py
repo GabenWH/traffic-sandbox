@@ -4,14 +4,17 @@ from __future__ import annotations
 
 import csv
 import json
+from sqlite3 import Error as DatabaseError
 from tkinter import filedialog, messagebox
 
 from city import CityMap
 from config import DEFAULT_SPEED_LIMIT_MPH
 from land_ports import ensure_western_land_port
-from persistence import WorldFormatError, world_from_dict, world_to_dict
+from persistence import world_from_dict, world_to_dict
 from simulation import TrafficSimulation
 from units import mph_to_display, speed_unit
+from world_file import write_world_file
+from .gameplay import retire_city_runtime
 
 
 class FileActionsMixin:
@@ -117,10 +120,8 @@ class FileActionsMixin:
                 camera_x=self.camera_x, camera_y=self.camera_y, camera_zoom=self.camera_zoom,
                 camera_3d=self.camera_3d_state(),
             )
-            with open(path, "w", encoding="utf-8") as output:
-                json.dump(state, output, indent=2, allow_nan=False)
-                output.write("\n")
-        except (OSError,ValueError,RuntimeError) as error:
+            write_world_file(path, state)
+        except (OSError, TypeError, ValueError, OverflowError, RuntimeError, DatabaseError) as error:
             messagebox.showerror(
                 "Save world", f"Could not save the world:\n{error}", parent=self.root,
             )
@@ -130,13 +131,19 @@ class FileActionsMixin:
             "New world", "Create a new blank world? Unsaved changes will be lost.",
         ):
             return
+        try:
+            city = CityMap()
+            ensure_western_land_port(city)
+            prepared = self.prepare_city_runtime(city) if getattr(self, "city_simulation", None) is not None else None
+        except (OSError, ValueError, RuntimeError, DatabaseError) as error:
+            messagebox.showerror("New world", f"Could not create the world:\n{error}", parent=self.root)
+            return
         self.clear_cars()
         self.construction_simulation.clear_trips()
         self.simulation = TrafficSimulation()
-        self.city_map = CityMap()
-        ensure_western_land_port(self.city_map)
-        if getattr(self,"city_simulation",None) is not None:
-            self.install_city_runtime(self.prepare_city_runtime(self.city_map))
+        self.city_map = city
+        if prepared is not None:
+            self.install_city_runtime(prepared)
         self.restore_3d_camera(None)
         self.blank_map = True
         self.select_lane(self.simulation.lanes[0])
@@ -154,11 +161,11 @@ class FileActionsMixin:
         try:
             with open(path, encoding="utf-8") as source:
                 loaded = world_from_dict(json.load(source))
+            ensure_western_land_port(loaded.city_map)
             prepared = None
             if getattr(self,"city_simulation",None) is not None:
-                ensure_western_land_port(loaded.city_map)
                 prepared = self.prepare_city_runtime(loaded.city_map)
-        except (OSError, json.JSONDecodeError, WorldFormatError, ValueError) as error:
+        except (OSError, TypeError, ValueError, OverflowError, RuntimeError, DatabaseError) as error:
             messagebox.showerror(
                 "Load world", f"Could not load the world:\n{error}", parent=self.root,
             )
@@ -172,7 +179,6 @@ class FileActionsMixin:
         self.city_map = loaded.city_map
         if prepared is not None:
             self.install_city_runtime(prepared)
-        ensure_western_land_port(self.city_map)
         self.blank_map = True
         self.unit_system = loaded.unit_system
         self.camera_x = loaded.camera_x
@@ -186,4 +192,5 @@ class FileActionsMixin:
         if messagebox.askyesno("Exit simulator", "Exit the freeway simulator?"):
             if self.view3d is not None:
                 self.view3d.close()
+            retire_city_runtime(getattr(self, "city_simulation", None))
             self.root.destroy()

@@ -239,6 +239,8 @@ class TownSimulation:
                          distance=s['road_position'].distance, walk_point=s['walk_point'],
                          parking_capacity=s['parking_capacity']) for sid,s in self.sites.items()}
         buses = [dict((k,v) for k,v in asdict(b).items() if not k.startswith('_')) for b in self.transit.buses.values()]
+        for bus in buses:
+            bus['passengers'] = []  # checkpoint() requires quiescent service
         vehicles = [dict((k,v) for k,v in asdict(f).items() if not k.startswith('_')) for f in self.fleet.vehicles.values()]
         return dict(schema='town.quiescent.v1', world=world_to_dict(self.city,unit_system='imperial',camera_x=0,camera_y=0,camera_zoom=1),
                     sites=sites, residents=[asdict(p) for p in self.residents.values()], fleet=vehicles,
@@ -268,7 +270,9 @@ class TownSimulation:
             line['stop_ids'] = tuple(line['stop_ids'])
             town.transit.add_line(BusLine(**line))
         for b in data['buses']:
-            mutable = {k:b.pop(k) for k in ('phase','stop_index','passengers','distance_feet','ready_at','position')}
+            if b.pop('passengers', []):
+                raise ValueError('Quiescent town checkpoint contains active riders')
+            mutable = {k:b.pop(k) for k in ('phase','stop_index','distance_feet','ready_at','position')}
             mutable['berthed'] = b.pop('berthed', False)
             bus = Bus(**b)
             town.transit.add_bus(bus)

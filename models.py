@@ -103,6 +103,9 @@ class ResourceInventory:
         """Move finite stock between building, reservation and cargo inventories."""
         if destination is self:
             raise ValueError("A transfer needs distinct inventories")
+        transfer = getattr(self.amounts, "transfer_inventory_to", None)
+        if transfer is not None:
+            return transfer(destination, resource, amount)
         _, taken = self.consume(resource, amount)
         if taken:
             destination.add(resource, taken)
@@ -189,6 +192,16 @@ class Buildable(CityObject):
     construction_delivered: dict[str, float] = field(default_factory=dict)
     condition: float = 1.0
     active_work: WorkOrder | None = None
+
+    def __setattr__(self, name, value):
+        if name == "inventory":
+            previous = self.__dict__.get(name)
+            replace = getattr(previous, "replace_live_contents", None)
+            if replace is not None:
+                if value is not previous:
+                    replace(value)
+                return
+        object.__setattr__(self, name, value)
 
     def add_resource(self, resource: str, amount: float) -> None:
         """Add a delivered resource to this buildable's local inventory."""
