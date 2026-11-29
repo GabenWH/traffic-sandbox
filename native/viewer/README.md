@@ -6,17 +6,33 @@ library using the project's C++17 compiler and exposes its small ctypes ABI.
 
 ## Setup
 
-Install the Python requirements and the matching **Panda3D C++ SDK development
-headers**. The tested SDK/runtime is 1.10.16. The Python wheel supplies renderer
-libraries but does not include development headers. SDKs built with Eigen also
-require Eigen3 headers.
+Run these commands from the repository root. If you already created `.venv`
+and installed the requirements from the main README, skip straight to the
+version check.
 
 ```bash
-python -m pip install -r requirements.txt
-export PANDA3D_INCLUDE_DIR=/path/to/sdk/include/panda3d
-export EIGEN3_INCLUDE_DIR=/usr/include/eigen3
-python freeway_simulator.py
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -c 'from panda3d.core import PandaSystem; print(PandaSystem.get_version_string())'
 ```
+
+The Python wheel includes runtime libraries, not C++ headers. Install the
+**Panda3D C++ SDK headers** for the version printed above and the same Eigen
+setting; the tested pair is 1.10.16. An Eigen-enabled SDK also needs Eigen3
+headers. If the wheel and SDK versions differ, choose a matching pair before
+launching. A virtual environment does not fix an SDK mismatch by itself.
+
+When the matching headers are in the standard or repository-local locations
+described below, no environment variables are required:
+
+```bash
+.venv/bin/python freeway_simulator.py --viewer panda
+```
+
+For a custom install, set `PANDA3D_INCLUDE_DIR` to the actual directory
+containing `pandabase.h` and, if required, `EIGEN3_INCLUDE_DIR` to the actual
+directory containing `Eigen/Core`. Do not export example paths. If you do not
+have matching headers yet, use `--viewer tk` to run without the native viewer.
 
 `PANDA3D_SDK` can instead name a prefix containing `include/`, `include/panda3d/`
 or `usr/include/panda3d/`. On macOS the official SDK headers normally reside in
@@ -54,7 +70,10 @@ from the traffic ABI, consumes them synchronously and never retains engine
 buffers across calls. It does not search all lanes to infer vehicle height.
 
 Vehicles, pedestrians and parked cars use shared instanced geometry. Parked cars
-are republished on fleet changes and have local finite culling bounds. Simulation
+retain a scene handle across trips. A bounded fleet change history identifies
+the records to update, and the native scene uploads only their affected spatial
+and model batches, recomputing finite culling bounds for each. Map resets and
+missed history rebuild the parked snapshot. Simulation
 time and native signal bits control lamps. Python retains the Tk/Panda window,
 camera and editor command bridge; unchanged active fleets have no Python pose
 iteration. Both engine operations and presentation run on the UI/simulation

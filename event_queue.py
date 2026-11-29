@@ -17,6 +17,12 @@ class EventQueue:
 
     def __len__(self):return self._count
     def __iter__(self):return (self._decode(int(slot)) for slot in self._storage.buffers['heap'][:self._count])
+    def next_time(self):
+        if not self._count:
+            return float('inf')
+        buffers = self._storage.buffers
+        return float(buffers['time'][buffers['heap'][0]])
+
     def __getitem__(self,index):
         if isinstance(index,slice):return list(self)[index]
         if index<0:index+=self._count

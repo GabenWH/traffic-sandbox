@@ -1,5 +1,5 @@
 """Physical vehicle records outlive their transient native road actors."""
-from collections import Counter
+from collections import Counter, deque
 from retention import BoundedCache
 from dataclasses import dataclass, field
 from hashlib import blake2s
@@ -8,7 +8,9 @@ from types import SimpleNamespace
 from mobility import nearest_lane_position, vehicle_route_points,LaneTraversal,lane_position_at_distance
 from models import polyline_length
 from vehicle import CAR_COLORS, VehicleAppearance
+from driver_store import VehicleDriver, bind_vehicle_driver
 from fleet_cargo import VehicleCargo
+from supply_store import SupplyBalances, bind_vehicle_cargo
 
 
 @dataclass
@@ -23,7 +25,7 @@ class FleetVehicle:
     width: float = 6.0
     phase: str = 'parked'
     cargo: dict = field(default_factory=dict)
-    driver: int | None = None
+    driver: int | None = VehicleDriver()
     destination: str | None = None
     trips: int = 0
     distance_feet: float = 0.0
@@ -54,7 +56,11 @@ class FleetVehicle:
 
     def __setattr__(self, name, value):
         previous = self.__dict__.get(name)
-        if name=='cargo':value=VehicleCargo(value,self)
+        if name == 'cargo':
+            if isinstance(previous, SupplyBalances):
+                previous.replace(value)
+                return
+            value = VehicleCargo(value, self)
         object.__setattr__(self, name, value)
         if name == 'color' and previous != value:
             actor = self.__dict__.get('_actor')
@@ -80,6 +86,8 @@ class PersistentFleet:
     def __init__(self, transit, sites):
         self.transit, self.sites = transit, sites
         self.vehicles, self.routes = {}, BoundedCache()
+        self.relationship_store = None
+        self.drivers = None
         self.arrivals = []
         self.routing=None
         self.background=False
@@ -98,8 +106,11 @@ class PersistentFleet:
         self._lane_revision = None
         self._lanes_by_id = {}
         self._presentation_revision = 0
+        self._presentation_events = deque(maxlen=4096)
 
     def add(self, vehicle):
+        if isinstance(vehicle.cargo, SupplyBalances) or vehicle.__dict__.get('_driver_store') is not None:
+            raise ValueError('Vehicle already belongs to a live map')
         if not vehicle.id or vehicle.id in self.vehicles or vehicle.site not in self.sites:
             raise ValueError('Vehicle needs a unique ID and known parking site')
         if any(not isfinite(x) or x < 0 for x in (vehicle.fuel_liters, vehicle.capacity, vehicle.liters_per_mile)):
@@ -109,6 +120,18 @@ class PersistentFleet:
         space = self._available_space(vehicle, vehicle.site)
         if space is False:
             raise ValueError('No initial parking space')
+        if self.relationship_store is not None:
+            cargo, driver = vehicle.cargo, vehicle.driver
+            try:
+                with self.relationship_store.transaction():
+                    bind_vehicle_cargo(self.relationship_store, vehicle)
+                    if self.drivers is not None:
+                        bind_vehicle_driver(self.drivers, vehicle, driver)
+            except BaseException:
+                object.__setattr__(vehicle, 'cargo', cargo)
+                vehicle.__dict__.pop('_driver_store', None)
+                vehicle.driver = driver
+                raise
         vehicle.parking_space_id = space
         self.vehicles[vehicle.id] = vehicle
         self.vehicle_changed(vehicle.id)
@@ -192,6 +215,7 @@ class PersistentFleet:
     def vehicle_changed(self, vehicle_id):
         """Refresh one changed record; bulk editors may call rebuild_indexes()."""
         self._presentation_revision += 1
+        self._presentation_events.append((self._presentation_revision, vehicle_id))
         self._dirty_vehicles.discard(vehicle_id)
         previous = self._indexed.get(vehicle_id)
         vehicle = self.vehicles.get(vehicle_id)
@@ -216,6 +240,7 @@ class PersistentFleet:
     def rebuild_indexes(self):
         """Rebuild derived state after loading, editing sites, or road rebinding."""
         self._presentation_revision += 1
+        self._presentation_events.clear()
         previous = self._indexed.copy()
         self._indexed.clear()
         self._driving.clear()
@@ -261,25 +286,48 @@ class PersistentFleet:
                     key=lambda s: (s.length*s.width, s.id), default=None)
         return space.id if space is not None else False
 
+    def parked_changes_since(self, revision):
+        """Return a cursor and changed IDs, or None when a full snapshot is needed."""
+        self._ensure_indexes()
+        current = self._presentation_revision
+        if revision == current:
+            return current, ()
+        events = self._presentation_events
+        if revision is None or not events or revision < events[0][0] - 1:
+            return current, None
+        changed = set()
+        for stamp, ident in reversed(events):
+            if stamp <= revision:
+                break
+            changed.add(ident)
+        return current, changed
+
+    def parked_vehicle(self, ident):
+        """Resolve one current parked pose, including vehicles at road stops."""
+        vehicle = self.vehicles.get(ident)
+        if vehicle is None or vehicle.phase in ('driving', 'waiting_for_parking'):
+            return None
+        if vehicle.road_stop_lane_id is not None:
+            position, heading = vehicle.road_stop_position, vehicle.road_stop_heading
+            if position is None or heading is None:
+                return None
+        else:
+            lot = self.sites[vehicle.site].get('parking_lot')
+            space = lot.space(vehicle.parking_space_id) if lot else None
+            if space is None:
+                return None
+            position, heading = space.position, space.heading
+        return SimpleNamespace(id=vehicle.id, position=position, heading=heading,
+                               length=vehicle.length, width=vehicle.width, color=vehicle.color,
+                               elevation=0.0, parked=True, source_type=vehicle.kind,
+                               appearance=self._appearance(vehicle))
+
     def parked_vehicles(self):
         """Expose parked actors through the same dimensions/pose contract as traffic."""
-        for vehicle in self.vehicles.values():
-            if vehicle.phase in ('driving', 'waiting_for_parking'):
-                continue
-            if vehicle.road_stop_lane_id is not None:
-                position, heading = vehicle.road_stop_position, vehicle.road_stop_heading
-                if position is None or heading is None:
-                    continue
-            else:
-                lot = self.sites[vehicle.site].get('parking_lot')
-                space = lot.space(vehicle.parking_space_id) if lot else None
-                if space is None:
-                    continue
-                position, heading = space.position, space.heading
-            yield SimpleNamespace(id=vehicle.id, position=position, heading=heading,
-                                  length=vehicle.length, width=vehicle.width, color=vehicle.color,
-                                  elevation=0.0, parked=True, source_type=vehicle.kind,
-                                  appearance=self._appearance(vehicle))
+        for ident in self.vehicles:
+            pose = self.parked_vehicle(ident)
+            if pose is not None:
+                yield pose
 
     @staticmethod
     def _appearance(vehicle):

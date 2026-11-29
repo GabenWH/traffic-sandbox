@@ -363,24 +363,63 @@ class RoadVehicleSimulation:
         self.cars = _ReadOnlySequence(self._cars)
         self.active_junction_ids = _ReadOnlySequence(self._active_junction_ids)
         self._spawned_count = len(self.cars)
+        self._bind_runtime_views(self)
+        self.occupancy.rebuild(self.cars)
+
+    def _bind_runtime_views(self, owner):
+        # During restore the prepared state will belong to the existing simulation
+        # shared by construction, transit and both desktop viewers.
         self._sources_view = CachedValue(
             "active traffic sources",
             dependencies=(*self._junction_lookup.dependencies, self._sources_revision),
-            build=lambda: tuple(self._source_junctions[item] for item in self.active_junction_ids),
+            build=lambda: tuple(owner._source_junctions[item] for item in owner.active_junction_ids),
         )
         self._roster_view = CachedValue(
             "traffic roster", dependencies=(self._roster_revision,),
             build=lambda: (
-                tuple(sorted(self.cars, key=lambda car: car.id)),
-                MappingProxyType({car.id: car for car in self.cars}),
-                sum(car.source_type == "test_traffic" for car in self.cars),
+                tuple(sorted(owner.cars, key=lambda car: car.id)),
+                MappingProxyType({car.id: car for car in owner.cars}),
+                sum(car.source_type == "test_traffic" for car in owner.cars),
             ),
         )
-        self.occupancy.rebuild(self.cars)
-        self.occupancy._refresh = self._ensure_occupancy
+        self.occupancy._refresh = owner._ensure_occupancy
         for car in self.cars:
-            car._on_occupancy_change = self._mark_occupancy_changed
-            self._watch_native_edits(car)
+            car._on_occupancy_change = owner._mark_occupancy_changed
+            owner._watch_native_edits(car)
+
+    def new_restore_candidate(self, city):
+        """Independent motion state with the live simulation's operating settings."""
+        candidate = RoadVehicleSimulation(speed_mph=self.speed_mph,
+            update_mode=self.update_mode, native_output_mode=self.native_output_mode,
+            signal_controllers={k:v for k,v in self.signal_controllers.items()
+                                if self._map_signal_controllers.get(k) is not v},
+            deadlock_resolver=SoftDeadlockResolver(stall_threshold=self.deadlock_resolver.stall_threshold),
+            debugger=self.debugger, profiler=self.profiler)
+        candidate.sync_network(city)
+        return candidate
+
+    def prepare_restore_owner(self, owner):
+        """Wire a decoded candidate before committing either SQL or Python state."""
+        self._bind_runtime_views(owner)
+        self.stop_coordinator._on_native_edit = owner._native_input_changed
+        self.deadlock_resolver._on_native_edit = owner._native_input_changed
+        self._native_controller.sim = owner
+
+    def install_restore_candidate(self, candidate):
+        # Retire the prior controller directly. The discard callback is for
+        # recovering journeys on a graph edit, not replacing them with a checkpoint.
+        retired, prior = self.cars, self._native_controller
+        discard_hook = getattr(self, '_before_native_discard', None)
+        self.stop_coordinator._on_native_edit = self.deadlock_resolver._on_native_edit = None
+        # Replace all per-engine caches, including fields still at a dataclass
+        # default on the freshly prepared engine. An update would keep stale ones.
+        self.__dict__ = vars(candidate).copy()
+        self._before_native_discard = discard_hook
+        if prior is not None:
+            prior.close()
+        for car in retired:
+            car._on_occupancy_change = car._on_native_edit = car._on_visual_edit = None
+            car.brain._on_native_edit = None
 
     def _cars_snapshot(self) -> tuple[RoutedRoadVehicle, ...]:
         return self._roster_view.get()[0]

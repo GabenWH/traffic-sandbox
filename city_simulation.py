@@ -5,6 +5,7 @@ residents or housing at the movement frequency. Geometry edits notify sync.
 """
 from collections import Counter, deque, OrderedDict
 from dataclasses import asdict
+from types import MappingProxyType
 from math import exp, isfinite, dist,ceil
 
 from building_operations import operation_for
@@ -20,13 +21,46 @@ from transit import Bus, BusLine, BusStop
 from vehicle import VehicleAppearance
 from commute_schedule import CommutePolicy,DepartureLimits
 from parking_trips import ParkingTrips
-from event_queue import EventQueue
+from gameplay_store import GameplayStore
+from household_store import HouseholdStore
+from driver_store import detach_vehicle_drivers
+from resident_arrays import ResidentTable
+from schedule_store import SQLiteEventQueue, CityScheduleValue, CityCommutePolicy
+from freight_store import FreightJobs
+from supply_store import (bind_building_inventories, check_building_inventories,
+                          detach_inventories, detach_vehicle_cargo, sync_road_inventories)
+
+
+_CURRENT_WORKPLACE = object()
 
 
 class CitySimulation(ServiceTown):
+    work_start = CityScheduleValue('work_start')
+    work_end = CityScheduleValue('work_end')
+    _sequence = CityScheduleValue('sequence')
+    commute_policy = CityCommutePolicy()
+
     def __init__(self, city, traffic=None, construction=None, *, commute_policy=None):
+        self.relationship_store = GameplayStore()
+        self._closed = False
+        try:
+            self._initialize(city, traffic, construction, commute_policy)
+        except BaseException:
+            self.close()
+            if hasattr(self, 'transit'):
+                self.transit.traffic._before_native_discard = None
+                self.transit.traffic._discard_native()
+            raise
+
+    def _initialize(self, city, traffic, construction, commute_policy):
         super().__init__(city, {}, [], traffic=traffic)
+        self.household_store = HouseholdStore(self.relationship_store.connection)
+        self.residents = ResidentTable(relationships=self.household_store, assign_workplace=self.assign_workplace)
+        self.transit.bind_riding_store(self.relationship_store)
+        self.fleet.relationship_store = self.relationship_store
+        self.fleet.drivers = self.household_store.drivers
         self.configure_services([])
+        self.jobs = FreightJobs(self.relationship_store, self.fleet, self.resource_specs)
         self.time = self.transit.time
         self.commute_policy=commute_policy or CommutePolicy()
         self._pending_departures=OrderedDict()
@@ -40,14 +74,14 @@ class CitySimulation(ServiceTown):
         self._construction_sites = {}
         self._available_builders = set()
         self._construction_commitments = Counter()
-        self.households = {}
+        self._household_views = {}
+        self.households = MappingProxyType(self._household_views)
         self._suspended_walkers = {}
         self._resuming_vehicles = {}
         self._resuming_buses = {}
-        self._membership = {}
         self._next_person = self._next_household = 0
-        self._events = EventQueue()
-        self._scheduled = set()
+        self._events = SQLiteEventQueue.for_city(self, self.relationship_store.connection)
+        self._scheduled = self._events.scheduled
         self.scene_revision = 0
         self._building_signature = None
         self._access_times = {}
@@ -65,12 +99,14 @@ class CitySimulation(ServiceTown):
         self._construction_arrivals = []
         self.parking_trips = ParkingTrips(self)
         self._bind_arrivals()
+        sync_road_inventories(self.relationship_store, self.city.roads)
         self.sync_buildings()
         self.configure_commutes(self.commute_policy)
         self.initial_resources = sum(amount for b in city.buildings for r,amount in b.inventory.amounts.items() if r in self._resource_types())
         state = city.gameplay_state
         if state:
             self._restore(state)
+        self.household_store.drivers.bind_city(self)
         city.gameplay = self
         self.transit.traffic._before_native_discard = self.capture_transport
 
@@ -106,32 +142,34 @@ class CitySimulation(ServiceTown):
         self._arrivals()
 
     def _once(self, key, when, kind, value=None):
-        if key not in self._scheduled:
-            self._scheduled.add(key)
-            self.schedule(when, kind, [key, value])
+        return self._events.enqueue(when, kind, [key, value], once=True)
 
     def schedule(self,when,kind,value):
         # The base constructor creates a temporary queue before city setup.
-        if not isinstance(self._events,EventQueue):return super().schedule(when,kind,value)
-        self._sequence+=1
-        self._events.push((when,self._sequence,kind,value))
+        if isinstance(self._events, SQLiteEventQueue):
+            return self._events.enqueue(when, kind, value)
+        return super().schedule(when, kind, value)
 
     def cancel_event(self,key):
-        self._scheduled.discard(key)
-        return self._events.cancel(key)
+        return self._events.cancel_scheduled(key)
 
     def _wake_economy(self):
         if self.residents or self.businesses or self.jobs:
             self._once('economy', self.time+60, 'economy')
 
     def sync_buildings(self):
-        signature = tuple((b.id, b.phase, b.residents, b.jobs, b.parking_lot_id, repr(b.operation)) for b in self.city.buildings)
+        signature = tuple((id(b), b.id, b.phase, b.residents, b.jobs, b.parking_lot_id, repr(b.operation)) for b in self.city.buildings)
         if signature == self._building_signature:
             return
+        check_building_inventories(self.relationship_store, self.city.buildings)
         self._settle_households(self.time)
         self._settle_economy(self.time)
         ensure_parking(self.city)
-        self._building_signature = tuple((b.id, b.phase, b.residents, b.jobs, b.parking_lot_id, repr(b.operation)) for b in self.city.buildings)
+        with self.relationship_store.transaction():
+            self.household_store.register_sites(b.id for b in self.city.buildings)
+            bind_building_inventories(self.relationship_store, self.city.buildings)
+        self._building_signature = tuple((id(b), b.id, b.phase, b.residents, b.jobs, b.parking_lot_id,
+                                          repr(b.operation)) for b in self.city.buildings)
         self.scene_revision += 1
         previous = set(self.businesses)
         lanes = [l for road in self.city.roads for l in road.lanes]
@@ -214,44 +252,76 @@ class CitySimulation(ServiceTown):
 
     def _refresh_occupancy(self):
         self._occupancy=Counter();self._demand_counts=Counter();self._reservations=Counter()
-        for h in self.households.values():
-            self._occupancy[h.home]+=len(h.members)
-            if h.moving_to:self._reservations[h.moving_to]+=len(h.members)
-            else:self._demand_counts[h.home]+=len(h.members)
+        for home, destination, count in self.household_store.occupancy():
+            self._occupancy[home] += count
+            if destination:
+                self._reservations[destination] += count
+            else:
+                self._demand_counts[home] += count
         for b in self.city.buildings:b.occupants=self._occupancy[b.id]
-        self._vacancy_candidates={size:[sid for sid in self._homes if self.vacancy(sid)>=size] for size in range(1,5)}
+        self._vacancy_candidates = {
+            size: [sid for sid in self._homes
+                   if self.sites[sid]['building'].residents - self._occupancy[sid] - self._reservations[sid] >= size]
+            for size in range(1, 5)
+        }
 
     def vacancy(self, home):
         if home not in self._homes:
             return 0
         capacity=self.sites[home]['building'].residents
-        committed=self._occupancy[home]+self._reservations[home]
-        return max(0,capacity-committed)
+        return max(0, capacity - self.household_store.committed(home))
+
+    def _install_household(self, household, people, vehicle=None):
+        """Register a complete household before publishing live Python handles."""
+        people = list(people)
+        for person in people:
+            if person._table is not None or person.id in self.residents:
+                raise ValueError('Resident already belongs to a household')
+            # Validate detached fields before switching them to query-backed views.
+            for field in self.residents.columns:
+                self.residents._encode(field, getattr(person, field))
+        with self.relationship_store.transaction():
+            for site in (household.home, household.moving_to):
+                if site is None:
+                    continue
+                if site not in self.sites:
+                    raise ValueError('Household refers to an unknown site')
+                capacity = self.sites[site]['building'].residents
+                if self.household_store.committed(site) + len(people) > capacity:
+                    raise ValueError('Housing capacity exceeded')
+            self.household_store.add(household, people)
+            if vehicle is not None:
+                try:
+                    self.fleet.add(vehicle)
+                except BaseException:
+                    if self.fleet.vehicles.get(vehicle.id) is vehicle:
+                        del self.fleet.vehicles[vehicle.id]
+                        self.fleet.rebuild_indexes()
+                    raise
+        for person in people:
+            self.residents._insert(person.id, person)
+        household.bind(self.household_store)
+        self._household_views[household.id] = household
 
     def invite_household(self, home, size=4, *, car=False):
         self._settle_households(self.time)
         self._settle_economy(self.time)
         if isinstance(size,bool) or not isinstance(size,int) or size<1 or size>4 or self.vacancy(home)<size:
             raise ValueError('Household needs 1..4 people and a suitable housing vacancy')
+        hid = f'household-{self._next_household}'
+        members = list(range(self._next_person, self._next_person + size))
+        people = [Resident(pid, home, i < max(1, int(size*.6)), mode='bus', workplace=None)
+                  for i, pid in enumerate(members)]
+        h = Household(hid, home, members, memory=HousingMemory(updated_at=self.time))
+        vehicle = None
         if car and self.sites[home]['road_position'] is not None:
-            candidate = FleetVehicle('car-household-'+str(self._next_household), 'car', home)
-            if self.fleet._available_space(candidate, home) is False:
-                raise ValueError('No initial parking space')
-        hid=f'household-{self._next_household}';self._next_household+=1
-        members=[]
-        for i in range(size):
-            pid=self._next_person;self._next_person+=1
-            person=Resident(pid,home,i<max(1,int(size*.6)),mode='bus',workplace=None)
-            self.residents[pid]=person;members.append(pid);self._membership[pid]=hid
-        h=Household(hid,home,members,memory=HousingMemory(updated_at=self.time))
-        self.households[hid]=h
-        if car:
-            p=self.residents[members[0]];p.mode='car';p.car_id='car-'+hid
-            if self.sites[home]['road_position'] is None:
-                p.mode='bus';p.car_id=None
-            else:
-                self.fleet.add(FleetVehicle(p.car_id,'car',home,driver=p.id))
-                self.initial_fuel+=self.fleet.vehicles[p.car_id].fuel_liters
+            vehicle = FleetVehicle('car-'+hid, 'car', home, driver=members[0])
+            people[0].mode = 'car'
+        self._install_household(h, people, vehicle)
+        self._next_person += size
+        self._next_household += 1
+        if vehicle is not None:
+            self.initial_fuel += vehicle.fuel_liters
         self._sync_workforce_mode()
         self._refresh_occupancy();self.assign_jobs();self._wake_economy()
         h.last_score=self.desirability(h,home)
@@ -262,38 +332,76 @@ class CitySimulation(ServiceTown):
 
     def assign_jobs(self):
         self.counters['jobs']+=1
-        assigned=Counter(p.workplace for p in self.residents.values() if p.workplace in self._workplaces)
+        inputs = self.household_store.assignment_inputs()
+        assigned = Counter(site for _, site in inputs.values() if site in self._workplaces)
+        workday = (self.commute_policy, self.work_start, self.work_end)
         for p in self.residents.values():
-            if not p.worker:continue
-            if p.workplace not in self._workplaces:
-                if p.state=='work' and p.workplace in self.sites:
-                    p.return_due=True;self._safe_depart(p,True)
+            if not p.worker:
+                continue
+            home, previous = inputs[p.id]
+            workplace = previous
+            if workplace not in self._workplaces:
+                if p.state == 'work' and workplace in self.sites:
+                    p.return_due = True
+                    self._safe_depart(p, True)
                     continue
-                if p.state not in ('home','relocating_pending','relocating_arrived'):
-                    p.return_due=True
+                if p.state not in ('home', 'relocating_pending', 'relocating_arrived'):
+                    p.return_due = True
                     continue
-                p.workplace=None
-            if p.workplace is None:
-                options=[sid for sid in self._workplaces if assigned[sid]<self._workplaces[sid]]
-                options.sort(key=lambda sid:self.travel_seconds(self.sites[p.home]['walk_point'],self.sites[sid]['walk_point']))
-                if options and isfinite(self.travel_seconds(self.sites[p.home]['walk_point'],self.sites[options[0]]['walk_point'])):
-                    p.workplace=options[0];assigned[p.workplace]+=1
-            if p.workplace:
-                self._schedule_shift(p)
+                workplace = None
+            if workplace is None:
+                origin = self.sites[home]['walk_point']
+                options = [sid for sid in self._workplaces if assigned[sid] < self._workplaces[sid]]
+                options.sort(key=lambda sid: self.travel_seconds(origin, self.sites[sid]['walk_point']))
+                if options and isfinite(self.travel_seconds(origin, self.sites[options[0]]['walk_point'])):
+                    workplace = options[0]
+                    assigned[workplace] += 1
+            if workplace != previous:
+                self.household_store.set_assignment(p.id, 'workplace', workplace)
+                self._schedule_shift(p, previous_workplace=previous, workplace=workplace, workday=workday)
+            elif workplace is not None:
+                self._schedule_shift(p, workplace=workplace, workday=workday)
         for p in self.residents.values():
             day=int(self.time//DAY);lunch=day*DAY+12*3600+(p.id%4)*900
             if lunch<=self.time:lunch+=DAY;day+=1
             self._once(f'meal:{p.id}:{day}',lunch,'choose_meal',p.id)
         if self.residents:self._once('jobs',self.time+DAY,'jobs')
 
-    def _schedule_shift(self,p):
-        day=int(self.time//DAY)
-        offset=self.commute_policy.offset(p.id,p.workplace)
-        start=day*DAY+self.work_start+offset
-        end=day*DAY+self.work_end+offset
-        if self.time>=end:day+=1;start+=DAY;end+=DAY
-        self._once(f'leave:{p.id}:{day}',max(self.time,start),'leave',p.id)
-        self._once(f'return:{p.id}:{day}',end,'return_person',p.id)
+    def _schedule_shift(self, p, *, previous_workplace=None, workplace=_CURRENT_WORKPLACE, workday=None):
+        if workplace is _CURRENT_WORKPLACE:
+            workplace = p.workplace
+        today = int(self.time // DAY)
+        leave_key = f'leave:{p.id}:{today}'
+        return_key = f'return:{p.id}:{today}'
+        changed = previous_workplace is not None and previous_workplace != workplace
+        if not changed and (self._events.has_shift_pair(leave_key, return_key)
+                            or self._awaiting_commute_admission(p.id)):
+            return
+        policy, start_hour, end_hour = workday or (self.commute_policy, self.work_start, self.work_end)
+        if changed:
+            for day in range(max(0, today-1), today+2):
+                self.cancel_event(f'leave:{p.id}:{day}')
+                self.cancel_event(f'return:{p.id}:{day}')
+            # A home-bound planner can still be waiting for the previous employer.
+            # An admitted journey keeps its employer until the resident returns home.
+            self._pending_departures.pop(p.id, None)
+            self.cancel_event('retry_leave:' + str(p.id))
+            plan = self.parking_trips.plans.get(p.id)
+            if plan and plan.get('purpose') == 'commute' and plan['destination'] == previous_workplace:
+                self.parking_trips.plans.pop(p.id)
+            wait = self.parking_trips.waits.get(p.id)
+            if wait and wait['kind'] == 'commute' and not wait['returning']:
+                self.parking_trips.resolved(p.id)
+        if workplace is None:
+            return
+        offset = policy.offset(p.id, workplace)
+        day = today
+        if self.time >= today*DAY + end_hour + offset or self._events.last_shift_day(p.id) >= today:
+            day += 1
+        start = day*DAY + start_hour + offset
+        end = day*DAY + end_hour + offset
+        self._once(f'leave:{p.id}:{day}', max(self.time, start), 'leave', p.id)
+        self._once(f'return:{p.id}:{day}', end, 'return_person', p.id)
 
     def travel_seconds(self, origin, destination):
         key=(tuple(origin),tuple(destination))
@@ -344,21 +452,28 @@ class CitySimulation(ServiceTown):
         source=self.sites[h.home];destination=self.sites[target]
         if not isfinite(self.travel_seconds(source['walk_point'],destination['walk_point'])):
             raise ValueError('No route to relocation home')
-        old_count=self.sites[h.home]['building'].occupants
-        stock=source['building'].inventory.amounts
-        food=stock.get('food',0)*len(h.members)/max(1,old_count)
-        stock['food']=stock.get('food',0)-food;h.cargo['food']=food
-        h.meal_credit=self.meal_credit[h.home]*len(h.members)/max(1,self._resident_count(h.home))
-        self.meal_credit[h.home]-=h.meal_credit
-        h.moving_to=target;h.arrived=[]
+        home = h.home
+        members = h.members
+        stock = source['building'].inventory.amounts
+        initial_food = stock.get('food', 0)
+        fraction = len(members) / max(1, self._occupancy[home])
+        food = initial_food * fraction
+        credit = self.meal_credit[home] * len(members) / max(1, self._resident_count(home))
+        with self.relationship_store.transaction():
+            self.household_store.begin_move(hid, target)
+            stock['food'] = initial_food - food
+            for pid in members:
+                self._once('move:'+str(pid), self.time, 'move_person', pid)
+        h.cargo['food'] = food
+        h.meal_credit = credit
+        self.meal_credit[home] -= credit
+        for pid in members:
+            self.residents[pid].state = 'relocating_pending'
         self._refresh_occupancy()
-        for pid in h.members:
-            self.residents[pid].state='relocating_pending'
-            self._once('move:'+str(pid),self.time,'move_person',pid)
         self._note('relocation_started',household=hid,source=h.home,destination=target)
 
     def _move_person(self,pid):
-        p=self.residents[pid];h=self.households[self._membership[pid]]
+        p=self.residents[pid];h=self.households[self.household_store.resident_value(pid, 'household')]
         if not h.moving_to:return
         try:
             if p.car_id:
@@ -379,17 +494,26 @@ class CitySimulation(ServiceTown):
         if p.state=='relocating' or (p.state=='visiting_return' and self.visits.get(p.id,{}).get('purpose')=='shopping'):
             self._settle_households(self.time)
         if p.state=='relocating':
-            h=self.households[self._membership[p.id]]
-            if p.id not in h.arrived:h.arrived.append(p.id)
-            p.state='relocating_arrived'
-            if len(h.arrived)==len(h.members):
-                h.home,h.moving_to=h.moving_to,None
-                for resource,amount in h.cargo.items():
-                    if amount>0:self.sites[h.home]['building'].inventory.add(resource,amount)
-                self.meal_credit[h.home]+=h.meal_credit;h.meal_credit=0
-                h.cargo.clear();h.arrived.clear();h.memory.moved(self.time)
-                for pid in h.members:self.residents[pid].home=h.home;self.residents[pid].state='home'
-                self._refresh_occupancy();self._note('relocation_completed',household=h.id,home=h.home)
+            h=self.households[self.household_store.resident_value(p.id, 'household')]
+            with self.relationship_store.transaction():
+                complete = self.household_store.record_arrival(h.id, p.id)
+                if complete:
+                    home = h.moving_to
+                    self.household_store.finish_move(h.id)
+                    for resource, amount in h.cargo.items():
+                        if amount > 0:
+                            self.sites[home]['building'].inventory.add(resource, amount)
+            if complete:
+                self.meal_credit[home] += h.meal_credit
+                h.meal_credit = 0
+                h.cargo.clear()
+                h.memory.moved(self.time)
+                for pid in h.members:
+                    self.residents[pid].state = 'home'
+                self._refresh_occupancy()
+                self._note('relocation_completed', household=h.id, home=home)
+            else:
+                p.state = 'relocating_arrived'
             return
         if p.state=='returning_company':
             p.worksite=None;p.state='work'
@@ -409,7 +533,8 @@ class CitySimulation(ServiceTown):
             return
         if p.state=='returning':
             p.state='home';p.return_due=False
-            if p.workplace not in self._workplaces:p.workplace=None
+            if p.workplace not in self._workplaces:
+                self.household_store.set_assignment(p.id, 'workplace', None)
             return
         if p.state=='visiting' and self.visits.get(p.id,{}).get('cancelled') and self.visits[p.id]['purpose']!='shopping':
             self._leave_service(p.id)
@@ -470,6 +595,20 @@ class CitySimulation(ServiceTown):
     def _safe_depart(self,p,returning=False):
         return self._departure_attempt(p,returning)[0]
 
+    def _awaiting_commute_admission(self, person_id):
+        pending = self._pending_departures.get(person_id)
+        if pending is not None and not pending[0]:
+            return True
+        wait = self.parking_trips.waits.get(person_id)
+        return wait is not None and wait['kind'] == 'commute' and not wait['returning']
+
+    def _departure_service_day(self, person):
+        day = int(self.time // DAY)
+        # A shift that started yesterday can admit a commuter after midnight.
+        if day and self.time < (day-1)*DAY + self._shift_end(person):
+            return day-1
+        return day
+
     def _departure_attempt(self,p,returning=False):
         """Return this attempt's result; another vehicle's status is irrelevant."""
         self._settle_economy(self.time)
@@ -488,6 +627,10 @@ class CitySimulation(ServiceTown):
             status='inaccessible' if parking_attempt else 'route_failed'
         else:
             status=(self.fleet.last_dispatch_status or 'inaccessible') if parking_attempt else ('walked' if success else 'route_failed')
+        if success and not returning:
+            # Admission includes the first walk to a parked car. A planner waiting
+            # for capacity or a route has not left home and can still be reassigned.
+            self._events.mark_shift(p.id, self._departure_service_day(p))
         if (success and was_work) or returning:self._set_attendance(p,False)
         if not success and not self._admitting_departure:
             if parking_attempt and status in ('full','inaccessible','no_fuel'):
@@ -587,20 +730,29 @@ class CitySimulation(ServiceTown):
         pass
 
     def _choose_shoppers(self):
-        for h in self.households.values():
-            if h.moving_to:continue
-            target=self._resident_count(h.home)*3
-            stock=self.sites[h.home]['building'].inventory
-            if stock.amounts.get('food',0)+self.incoming(h.home,'food')>=target*.5:continue
-            shopper=next((pid for pid in h.members if self.residents[pid].state=='home'),None)
-            if shopper is None:continue
-            options=[sid for sid,b in self.businesses.items() if b.kind=='market'
-                     and self.sites[sid]['building'].inventory.amounts.get('food',0)>0]
-            options.sort(key=lambda sid:self.travel_seconds(self.sites[h.home]['walk_point'],self.sites[sid]['walk_point']))
-            for sid in options:
+        markets = [sid for sid, business in self.businesses.items() if business.kind == 'market'
+                   and self.sites[sid]['building'].inventory.amounts.get('food', 0) > 0]
+        if not markets:
+            return
+        supplied_homes = set()
+        for _, home, members in self.household_store.households_at_home():
+            if home in supplied_homes:
+                continue
+            target = self._resident_count(home) * 3
+            stock = self.sites[home]['building'].inventory
+            if stock.amounts.get('food', 0) + self.incoming(home, 'food') >= target * .5:
+                supplied_homes.add(home)
+                continue
+            shopper = next((pid for pid in members if self.residents[pid].state == 'home'), None)
+            if shopper is None:
+                continue
+            origin = self.sites[home]['walk_point']
+            for sid in sorted(markets, key=lambda market: self.travel_seconds(origin, self.sites[market]['walk_point'])):
                 try:
-                    if self.request_shopping(shopper,sid,'food',target):break
-                except (ValueError,RuntimeError):continue
+                    if self.request_shopping(shopper, sid, 'food', target):
+                        break
+                except (ValueError, RuntimeError):
+                    continue
 
     def _economy(self,dt):
         super()._economy(dt,households=False)
@@ -614,12 +766,16 @@ class CitySimulation(ServiceTown):
         if dt<=1e-8:return
         self._last_household_economy=time
         self._consume_households(dt)
-        for h in self.households.values():
-            if h.moving_to:
-                need=len(h.members)*3*dt/DAY
-                credit=min(need,h.meal_credit);h.meal_credit-=credit;need-=credit
-                used=min(need,h.cargo.get('food',0));h.cargo['food']=h.cargo.get('food',0)-used
-                self.consumed+=used;self.unmet+=need-used
+        for hid, member_count in self.household_store.moving_families():
+            h = self.households[hid]
+            need = member_count * 3 * dt / DAY
+            credit = min(need, h.meal_credit)
+            h.meal_credit -= credit
+            need -= credit
+            used = min(need, h.cargo.get('food', 0))
+            h.cargo['food'] = h.cargo.get('food', 0) - used
+            self.consumed += used
+            self.unmet += need - used
 
     def _run_event(self,kind,value):
         key,value=value;self.cancel_event(key)
@@ -646,7 +802,10 @@ class CitySimulation(ServiceTown):
             if kind=='assess':self._once('assess:'+value,self.time+MONTH,'assess',value)
         elif kind in ('leave','retry_leave'):
             p=self.residents[value]
-            if p.state=='home' and self.time%DAY<self._shift_end(p):p.return_due=False;self._safe_depart(p)
+            if (p.state == 'home' and self.time % DAY < self._shift_end(p)
+                    and self._events.last_shift_day(p.id) < self._departure_service_day(p)):
+                p.return_due = False
+                self._safe_depart(p)
         elif kind=='retry_site_return':
             p=self.residents[value]
             if p.state=='work' and p.worksite:self._safe_depart(p,True)
@@ -680,13 +839,13 @@ class CitySimulation(ServiceTown):
         if self.transit.person_arrivals or self.transit.vehicle_arrivals:
             self._transport_arrived(self.transit.time)
         if self.construction:self.construction.completed_road_vehicles=[]
-        while self.time<end-1e-8 or (self._events and self._events[0][0]<=self.time+1e-8):
-            while self._events and self._events[0][0]<=self.time+1e-8:
+        while self.time<end-1e-8 or self._events.next_time()<=self.time+1e-8:
+            while self._events.next_time()<=self.time+1e-8:
                 _,_,kind,value=self._events.pop_next();self._run_event(kind,value)
                 if self.transit.person_arrivals or self.transit.vehicle_arrivals:
                     self._transport_arrived(self.transit.time)
             if self.time>=end-1e-8:break
-            until=min(end,self._events[0][0] if self._events else end)
+            until=min(end,self._events.next_time())
             if self._pending_departures or self.fleet._travel or self.fleet.routing.report()['routing_pending']:
                 until=min(until,self.time+.05)
             self.transit.update(until-self.time)
@@ -708,6 +867,7 @@ class CitySimulation(ServiceTown):
     def sync_network(self):
         if self.transit.revision!=self.city.mobility_revision or self.transit.traffic._native_controller is None:
             from gameplay_persistence import rebind_transport
+            sync_road_inventories(self.relationship_store, self.city.roads)
             rebind_transport(self)
 
     def _choose_service(self,pid,purpose):
@@ -738,9 +898,13 @@ class CitySimulation(ServiceTown):
     def assign_workplace(self,person_id,site):
         p=self.residents[person_id]
         if p.state!='home' or site not in self._workplaces:raise ValueError('Assign a resident who is at home to an available workplace')
-        assigned=sum(q.id!=p.id and q.workplace==site for q in self.residents.values())
-        if assigned>=self._workplaces[site]:raise ValueError('Workplace has no vacant jobs')
-        p.worker=True;p.workplace=site;self._schedule_shift(p)
+        assigned = self.household_store.assigned_count(site, p.id)
+        if site != p.workplace and assigned>=self._workplaces[site]:raise ValueError('Workplace has no vacant jobs')
+        previous = p.workplace
+        with self.relationship_store.transaction():
+            self.household_store.set_assignment(p.id, 'workplace', site)
+            self._schedule_shift(p, previous_workplace=previous, workplace=site)
+        p.worker = True
 
     def report(self):
         result=super().report()
@@ -750,14 +914,31 @@ class CitySimulation(ServiceTown):
         reserved=sum(j.get('reserved',0) for j in self.jobs.values())+sum(v['amount'] for v in self.visits.values() if v['purpose']=='shopping')
         result['resource_balance_error']=stock+cargo+reserved+self.consumed+self.medical_sinks-self.initial_resources-self.imported_resources-sum(self.resource_journal.values())
         result['households']=len(self.households)
-        result['relocating_households']=sum(h.moving_to is not None for h in self.households.values())
+        result['relocating_households'] = sum(1 for _ in self.household_store.moving_families())
         result.update(commute_waiting=len(self._pending_departures)+len(self.parking_trips.waits),commute_departures=self._commute_departures,
                       **self.fleet.routing.report())
         result.update(self.parking_trips.report())
         return result
 
     def close(self):
-        self.fleet.routing.close()
+        if self._closed:
+            return
+        self._closed = True
+        try:
+            traffic = getattr(getattr(self, 'transit', None), 'traffic', None)
+            if traffic is not None and getattr(traffic, '_before_native_discard', None) == self.capture_transport:
+                traffic._before_native_discard = None
+            routing = getattr(getattr(self, 'fleet', None), 'routing', None)
+            if routing is not None:
+                routing.close()
+            if hasattr(self, 'fleet'):
+                if hasattr(self, 'household_store'):
+                    detach_vehicle_drivers(self.household_store.drivers, self.fleet.vehicles.values())
+                detach_vehicle_cargo(self.relationship_store, self.fleet.vehicles.values())
+            if hasattr(self, 'city'):
+                detach_inventories(self.relationship_store, [*self.city.buildings, *self.city.roads])
+        finally:
+            self.relationship_store.close()
 
     def _resume_transport(self):
         for pid,(origin,destination) in list(self._suspended_walkers.items()):

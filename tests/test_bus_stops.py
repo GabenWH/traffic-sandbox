@@ -205,6 +205,10 @@ class BusStopTests(unittest.TestCase):
         self.assertFalse(bus.berthed)
         self.assertEqual((person.phase, person.bus_id, person.board_stop), ('waiting', None, 'B'))
         self.assertIn(person.id, sim.queues[('L', 'B')])
+        self.assertEqual(person.itinerary[person.leg_index]['board'], 'A')
+        restore_transport(sim, dump_transport(sim))
+        self.assertEqual(list(sim.queues[('L', 'B')]), [person.id])
+        self.assertEqual(sim.people[person.id].board_stop, 'B')
 
     def test_expiring_berth_is_reused_within_one_large_update(self):
         sim, _ = self.system()
