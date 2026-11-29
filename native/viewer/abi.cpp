@@ -10,7 +10,7 @@ ViewerScene& get(void* p){if(!p)throw std::invalid_argument("Viewer scene is clo
 template<class Fn> int checked(Fn fn){try{error.clear();fn();return 0;}catch(const std::exception& e){error=e.what();return -1;}}
 }
 extern "C" {
-int nv_abi(){return 1;}
+int nv_abi(){return 2;}
 const char* nv_error(){return error.c_str();}
 void* nv_create(void* root,void* camera){
     try{if(!root)throw std::invalid_argument("Missing Panda scene root");
@@ -37,13 +37,14 @@ int nv_camera(void* p,void* camera){return checked([&]{get(p).set_camera(camera?
 int nv_bounds(void* p,double l,double t,double r,double b){return checked([&]{get(p).set_bounds(l,t,r,b);});}
 int nv_update(void* p,const NTState* rows,int n,double elapsed){return checked([&]{get(p).update(rows,n,elapsed);});}
 int nv_pedestrians(void* p,const NTPedestrianState* rows,int n){return checked([&]{get(p).pedestrians(rows,n);});}
-int nv_native_update(void* p,void* engine,std::uintptr_t vehicles,std::uintptr_t pedestrians,double elapsed){
+int nv_native_update(void* p,void* engine,std::uintptr_t vehicles,std::uintptr_t pedestrians,double elapsed,NVAudioQuery* audio){
     return checked([&]{
         if(!engine||!vehicles||!pedestrians)throw std::invalid_argument("Missing native traffic binding");
         using Vehicles=const NTState*(*)(void*,int*);using Pedestrians=const NTPedestrianState*(*)(void*,int*);
-        int n=0;auto states=reinterpret_cast<Vehicles>(vehicles)(engine,&n);get(p).update(states,n,elapsed);
+        if(audio)audio->counts[0]=audio->counts[1]=0;
+        int n=0;auto states=reinterpret_cast<Vehicles>(vehicles)(engine,&n);get(p).update(states,n,elapsed,audio);
         // Consume the vehicle buffer before the next engine operation.
-        n=0;auto people=reinterpret_cast<Pedestrians>(pedestrians)(engine,&n);get(p).pedestrians(people,n);
+        n=0;auto people=reinterpret_cast<Pedestrians>(pedestrians)(engine,&n);get(p).pedestrians(people,n,audio);
     });
 }
 int nv_stats(void* p,NVStats* out){return checked([&]{if(!out)throw std::invalid_argument("Missing stats output");*out=get(p).stats;});}

@@ -1,0 +1,36 @@
+# Play the world audio pass
+
+Open a SQLite world with the Panda viewer and choose **3D roads**. Middle-drag to pan, Alt+middle-drag to orbit, and wheel in toward the street. **Simulation → World audio…** opens master mute and volume. Volume starts at 70% and belongs to the current view session.
+
+| View | What you hear |
+|---|---|
+| 3D perspective | Wind across open ground, stronger rustle near trees, and distant traffic close to major roads. Move in toward active traffic or walkers for individual engines and steps. |
+| Native map camera | Subdued wind and road ambience at the center of the map. Zooming out lowers both layers. |
+| Legacy Tk map, paused simulation, hidden view or offscreen rendering | Silent. A missing device leaves the graphics and simulation playable. A missing sample disables that sound. |
+
+On GraceLinuxBox, use the existing Panda runtime and matching SDK. Open the copy used for verification in this worktree, or substitute the path to another world.
+
+```bash
+cd /home/Grace/Coding/lanesimulator-world-audio
+export PANDA3D_INCLUDE_DIR=/home/Grace/Coding/lanesimulator/build/panda-sdk/usr/include/panda3d
+export EIGEN3_INCLUDE_DIR=/home/Grace/Coding/lanesimulator/build/panda-sdk/eigen-3.4.0
+/home/Grace/Coding/lanesimulator/.venv/bin/python freeway_simulator.py --viewer panda --open-map build/audio-check/arcata.sqlite3
+```
+
+For a fresh checkout without the local verification copy, use `--viewer panda --scenario arcata --households 256` with the same entry point. The original machine's `run-3d` wrapper selects a different checkout.
+
+## How the mix is bounded
+
+The ground intersection of the center camera ray drives the ambience. The field indexes road and tree occupancy in 64-foot cells on map publication. Traffic falls off across 400 feet from highways, signed roads of 40 mph or above, and roads with four or more lanes. A road stays in the field until it is removed from the map. Wind increases toward trees within 150 feet. Height and native-map zoom reduce the levels. Bed gain follows its target with a 0.6-second time constant.
+
+For local sounds the microphone sits partway from the orbit target toward the camera, following the camera's orientation and gaining altitude with it. OpenAL pans and attenuates mono sources in three dimensions. Cars enter within 175 feet and can remain assigned out to 200. Steps have a 78-foot cutoff. At orbit distances above 520 feet, individual voices fade away. Actual walking displacement triggers footfalls at 2.45-foot intervals. A new, waiting, stationary or teleported walker emits no step on that observation. Road actors running at zero speed can idle. The parked layer, including stopped-bus presentation models and waiting passengers, never enters the sampler.
+
+At most eight times per second, the renderer keeps the nearest eight active cars and eight non-waiting pedestrians as it visits their existing native buffers. They can be outside the camera frustum. The mixer owns at most two ambient beds, four engine voices and three step voices. Engine selection favors incumbent voices, and a retiring voice fades before reuse. The mixer never requests all resident, fleet or SQLite rows. Panda's asynchronous loader prepares the small samples. Mute, pause, replacement of the world and view teardown release active sounds.
+
+On Linux with the same SDK exports, reproduce the presentation CPU comparison with this command. It exercises identical fixed vehicle poses, checks their fingerprint, and excludes simulation steps, parking refreshes, GPU drawing and economy ticks.
+
+```bash
+ALSOFT_DRIVERS=null /home/Grace/Coding/lanesimulator/.venv/bin/python tools/benchmark_world_audio.py --cars 1000 --frames 360
+```
+
+The engine timbre, distant traffic and gusts are synthesized placeholders. Walkers use one stone surface. Pedestrian height currently follows the native viewer's ground-level pedestrian representation. [Source manifest](../assets/world_audio/SOURCES.md) · [Panda3D positional audio](https://docs.panda3d.org/1.10/python/programming/audio/3d-audio)

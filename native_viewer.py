@@ -27,6 +27,15 @@ class Parked(C.Structure):
 class _Pose(C.Structure):
     _fields_=[('handle',C.c_int),('kind',C.c_int)]+[(n,C.c_double) for n in ('x','y','z','hx','hy')]
 
+class Emitter(C.Structure):
+    _fields_=[("id", C.c_int)] + [(n, C.c_double) for n in ("x","y","z","speed","distance2")]
+
+
+class AudioQuery(C.Structure):
+    _fields_=[(n, C.c_double) for n in ("x","y","z")] + [
+        ("counts", C.c_int*2), ("nearest", (Emitter*8)*2)]
+
+
 class _Text(C.Structure):
     _fields_=[(n,C.c_float) for n in ('x','y','size','r','g','b','a','wrap')]+[('align',C.c_int),('text',C.c_char_p)]
 
@@ -140,12 +149,12 @@ def _library():
         'nv_camera':(I,[P,P]),'nv_bounds':(I,[P,D,D,D,D]),
         'nv_update':(I,[P,C.POINTER(NativeVehicleView),I,D]),
         'nv_pedestrians':(I,[P,C.POINTER(NativePedestrianState),I]),
-        'nv_native_update':(I,[P,P,C.c_size_t,C.c_size_t,D]),
+        'nv_native_update':(I,[P,P,C.c_size_t,C.c_size_t,D,C.POINTER(AudioQuery)]),
         'nv_stats':(I,[P,C.POINTER(_Stats)]),'nv_snapshot':(C.POINTER(_Pose),[P,C.POINTER(I)]),
     }
     for name,(restype,args) in signatures.items():
         fn=getattr(lib,name);fn.restype=restype;fn.argtypes=args
-    if lib.nv_abi()!=1:raise RuntimeError('Incompatible native viewer ABI')
+    if lib.nv_abi()!=2:raise RuntimeError('Incompatible native viewer ABI')
     return lib
 
 
@@ -199,11 +208,11 @@ class NativeScene:
         data=(_Text*len(rows))(*(_Text(*row[:-1],row[-1].encode('utf-8')) for row in rows))
         self._call('nv_texts',data,len(data))
 
-    def update_native(self,engine,elapsed):
+    def update_native(self,engine,elapsed,audio_query=None):
         if not engine._ptr:raise RuntimeError('Native traffic engine is closed')
         vehicles=C.cast(engine._lib.nt_states,C.c_void_p).value
         pedestrians=C.cast(engine._lib.nt_pedestrian_states,C.c_void_p).value
-        self._call('nv_native_update',engine._ptr,vehicles,pedestrians,elapsed)
+        self._call('nv_native_update',engine._ptr,vehicles,pedestrians,elapsed,audio_query)
 
     def set_camera(self,camera):
         self._camera=camera;self._call('nv_camera',int(camera.this) if camera is not None else None)

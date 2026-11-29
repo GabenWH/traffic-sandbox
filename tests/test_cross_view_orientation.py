@@ -15,6 +15,7 @@ class CrossViewOrientationTests(unittest.TestCase):
         view=object.__new__(PandaWorldView)
         view.base=SimpleNamespace(win=object(),render=render,camera=camera,cam=camera,camLens=lens,
                                   setBackgroundColor=lambda *args:None)
+        view.audio=SimpleNamespace(set_city=lambda city:None)
         view.orbit=orbit;view.mode='perspective';view.city=None
         view.frame=SimpleNamespace(winfo_width=lambda:800,winfo_height=lambda:600)
         view.native_scene=NativeScene(render,camera);self.addCleanup(view.native_scene.close)

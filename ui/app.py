@@ -237,6 +237,7 @@ class FreewaySimulator(
             return
         if self.view3d_active:
             assert self.view3d is not None
+            self.view3d.audio.stop()
             self.view3d.frame.pack_forget()
             self.sidebar.pack_forget()
             self.canvas.pack(fill="both", expand=True)
@@ -476,7 +477,7 @@ class FreewaySimulator(
                 for item in car.signal_items:
                     self.canvas.delete(item)
         if (self.view3d_active or getattr(self,'native_view_active',False)) and self.view3d is not None:
-            self.view3d.update_road_vehicles(self.road_vehicles)
+            self.view3d.update_road_vehicles(self.road_vehicles,self.running)
             self.view3d.step()
         self.canvas.tag_raise(ROAD_VEHICLE_CAR_TAG)
         self.canvas.tag_raise(TEST_TRAFFIC_SOURCE_TAG)

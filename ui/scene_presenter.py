@@ -22,7 +22,7 @@ class ScenePresenter:
             while len(self.height_cache)>4096:self.height_cache.popitem(last=False)
         self.scene.register_vehicle(engine._handles[car.id],car.appearance,car.length,car.width,car.color,entry[1])
 
-    def update(self,city,simulation):
+    def update(self,city,simulation,audio_query=None):
         controller=simulation._native_backend(city)
         engine=controller.engine
         road_key=(id(city),city.mobility_revision)
@@ -77,4 +77,7 @@ class ScenePresenter:
                 self.scene.replace_parked(parked);self.parked_key=key
         elif self.parked_key is not None:
             self.scene.replace_parked([]);self.parked_key=None
-        self.scene.update_native(engine,simulation.elapsed_time)
+        if audio_query is None:
+            self.scene.update_native(engine, simulation.elapsed_time)
+        else:
+            self.scene.update_native(engine, simulation.elapsed_time, audio_query)

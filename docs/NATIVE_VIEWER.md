@@ -24,6 +24,8 @@ Existing 2D behavior takes precedence in both modes.
 | Enter / Escape | Active tool's existing completion/cancel shortcuts |
 | 3D roads / 2D map | Switch projection without rebuilding the scene |
 
+Use **Simulation → World audio…** to mute or adjust camera-dependent ambience. [World audio guide](world-audio.md)
+
 Build and Inspector panels dock beside the native window. Tool previews, route
 highlights and annotations use a retained Panda overlay. The hidden Tk canvas
 does not draw a second set of actors. Existing 2D viewport and 3D camera save

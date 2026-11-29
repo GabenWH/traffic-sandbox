@@ -85,7 +85,24 @@ bool ViewerScene::visible(double x,double y,double z) const {
     p=p*view_projection;
     float w=p[3];return w>0&&std::abs(p[0])<=w*1.1f&&std::abs(p[1])<=w*1.1f&&p[2]>=-w&&p[2]<=w;
 }
-void ViewerScene::update(const NTState* rows,int count,double elapsed){
+void NVAudioQuery::consider(int kind,int id,double px,double py,double pz,double speed) {
+    const double dx=px-x, dy=py-y, dz=pz-z;
+    const double squared=dx*dx+dy*dy+dz*dz;
+    const double radius=kind==0 ? 200.0 : 78.0;
+    if(squared>=radius*radius)return;
+    int& count=counts[kind];
+    auto& rows=nearest[kind];
+    if(count==audio_candidates && squared>=rows[count-1].distance2)return;
+    int i=std::min(count,audio_candidates-1);
+    while(i>0 && rows[i-1].distance2>squared) {
+        rows[i]=rows[i-1];
+        --i;
+    }
+    rows[i]={id,px,py,pz,speed,squared};
+    if(count<audio_candidates)++count;
+}
+
+void ViewerScene::update(const NTState* rows,int count,double elapsed,NVAudioQuery* audio){
     if(count<0||(!rows&&count)||!std::isfinite(elapsed))throw std::invalid_argument("Invalid actor snapshot");
     if(!camera.is_empty()){
         const auto* cam=DCAST(Camera,camera.node());
@@ -103,6 +120,7 @@ void ViewerScene::update(const NTState* rows,int count,double elapsed){
         if(hi==h.begin())z=h.front()[1];else if(hi==h.end())z=h.back()[1];
         else {auto lo=hi-1;double d=(*hi)[0]-(*lo)[0];double f=d>0?(s.distance-(*lo)[0])/d:1;z=(*lo)[1]+f*((*hi)[1]-(*lo)[1]);}
         poses.push_back({s.handle,0,s.x,s.y,z,s.hx,s.hy});++stats.active_vehicles;
+        if(audio)audio->consider(0,s.handle,s.x,s.y,z+2,s.speed);
         if(!visible(s.x,s.y,z))continue;
         const auto& v=actor.visual;NVInstance in{};
         in.pose[0]=s.x;in.pose[1]=s.y;in.pose[2]=z;in.pose[3]=s.hx;
@@ -114,12 +132,14 @@ void ViewerScene::update(const NTState* rows,int count,double elapsed){
     }
     upload(batches,0);++stats.frames;
 }
-void ViewerScene::pedestrians(const NTPedestrianState* rows,int count){
+void ViewerScene::pedestrians(const NTPedestrianState* rows,int count,NVAudioQuery* audio){
     if(count<0||(!rows&&count))throw std::invalid_argument("Invalid pedestrian snapshot");
     // A separate kind key prevents a pedestrian update from clearing cars.
     NVVisual v{};v.handle=-1;v.shape=4;v.length=2;v.width=2;v.height=5;
     auto& b=batch(batches,v,dynamic_root);b.instances.clear();stats.pedestrians=count;stats.visible_pedestrians=0;
-    for(int i=0;i<count;++i){const auto& p=rows[i];if(!visible(p.x,p.y,1))continue;
+    for(int i=0;i<count;++i){const auto& p=rows[i];
+        if(audio && !p.waiting)audio->consider(1,p.id,p.x,p.y,1,0);
+        if(!visible(p.x,p.y,1))continue;
         NVInstance in{};in.pose[0]=p.x;in.pose[1]=p.y;in.pose[2]=1;in.pose[3]=0;
         in.heading_size[0]=1;in.heading_size[1]=2;in.heading_size[2]=2;in.heading_size[3]=5;
         in.color[0]=p.waiting?.90f:.55f;in.color[1]=p.waiting?.66f:.19f;in.color[2]=p.waiting?.20f:.74f;in.color[3]=1;
