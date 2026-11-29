@@ -51,7 +51,8 @@ class NativeViewerTests(unittest.TestCase):
 
     def test_same_pawn_from_walking_to_queue_with_grounding_heading_and_culling(self):
         from native_traffic import NativeTrafficEngine
-        from native_viewer import Parked,Visual
+        from native_viewer import Parked,Visual,visual
+        from vehicle import VehicleAppearance
         from panda3d.core import GeomVertexReader
         def mesh(group):
             node=self.root.find('**/'+group+'/**/+GeomNode').node()
@@ -76,13 +77,23 @@ class NativeViewerTests(unittest.TestCase):
             self.scene.set_bounds(None)
             self.scene.update_native(engine,20)
             self.assertEqual(self.scene.stats()['pedestrians'],0)
-        self.scene.replace_parked([Parked(Visual(41,4),100,0,30,0,-1)])
+        # A parked car and a waiting person may share the same game ID.
+        # Their scene handles must stay distinct during a bounded update.
+        parked_car = Parked(visual(41,VehicleAppearance(),14,6,'#ff0000'),700,0,0,1,0)
+        self.scene.replace_parked([parked_car])
+        self.scene.patch_parked([Parked(Visual(-42,4),100,0,30,0,-1)], [])
+        self.assertEqual(self.scene.stats()['parked_vehicles'],2)
+        self.scene.patch_parked([], [41])
+        self.assertEqual(self.scene.stats()['parked_vehicles'],1)
         waiting=mesh('parked')
         self.assertEqual(attribute(waiting,'instance_pose'),(100,0,30,0))
         self.assertEqual(attribute(waiting,'instance_size')[0],-1)
         self.assertEqual(attribute(waiting,'instance_size')[1:],attribute(moving,'instance_size')[1:])
         for name in ('instance_color','instance_lamps'):
             self.assertEqual(attribute(waiting,name),attribute(moving,name))
+        self.scene.patch_parked([parked_car], [-42])
+        self.assertEqual(self.scene.stats()['parked_vehicles'],1)
+        self.assertEqual(attribute(mesh('parked'),'instance_pose'),(700,0,0,1))
 
     def test_parked_cars_have_local_batches_with_finite_culling_bounds(self):
         from native_viewer import Parked,visual
