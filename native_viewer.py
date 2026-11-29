@@ -136,6 +136,7 @@ def _library():
         'nv_abi':(I,[]),'nv_error':(C.c_char_p,[]),'nv_create':(P,[P,P]),'nv_destroy':(None,[P]),
         'nv_static':(I,[P,P,I,P,I]),'nv_register':(I,[P,C.POINTER(Visual),P,I]),
         'nv_clear_metadata':(I,[P]),'nv_parked':(I,[P,C.POINTER(Parked),I]),
+        'nv_patch_parked':(I,[P,C.POINTER(Parked),I,C.POINTER(I),I]),
         'nv_texts':(I,[P,C.POINTER(_Text),I]),
         'nv_camera':(I,[P,P]),'nv_bounds':(I,[P,D,D,D,D]),
         'nv_update':(I,[P,C.POINTER(NativeVehicleView),I,D]),
@@ -145,7 +146,7 @@ def _library():
     }
     for name,(restype,args) in signatures.items():
         fn=getattr(lib,name);fn.restype=restype;fn.argtypes=args
-    if lib.nv_abi()!=1:raise RuntimeError('Incompatible native viewer ABI')
+    if lib.nv_abi()!=2:raise RuntimeError('Incompatible native viewer ABI')
     return lib
 
 
@@ -192,6 +193,11 @@ class NativeScene:
     def replace_parked(self,rows):
         data=(Parked*len(rows))(*rows)
         self._call('nv_parked',data,len(data))
+
+    def patch_parked(self, rows, removed):
+        data = (Parked * len(rows))(*rows)
+        handles = (C.c_int * len(removed))(*removed)
+        self._call('nv_patch_parked', data, len(data), handles, len(handles))
 
     def update_states(self,rows,count,elapsed):self._call('nv_update',rows,count,elapsed)
 

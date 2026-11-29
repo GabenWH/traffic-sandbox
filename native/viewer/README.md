@@ -70,7 +70,10 @@ from the traffic ABI, consumes them synchronously and never retains engine
 buffers across calls. It does not search all lanes to infer vehicle height.
 
 Vehicles, pedestrians and parked cars use shared instanced geometry. Parked cars
-are republished on fleet changes and have local finite culling bounds. Simulation
+retain a scene handle across trips. A bounded fleet change history identifies
+the records to update, and the native scene uploads only their affected spatial
+and model batches, recomputing finite culling bounds for each. Map resets and
+missed history rebuild the parked snapshot. Simulation
 time and native signal bits control lamps. Python retains the Tk/Panda window,
 camera and editor command bridge; unchanged active fleets have no Python pose
 iteration. Both engine operations and presentation run on the UI/simulation

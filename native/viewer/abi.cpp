@@ -10,7 +10,7 @@ ViewerScene& get(void* p){if(!p)throw std::invalid_argument("Viewer scene is clo
 template<class Fn> int checked(Fn fn){try{error.clear();fn();return 0;}catch(const std::exception& e){error=e.what();return -1;}}
 }
 extern "C" {
-int nv_abi(){return 1;}
+int nv_abi(){return 2;}
 const char* nv_error(){return error.c_str();}
 void* nv_create(void* root,void* camera){
     try{if(!root)throw std::invalid_argument("Missing Panda scene root");
@@ -22,6 +22,9 @@ int nv_static(void* p,const NVVertex* t,int nt,const NVVertex* l,int nl){return 
 int nv_register(void* p,const NVVisual* v,const double* heights,int count){return checked([&]{if(!v)throw std::invalid_argument("Missing visual");get(p).register_vehicle(*v,heights,count);});}
 int nv_clear_metadata(void* p){return checked([&]{get(p).clear_metadata();});}
 int nv_parked(void* p,const NVParked* rows,int n){return checked([&]{get(p).replace_parked(rows,n);});}
+int nv_patch_parked(void* p,const NVParked* rows,int n,const int* removed,int count){
+    return checked([&]{get(p).patch_parked(rows,n,removed,count);});
+}
 int nv_texts(void* p,const NVText* rows,int n){return checked([&]{
     auto& scene=get(p);if(n<0||(!rows&&n))throw std::invalid_argument("Invalid overlay text snapshot");
     NodePath replacement("overlay-text");

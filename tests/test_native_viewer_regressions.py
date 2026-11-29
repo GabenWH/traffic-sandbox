@@ -71,6 +71,129 @@ class NativeViewerRegressionTests(unittest.TestCase):
             self.assertEqual(parked_data().getArray(0).getNumRows(),empty_rows)
         finally:scene.close();fleet.transit.traffic._discard_native()
 
+    def test_single_fleet_edit_leaves_other_parked_batches_untouched(self):
+        from unittest.mock import patch
+        from panda3d.core import NodePath, GeomVertexReader
+        from tests.test_parking import fleet_with_shared_lot
+        from parking import ParkingLot, ParkingSpace
+        from persistent_fleet import FleetVehicle
+        from native_viewer import NativeScene
+        from ui.scene_presenter import ScenePresenter
+
+        class IndexedOnly(dict):
+            lookups = 0
+
+            def get(self, key, default=None):
+                self.lookups += 1
+                return super().get(key, default)
+
+            def forbid_scan(self, *args):
+                raise AssertionError('single parked edit enumerated the fleet')
+
+            values = items = keys = __iter__ = forbid_scan
+
+        fleet = fleet_with_shared_lot()
+        city = fleet.transit.city
+        city.gameplay = SimpleNamespace(fleet=fleet)
+        for i in range(4096):
+            site = str(i)
+            space = ParkingSpace('stall', (100 + 20*(i % 200), 20 + 30*(i // 200)))
+            fleet.sites[site] = {'parking_lot': ParkingLot(site, [space])}
+            fleet.add(FleetVehicle(site, 'car', site))
+        destination = ParkingSpace('stall', (8000, 30), angle=0)
+        fleet.sites['new'] = {'parking_lot': ParkingLot('new', [destination])}
+        root = NodePath('world')
+        scene = NativeScene(root)
+        self.addCleanup(scene.close)
+        self.addCleanup(fleet.transit.traffic._discard_native)
+        presenter = ScenePresenter(scene)
+
+        def update():
+            presenter.update(city, fleet.transit.traffic)
+
+        def batch_at(x):
+            for node in root.findAllMatches('**/parked/**/+GeomNode'):
+                bounds = node.node().getBounds()
+                if bounds.getMin()[0] <= x <= bounds.getMax()[0]:
+                    return node.node().getGeom(0).getVertexData()
+            self.fail(f'no parked geometry at {x}')
+
+        update()
+        remote = batch_at(2200).getArray(1).getModified()
+        fleet.vehicles = IndexedOnly(fleet.vehicles)
+        v = fleet.vehicles['0']
+        with patch.object(scene, 'patch_parked', wraps=scene.patch_parked) as upload:
+            v.phase = 'driving'
+            v.parking_space_id = None
+            update()
+            rows, removed = upload.call_args.args
+            self.assertEqual(rows, [])
+            self.assertEqual(len(removed), 1)
+            self.assertEqual(scene.stats()['parked_vehicles'], 4095)
+
+            v.phase = 'parked'
+            v.site = 'new'
+            v.parking_space_id = destination.id
+            v.color = '#ff0000'
+            update()
+            rows, removed_again = upload.call_args.args
+            self.assertEqual(removed_again, [])
+            self.assertEqual([row.visual.handle for row in rows], removed)
+            self.assertEqual(upload.call_count, 2)
+        self.assertEqual(scene.stats()['parked_vehicles'], 4096)
+        data = batch_at(8000)
+        self.assertEqual(tuple(GeomVertexReader(data, 'instance_pose').getData4()), (8000, 30, 0, 1))
+        self.assertEqual(tuple(GeomVertexReader(data, 'instance_color').getData4()), (1, 0, 0, 1))
+        self.assertEqual(batch_at(2200).getArray(1).getModified(), remote)
+
+        self.assertLessEqual(fleet.vehicles.lookups, 6)
+
+        # An empty replacement map has no fleet to publish.
+        presenter.invalidate()
+        city.gameplay = None
+        update()
+        self.assertEqual(scene.stats()['parked_vehicles'], 0)
+        self.assertEqual(len(root.findAllMatches('**/parked/**/+GeomNode')), 0)
+
+    def test_missed_parked_history_and_replacement_fleet_rebuild_current_scene(self):
+        from panda3d.core import NodePath, GeomVertexReader
+        from tests.test_parking import fleet_with_shared_lot
+        from persistent_fleet import FleetVehicle
+        from native_viewer import NativeScene
+        from ui.scene_presenter import ScenePresenter
+
+        fleet = fleet_with_shared_lot()
+        city = fleet.transit.city
+        city.gameplay = SimpleNamespace(fleet=fleet)
+        self.addCleanup(fleet.transit.traffic._discard_native)
+        root = NodePath('world')
+        scene = NativeScene(root)
+        self.addCleanup(scene.close)
+        presenter = ScenePresenter(scene)
+        for name in ('first', 'second'):
+            fleet.add(FleetVehicle(name, 'car', 'a'))
+        presenter.update(city, fleet.transit.traffic)
+
+        fleet.vehicles['first'].phase = 'driving'
+        fleet.vehicle_changed('first')
+        for _ in range(fleet._presentation_events.maxlen):
+            fleet.vehicle_changed('second')
+        presenter.update(city, fleet.transit.traffic)
+        self.assertEqual(scene.stats()['parked_vehicles'], 1)
+
+        replacement = fleet_with_shared_lot()
+        replacement.add(FleetVehicle('first', 'car', 'dest', color='#00ff00'))
+        replacement_city = replacement.transit.city
+        replacement_city.gameplay = SimpleNamespace(fleet=replacement)
+        self.addCleanup(replacement.transit.traffic._discard_native)
+        presenter.update(replacement_city, replacement.transit.traffic)
+        self.assertEqual(scene.stats()['parked_vehicles'], 1)
+        nodes = root.findAllMatches('**/parked/**/+GeomNode')
+        self.assertEqual(len(nodes), 1)
+        data = nodes[0].node().getGeom(0).getVertexData()
+        self.assertEqual(tuple(GeomVertexReader(data, 'instance_color').getData4()), (0, 1, 0, 1))
+        self.assertEqual(GeomVertexReader(data, 'instance_pose').getData4()[0], 600)
+
     def test_native_hud_retains_bus_stop_waiting_counts(self):
         from ui.gameplay import CityGameplayMixin
         from ui.native_canvas import NativeCanvas

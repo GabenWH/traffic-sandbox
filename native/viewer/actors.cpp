@@ -85,9 +85,13 @@ std::vector<NVVertex> nv_model(const NVVisual& v){
     return out;
 }
 
-NVBatch& ViewerScene::batch(std::map<std::array<int,6>,NVBatch>& groups,const NVVisual& v,const NodePath& parent,int cell_x,int cell_y){
+NVBatchKey nv_batch_key(const NVVisual& v, int cell_x, int cell_y){
     int load_bits=0;std::memcpy(&load_bits,&v.load,sizeof(float));
-    std::array<int,6> key={v.shape,v.cargo,v.workers,load_bits,cell_x,cell_y};
+    return {v.shape,v.cargo,v.workers,load_bits,cell_x,cell_y};
+}
+
+NVBatch& ViewerScene::batch(std::map<std::array<int,6>,NVBatch>& groups,const NVVisual& v,const NodePath& parent,int cell_x,int cell_y){
+    auto key=nv_batch_key(v,cell_x,cell_y);
     auto found=groups.find(key);if(found!=groups.end())return found->second;
     if(!shader)shader=Shader::make(Shader::SL_GLSL,vertex_shader,fragment_shader);
     PT(GeomVertexArrayFormat) vertex=new GeomVertexArrayFormat();
@@ -113,32 +117,41 @@ NVBatch& ViewerScene::batch(std::map<std::array<int,6>,NVBatch>& groups,const NV
     else node->set_bounds(new OmniBoundingVolume());
     node->set_final(true);
     NodePath path=parent.attach_new_node(node);path.set_shader(shader);path.hide();
-    auto result=groups.emplace(key,NVBatch{path,data,{}});return result.first->second;
+    auto result=groups.emplace(key,NVBatch{path,data,{},{}});return result.first->second;
 }
 void ViewerScene::upload(std::map<std::array<int,6>,NVBatch>& groups,int kind){
-    for(auto& entry:groups){auto& b=entry.second;int n=static_cast<int>(b.instances.size());
+    for(auto& entry:groups){
         if(kind==0&&entry.first[0]==4)continue;
         if(kind==1&&entry.first[0]!=4)continue;
-        if(!n){b.node.hide();continue;}
-        auto handle=b.data->modify_array(1)->modify_handle();handle->set_num_rows(n);
-        std::memcpy(handle->get_write_pointer(),b.instances.data(),b.instances.size()*sizeof(NVInstance));
-        if(&groups==&parked_batches){
-            LPoint3 low(1e30f,1e30f,1e30f),high(-1e30f,-1e30f,-1e30f);
-            for(const auto& in:b.instances){
-                float radius=std::max(in.heading_size[1],in.heading_size[2]);
-                low.set(std::min(low[0],in.pose[0]-radius),std::min(low[1],in.pose[1]-radius),std::min(low[2],in.pose[2]));
-                high.set(std::max(high[0],in.pose[0]+radius),std::max(high[1],in.pose[1]+radius),std::max(high[2],in.pose[2]+in.heading_size[3]));
-            }
-            b.node.node()->set_bounds(new BoundingBox(low,high));
-        }
-        b.node.set_instance_count(n);b.node.show();
+        upload_batch(entry.second,false);
     }
     for(auto it=groups.begin();it!=groups.end();){
-        if(it->second.instances.empty()&&(&groups==&parked_batches||groups.size()>64)){
+        if(it->second.instances.empty()&&groups.size()>64){
             it->second.node.remove_node();it=groups.erase(it);
         }else ++it;
     }
-    stats.actor_geoms=0;
-    for(const auto* collection:{&batches,&parked_batches})for(const auto& b:*collection)
-        if(!b.second.instances.empty())++stats.actor_geoms;
+    count_geoms();
+}
+
+void ViewerScene::count_geoms(){
+    stats.actor_geoms=static_cast<int>(parked_batches.size());
+    for(const auto& entry:batches)
+        if(!entry.second.instances.empty())++stats.actor_geoms;
+}
+
+void ViewerScene::upload_batch(NVBatch& b, bool parked){
+    int n=static_cast<int>(b.instances.size());
+    if(!n){b.node.hide();return;}
+    auto handle=b.data->modify_array(1)->modify_handle();handle->set_num_rows(n);
+    std::memcpy(handle->get_write_pointer(),b.instances.data(),b.instances.size()*sizeof(NVInstance));
+    if(parked){
+        LPoint3 low(1e30f,1e30f,1e30f),high(-1e30f,-1e30f,-1e30f);
+        for(const auto& in:b.instances){
+            float radius=std::max(in.heading_size[1],in.heading_size[2]);
+            low.set(std::min(low[0],in.pose[0]-radius),std::min(low[1],in.pose[1]-radius),std::min(low[2],in.pose[2]));
+            high.set(std::max(high[0],in.pose[0]+radius),std::max(high[1],in.pose[1]+radius),std::max(high[2],in.pose[2]+in.heading_size[3]));
+        }
+        b.node.node()->set_bounds(new BoundingBox(low,high));
+    }
+    b.node.set_instance_count(n);b.node.show();
 }
