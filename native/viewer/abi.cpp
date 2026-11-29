@@ -39,6 +39,7 @@ int nv_texts(void* p,const NVText* rows,int n){return checked([&]{
 int nv_camera(void* p,void* camera){return checked([&]{get(p).set_camera(camera?*static_cast<NodePath*>(camera):NodePath());});}
 int nv_bounds(void* p,double l,double t,double r,double b){return checked([&]{get(p).set_bounds(l,t,r,b);});}
 int nv_update(void* p,const NTState* rows,int n,double elapsed){return checked([&]{get(p).update(rows,n,elapsed);});}
+int nv_pawn_surfaces(void* p,const double* rows,int n){return checked([&]{get(p).set_pawn_surfaces(rows,n);});}
 int nv_pedestrians(void* p,const NTPedestrianState* rows,int n){return checked([&]{get(p).pedestrians(rows,n);});}
 int nv_native_update(void* p,void* engine,std::uintptr_t vehicles,std::uintptr_t pedestrians,double elapsed){
     return checked([&]{

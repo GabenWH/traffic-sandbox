@@ -115,15 +115,74 @@ void ViewerScene::update(const NTState* rows,int count,double elapsed){
     }
     upload(batches,0);++stats.frames;
 }
+namespace {
+// The same resident keeps their palette and proportions through a bus-stop transition.
+void style_pawn(NVInstance& in,int id){
+    auto hash=static_cast<std::uint32_t>(id);
+    hash^=hash>>16;hash*=0x7feb352dU;hash^=hash>>15;hash*=0x846ca68bU;hash^=hash>>16;
+    constexpr float clothes[][3]={{.28f,.47f,.66f},{.67f,.32f,.25f},{.41f,.47f,.29f},{.53f,.36f,.60f},
+        {.79f,.61f,.22f},{.27f,.55f,.51f},{.74f,.47f,.57f},{.38f,.41f,.45f}};
+    constexpr float skins[][3]={{.96f,.82f,.70f},{.87f,.71f,.55f},{.74f,.53f,.38f},
+        {.60f,.40f,.27f},{.46f,.29f,.21f},{.31f,.20f,.16f}};
+    const auto& clothing=clothes[hash%8];
+    const auto& skin=skins[(hash>>3)%6];
+    std::copy_n(clothing,3,in.color);in.color[3]=1;
+    std::copy_n(skin,3,in.lamps);
+    in.heading_size[1]=in.heading_size[2]=.85f+((hash>>16)&255)/255.f*.45f;
+    in.heading_size[3]=5.1f+((hash>>24)&255)/255.f*1.4f;
+}
+}
+
+// Static sidewalk samples are indexed only when the street network changes.
+void ViewerScene::set_pawn_surfaces(const double* rows,int count){
+    if(count<0 || (count && !rows))throw std::invalid_argument("Invalid pawn surface buffer");
+    decltype(pawn_surfaces) next;
+    for(int i=0;i<count;++i){
+        Surface s;
+        std::copy_n(rows+6*i,6,s.begin());
+        for(double value:s)
+            if(!std::isfinite(value)||std::abs(value)>1e9)throw std::invalid_argument("Invalid pawn surface");
+        const double dx=s[3]-s[0],dy=s[4]-s[1];
+        if(dx==0 && dy==0)continue;
+        // Step along long diagonals to keep the number of occupied cells linear.
+        const int steps=std::max(1,static_cast<int>(std::ceil(std::max(std::abs(dx),std::abs(dy))/128)));
+        std::set<std::pair<int,int>> cells;
+        for(int k=0;k<steps;++k){
+            double a=static_cast<double>(k)/steps,b=static_cast<double>(k+1)/steps;
+            double x1=s[0]+dx*a,x2=s[0]+dx*b,y1=s[1]+dy*a,y2=s[1]+dy*b;
+            for(int x=std::floor((std::min(x1,x2)-4)/256);x<=std::floor((std::max(x1,x2)+4)/256);++x)
+                for(int y=std::floor((std::min(y1,y2)-4)/256);y<=std::floor((std::max(y1,y2)+4)/256);++y)
+                    cells.emplace(x,y);
+        }
+        for(auto cell:cells)next[cell].push_back(s);
+    }
+    pawn_surfaces.swap(next);
+}
+double ViewerScene::pawn_height(double x,double y,double hx,double hy) const{
+    auto found=pawn_surfaces.find({static_cast<int>(std::floor(x/256)),static_cast<int>(std::floor(y/256))});
+    if(found==pawn_surfaces.end())return 0;
+    double closest=16.,alignment=-1,height=0;
+    for(const auto& s:found->second){
+        double dx=s[3]-s[0],dy=s[4]-s[1],length2=dx*dx+dy*dy;
+        double t=std::clamp(((x-s[0])*dx+(y-s[1])*dy)/length2,0.,1.);
+        double ex=x-s[0]-t*dx,ey=y-s[1]-t*dy,distance=ex*ex+ey*ey;
+        double along=dx*hx+dy*hy,parallel=along*along/length2;
+        if(distance<closest-1e-8 || (std::abs(distance-closest)<1e-8 && parallel>alignment)){
+            closest=distance;alignment=parallel;height=s[2]+t*(s[5]-s[2]);
+        }
+    }
+    return height;
+}
+
 void ViewerScene::pedestrians(const NTPedestrianState* rows,int count){
     if(count<0||(!rows&&count))throw std::invalid_argument("Invalid pedestrian snapshot");
     // A separate kind key prevents a pedestrian update from clearing cars.
-    NVVisual v{};v.handle=-1;v.shape=4;v.length=2;v.width=2;v.height=5;
+    NVVisual v{};v.shape=4;
     auto& b=batch(batches,v,dynamic_root);b.instances.clear();stats.pedestrians=count;stats.visible_pedestrians=0;
-    for(int i=0;i<count;++i){const auto& p=rows[i];if(!visible(p.x,p.y,1))continue;
-        NVInstance in{};in.pose[0]=p.x;in.pose[1]=p.y;in.pose[2]=1;in.pose[3]=0;
-        in.heading_size[0]=1;in.heading_size[1]=2;in.heading_size[2]=2;in.heading_size[3]=5;
-        in.color[0]=p.waiting?.90f:.55f;in.color[1]=p.waiting?.66f:.19f;in.color[2]=p.waiting?.20f:.74f;in.color[3]=1;
+    for(int i=0;i<count;++i){const auto& p=rows[i];double z=pawn_height(p.x,p.y,p.hx,p.hy);
+        if(!visible(p.x,p.y,z))continue;
+        NVInstance in{};in.pose[0]=p.x;in.pose[1]=p.y;in.pose[2]=z;in.pose[3]=p.hx;
+        in.heading_size[0]=p.hy;style_pawn(in,p.id);
         b.instances.push_back(in);++stats.visible_pedestrians;
     }
     upload(batches,1);
@@ -166,6 +225,7 @@ void ViewerScene::patch_parked(const NVParked* rows, int count, const int* remov
         instance.heading_size[0]=p.hy;instance.heading_size[1]=v.length;
         instance.heading_size[2]=v.width;instance.heading_size[3]=v.height;
         instance.color[0]=v.r;instance.color[1]=v.g;instance.color[2]=v.b;instance.color[3]=1;
+        if(v.shape==4)style_pawn(instance,-1-v.handle);
         auto slot=parked_slots.find(v.handle);
         if(slot!=parked_slots.end() && slot->second.key==key){
             group.instances[slot->second.offset]=instance;

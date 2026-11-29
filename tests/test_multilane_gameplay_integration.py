@@ -43,6 +43,9 @@ class RecordingScene:
     def update_native(self, engine, elapsed):
         pass
 
+    def set_pawn_surfaces(self, segments):
+        pass
+
     def replace_parked(self, rows):
         pass
 

@@ -89,7 +89,8 @@ replace snapshots; Python still selects services and bus itineraries.
 existing display vehicles; it is not called by the differential driver before
 comparison, so Python reference state cannot mask a native discrepancy.
 
-The C ABI is version 5; borrowed route, event, bookkeeping, profile and trace records also
+The C ABI is version 6. Pedestrian snapshots include the unit heading along the current
+route segment. Borrowed route, event, bookkeeping, profile and trace records also
 expire on engine mutation. Python returns owned `Path` objects for application
 route views. Handle-to-ID history is currently retained for the engine lifetime;
 very long high-throughput runs can grow that Python mapping.

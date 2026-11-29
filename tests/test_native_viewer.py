@@ -49,6 +49,41 @@ class NativeViewerTests(unittest.TestCase):
         self.assertEqual(self.scene.stats()['active_vehicles'],0)
         self.assertEqual(self.scene.snapshot(),[])
 
+    def test_same_pawn_from_walking_to_queue_with_grounding_heading_and_culling(self):
+        from native_traffic import NativeTrafficEngine
+        from native_viewer import Parked,Visual
+        from panda3d.core import GeomVertexReader
+        def mesh(group):
+            node=self.root.find('**/'+group+'/**/+GeomNode').node()
+            return node.getGeom(0).getVertexData()
+        def attribute(data,name):
+            return tuple(GeomVertexReader(data,name).getData4())
+        self.scene.set_pawn_surfaces([(0,0,10,100,0,30),(50,-50,0,50,50,0)])
+        with NativeTrafficEngine() as engine:
+            lane=engine.register_pedestrian_lane([(0,0),(100,0)])
+            engine.spawn_pedestrian(41,lane,4.4)
+            engine.place_pedestrian(41,50)
+            self.scene.update_native(engine,0)
+            moving=mesh('actors')
+            self.assertEqual(attribute(moving,'instance_pose'),(50,0,20,1))
+            self.assertEqual(attribute(moving,'instance_size')[0],0)
+            self.assertGreater(moving.getArray(0).getNumRows(),36)
+            self.assertLess(moving.getArray(0).getNumRows(),400)
+            self.scene.set_bounds((200,200,300,300))
+            self.scene.update_native(engine,0)
+            self.assertEqual(self.scene.stats()['visible_pedestrians'],0)
+            engine.step(20)
+            self.scene.set_bounds(None)
+            self.scene.update_native(engine,20)
+            self.assertEqual(self.scene.stats()['pedestrians'],0)
+        self.scene.replace_parked([Parked(Visual(41,4),100,0,30,0,-1)])
+        waiting=mesh('parked')
+        self.assertEqual(attribute(waiting,'instance_pose'),(100,0,30,0))
+        self.assertEqual(attribute(waiting,'instance_size')[0],-1)
+        self.assertEqual(attribute(waiting,'instance_size')[1:],attribute(moving,'instance_size')[1:])
+        for name in ('instance_color','instance_lamps'):
+            self.assertEqual(attribute(waiting,name),attribute(moving,name))
+
     def test_parked_cars_have_local_batches_with_finite_culling_bounds(self):
         from native_viewer import Parked,visual
         from vehicle import VehicleAppearance

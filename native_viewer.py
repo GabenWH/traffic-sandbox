@@ -140,6 +140,7 @@ def _library():
         'nv_texts':(I,[P,C.POINTER(_Text),I]),
         'nv_camera':(I,[P,P]),'nv_bounds':(I,[P,D,D,D,D]),
         'nv_update':(I,[P,C.POINTER(NativeVehicleView),I,D]),
+        'nv_pawn_surfaces':(I,[P,P,I]),
         'nv_pedestrians':(I,[P,C.POINTER(NativePedestrianState),I]),
         'nv_native_update':(I,[P,P,C.c_size_t,C.c_size_t,D]),
         'nv_stats':(I,[P,C.POINTER(_Stats)]),'nv_snapshot':(C.POINTER(_Pose),[P,C.POINTER(I)]),
@@ -189,6 +190,10 @@ class NativeScene:
         self._call('nv_register',C.byref(v),heights.ctypes.data,len(heights))
 
     def clear_metadata(self):self._call('nv_clear_metadata')
+
+    def set_pawn_surfaces(self,segments):
+        segments=np.ascontiguousarray(segments,dtype=np.float64).reshape(-1,6)
+        self._call('nv_pawn_surfaces',segments.ctypes.data,len(segments))
 
     def replace_parked(self,rows):
         data=(Parked*len(rows))(*rows)

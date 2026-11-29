@@ -2,7 +2,7 @@
 #include <cstddef>
 #include <cstdint>
 
-// ABI 5. All distances/speeds use the Python model's feet and feet/second.
+// ABI 6. All distances/speeds use the Python model's feet and feet/second.
 extern "C" {
 struct NTConnection {
     int intersection, control, maneuver, role, target;
@@ -10,7 +10,7 @@ struct NTConnection {
 };
 struct NTPoint { double x, y; };
 // Pedestrian-only paths and active walkers share the same native clock as cars.
-struct NTPedestrianState { int id, lane, waiting; double distance, x, y; };
+struct NTPedestrianState { int id, lane, waiting; double distance, x, y, hx, hy; };
 struct NTLane { int key, group, rank, edge; };
 struct NTLaneChange {
     int handle, route, source_key, target_key;

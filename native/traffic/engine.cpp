@@ -817,8 +817,12 @@ public:
             c.s.distance,c.s.speed,c.position.x,c.position.y,c.heading.x,c.heading.y,c.s.desired,c.s.dwell,c.s.entry,c.reason.c_str(),c.phantom.c_str(),c.yellow_movement,int(c.yellow_go)};
     }
     static uint64_t cell_key(int x,int y) {return (uint64_t(uint32_t(x))<<32)|uint32_t(y);}
-    static NTPedestrianState pedestrian_state(const Pedestrian& p) {
-        return {p.id,p.lane,int(p.waiting),p.distance,p.position.x,p.position.y};
+    NTPedestrianState pedestrian_state(const Pedestrian& p) const {
+        const auto& lane=pedestrian_lanes[p.lane];
+        const auto a=lane.points[p.segment], b=lane.points[p.segment+1];
+        const double length=std::hypot(b.x-a.x,b.y-a.y);
+        return {p.id,p.lane,int(p.waiting),p.distance,p.position.x,p.position.y,
+                (b.x-a.x)/length,(b.y-a.y)/length};
     }
     static void pedestrian_position(Pedestrian& p,const PedestrianLane& lane) {
         while(p.segment+1<lane.ends.size() && p.distance>=lane.ends[p.segment]) ++p.segment;
@@ -1339,7 +1343,7 @@ int nt_walk_query(void* p,NTPoint start,NTPoint finish,NTPoint* projections,NTWa
         return int(path.edges.size());
     });
 }
-int nt_abi(){return 5;}
+int nt_abi(){return 6;}
 const char* nt_error(){return error.c_str();}
 void* nt_create(double speed){try{error.clear();return new Engine(speed);}catch(const std::exception& e){error=e.what();return nullptr;}}
 void nt_destroy(void* p){delete static_cast<Engine*>(p);}
@@ -1461,7 +1465,7 @@ int nt_pedestrian_place(void* ptr,int id,double distance,int waiting){return gua
 int nt_pedestrian_count(void* p){return guarded([&]{return int(engine(p).pedestrians.size());});}
 int nt_pedestrian_waits(void* p){return guarded([&]{return engine(p).pedestrian_waits;});}
 const NTPedestrianState* nt_pedestrian_states(void* p,int* count){try{auto& e=engine(p);e.pedestrian_output.clear();e.pedestrian_output.reserve(e.pedestrians.size());
-    for(const auto& person:e.pedestrians){e.pedestrian_output.push_back(Engine::pedestrian_state(person));}
+    for(const auto& person:e.pedestrians){e.pedestrian_output.push_back(e.pedestrian_state(person));}
     *count=int(e.pedestrian_output.size());return e.pedestrian_output.data();
     }catch(const std::exception& ex){error=ex.what();*count=-1;return nullptr;}}
 const NTPedestrianState* nt_pedestrian_completed(void* p,int* count){try{auto& e=engine(p);*count=int(e.pedestrian_completed.size());return e.pedestrian_completed.data();

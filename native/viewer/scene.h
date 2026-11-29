@@ -36,6 +36,7 @@ public:
     void replace_parked(const NVParked*,int);
     void patch_parked(const NVParked*, int, const int*, int);
     void update(const NTState*,int,double);
+    void set_pawn_surfaces(const double*,int);
     void pedestrians(const NTPedestrianState*,int);
     void set_camera(const NodePath&);
     void set_bounds(double,double,double,double);
@@ -49,6 +50,9 @@ private:
     std::unordered_map<int, ParkedSlot> parked_slots;
     void upload_batch(NVBatch&, bool parked);
     void count_geoms();
+    using Surface=std::array<double,6>;
+    std::map<std::pair<int,int>,std::vector<Surface>> pawn_surfaces;
+    double pawn_height(double x,double y,double hx,double hy) const;
     PT(Shader) shader;
     bool bounded=false;
     std::array<double,4> bounds{};

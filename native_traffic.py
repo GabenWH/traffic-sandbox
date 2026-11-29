@@ -43,7 +43,8 @@ class _Point(C.Structure):
 
 class NativePedestrianState(C.Structure):
     _fields_ = [('id', C.c_int), ('lane', C.c_int), ('waiting', C.c_int),
-                ('distance', C.c_double), ('x', C.c_double), ('y', C.c_double)]
+                ('distance', C.c_double), ('x', C.c_double), ('y', C.c_double),
+                ('hx', C.c_double), ('hy', C.c_double)]
 
 
 class _Section(C.Structure):
@@ -164,7 +165,7 @@ def _library():
     for name, (result, args) in signatures.items():
         function = getattr(lib, name)
         function.restype, function.argtypes = result, args
-    if lib.nt_abi() != 5:
+    if lib.nt_abi() != 6:
         raise RuntimeError('Incompatible native traffic ABI')
     from native_spawning import bind
     bind(lib)

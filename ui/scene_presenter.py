@@ -1,8 +1,32 @@
 """Change-driven metadata boundary; ordinary frames consume C++ buffers directly."""
 from collections import OrderedDict
 from itertools import count
+from math import dist
 from native_viewer import Parked,visual,Visual
 from .scene_buffers import route_heights
+
+
+def pawn_surfaces(city):
+    """Sidewalks and junction links follow the same road profile as the deck."""
+    if not any(any(road.elevations) for road in city.roads):
+        return []
+    segments=[]
+    ends={}
+    for road in city.roads:
+        for lane in road.pedestrian_lanes:
+            # Offset lanes retain the centerline vertex order.
+            points=[(*xy,z) for xy,z in zip(lane.points,road.elevations)]
+            segments.extend((*a,*b) for a,b in zip(points,points[1:]))
+            for index in (0,-1):
+                ends.setdefault((road.id,index),[]).append(points[index])
+    for junction in city.intersections:
+        points=[]
+        for road in junction.connected_roads:
+            index=min((0,-1),key=lambda i:dist(road.centerline[i],junction.position))
+            points.extend(ends.get((road.id,index),()))
+        for index,a in enumerate(points):
+            segments.extend((*a,*b) for b in points[index+1:] if a[:2]!=b[:2])
+    return segments
 
 
 class ScenePresenter:
@@ -30,6 +54,7 @@ class ScenePresenter:
         engine=controller.engine
         road_key=(id(city),city.mobility_revision)
         if self.road_key!=road_key:
+            self.scene.set_pawn_surfaces(pawn_surfaces(city))
             self.roads={road.id:road for road in city.roads};self.height_cache.clear();self.road_key=road_key
         key=(id(engine),road_key,simulation._roster_revision.stamp(),
              getattr(simulation,'_scene_metadata_revision',0))
@@ -105,7 +130,7 @@ class _ParkedPresentation:
                          *bus.position, bus.elevation, *bus.heading)
         for person in transit.waiting_people():
             # Passenger IDs are nonnegative signed ints; reserve negative handles for them.
-            person_visual = Visual(-1-person.id, 4, 0, 0, 2, 2, 5, .90, .66, .20, 0)
+            person_visual = Visual(-1-person.id, 4)
             yield Parked(person_visual, *person.position, person.elevation, *person.heading)
 
     def update(self, fleet, road_key, roads):

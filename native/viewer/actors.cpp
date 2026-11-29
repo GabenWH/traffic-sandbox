@@ -8,6 +8,7 @@
 #include "boundingBox.h"
 #include <cstring>
 #include <algorithm>
+#include <cmath>
 
 namespace {
 void box(std::vector<NVVertex>& out,float x,float y,float z,float w,float l,float h,
@@ -18,6 +19,39 @@ void box(std::vector<NVVertex>& out,float x,float y,float z,float w,float l,floa
     const int faces[6][4]={{0,3,2,1},{4,5,6,7},{0,1,5,4},{1,2,6,5},{2,3,7,6},{3,0,4,7}};
     for(const auto& f:faces)for(int i:{f[0],f[1],f[2],f[0],f[2],f[3]})
         out.push_back({xyz[i][0],xyz[i][1],xyz[i][2],r,g,b,role});
+}
+void pawn(std::vector<NVVertex>& out){
+    constexpr float pi=3.14159265358979323846f;
+    auto triangle=[&](std::array<float,3> a,std::array<float,3> b,std::array<float,3> c,const float* color,float role=1){
+        // Bake gentle facet contrast once into the shared mesh.
+        const float x=(a[0]+b[0]+c[0])/3;
+        const float y=(a[1]+b[1]+c[1])/3;
+        const float shade=.90f+.10f*x-.06f*y;
+        for(const auto& p:{a,b,c})
+            out.push_back({p[0],p[1],p[2],shade*color[0],shade*color[1],shade*color[2],role});
+    };
+    const float white[]={1,1,1};
+    const float skin[]={1,1,1};
+    const float hair[]={.24f,.16f,.12f};
+    for(int i=0;i<10;++i){float a=2*pi*i/10,b=2*pi*(i+1)/10;
+        std::array<float,3> left={std::cos(a),.8f*std::sin(a),0},right={std::cos(b),.8f*std::sin(b),0};
+        triangle(left,right,{0,0,.73f},white,0);triangle(right,left,{0,0,0},white,0);
+    }
+    auto sphere=[&](float x,float y,float z,float rx,float ry,float rz,const float* color,bool cap){
+        int rows=cap?2:4;float low=cap?0:-pi/2;
+        auto point=[&](float lat,float lon){return std::array<float,3>{x+rx*std::cos(lat)*std::cos(lon),
+            y+ry*std::cos(lat)*std::sin(lon),z+rz*std::sin(lat)};};
+        for(int j=0;j<rows;++j)for(int i=0;i<10;++i){
+            float a=low+(pi/2-low)*j/rows,b=low+(pi/2-low)*(j+1)/rows,c=2*pi*i/10,d=2*pi*(i+1)/10;
+            auto p=point(a,c),q=point(a,d),r=point(b,d),s=point(b,c);
+            if(cap || j>0)triangle(p,q,r,color,cap?1.f:2.f);
+            if(j+1<rows)triangle(p,r,s,color,cap?1.f:2.f);
+        }
+    };
+    sphere(0,0,.85f,.75f,.75f,.15f,skin,false);
+    sphere(0,-.08f,.865f,.77f,.77f,.135f,hair,true);
+    std::array<float,3> a={-.18f,.65f,.82f},b={.18f,.65f,.82f},c={0,.65f,.90f},d={0,1.f,.85f};
+    triangle(a,b,c,skin,2);triangle(a,d,b,skin,2);triangle(b,d,c,skin,2);triangle(c,d,a,skin,2);
 }
 const char* vertex_shader=R"GLSL(#version 330
 uniform mat4 p3d_ModelViewProjectionMatrix;
@@ -36,7 +70,8 @@ void main(){
     p.z+=instance_pose.z;
     gl_Position=p3d_ModelViewProjectionMatrix*vec4(p,1.0);
     float role=p3d_Color.a;
-    vec3 rgb=role<0.5?instance_color.rgb:p3d_Color.rgb;
+    vec3 rgb=role<0.5?instance_color.rgb*p3d_Color.rgb:p3d_Color.rgb;
+    if(role>1.5&&role<2.5)rgb=instance_lamps.rgb*p3d_Color.rgb;
     if(role>2.5&&role<3.5)rgb=instance_lamps.x>0.5?vec3(1.,.96,.70):vec3(.19,.22,.25);
     if(role>3.5&&role<4.5)rgb=instance_lamps.y>0.5?vec3(1.,.69,0.):vec3(.26,.23,.16);
     if(role>4.5)rgb=instance_lamps.z>0.5?vec3(1.,.69,0.):vec3(.26,.23,.16);
@@ -51,7 +86,7 @@ void main(){fragColor=tint;}
 
 std::vector<NVVertex> nv_model(const NVVisual& v){
     std::vector<NVVertex> out;
-    if(v.shape==4){box(out,0,0,.5,1,1,1,1,1,1,0);return out;}
+    if(v.shape==4){pawn(out);return out;}
     if(v.shape==0){
         box(out,0,-.01,.40,.90,.98,.40,1,1,1,0);
         box(out,0,-.06,.80,.72,.46,.40,.10,.17,.22);
