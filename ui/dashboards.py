@@ -701,7 +701,8 @@ class DashboardMixin:
             0, 0, 500, 260, fill="#182028", outline="#54616e",
         )
         lines = self.simulation.merge_debug_lines()
-        trace_summary = self.test_traffic.debugger.latest_summary()
+        debugger = self.test_traffic.debugger
+        trace_summary = debugger.latest_summary() if debugger is not None else None
         if trace_summary is not None:
             lines.extend(("", trace_summary))
         road_vehicles = getattr(self, "road_vehicles", self.test_traffic)

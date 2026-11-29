@@ -8,31 +8,28 @@ children and versioned JSON world saves. The older fixed freeway merge remains
 in the traffic engine while its behavior is migrated onto constructed roads;
 it is no longer the world-save format.
 
-Run it with Python 3:
+## Run on Linux
+
+From the repository root, create a virtual environment. This keeps pip out of
+the system Python, which Arch and other distributions protect.
 
 ```bash
-python3 freeway_simulator.py
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
 ```
 
-Install `requirements.txt` and the matching Panda3D C++ SDK development headers
-first; see [native viewer setup](native/viewer/README.md). NumPy owns packed
-resident, event and compiled geometry buffers; C++ owns scene presentation.
-See [numeric runtime storage](docs/NUMPY_LAYOUT.md) for layouts and ownership.
-See [shared walking trees](docs/SHARED_WALKING.md) for walking caches and query budgets.
-
-Constructed-road traffic uses a single staged C++17 engine by default:
+Start with the Tk map to run without the Panda3D C++ SDK:
 
 ```bash
-python3 freeway_simulator.py --traffic-engine cpp
+.venv/bin/python freeway_simulator.py --viewer tk
 ```
 
-This requires a local C++17 compiler. See [native engine usage and parity tests](native/traffic/README.md).
-
-Install Python dependencies before configuring the native SDK:
-
-```bash
-python3 -m pip install -r requirements.txt
-```
+The default Panda3D viewer needs C++ headers that match the Panda3D wheel,
+including its Eigen setting. Follow the [native viewer setup](native/viewer/README.md#setup)
+before launching it. A local C++17 compiler is required for constructed-road
+traffic with either viewer; see [native engine usage and parity tests](native/traffic/README.md).
+See [numeric runtime storage](docs/NUMPY_LAYOUT.md) and [shared walking trees](docs/SHARED_WALKING.md)
+for buffer ownership and routing costs.
 
 Click **3D roads** to switch the shared scene to perspective. Alt+middle-drag
 orbits; middle-drag pans, the wheel zooms toward the pointer, and right-click
