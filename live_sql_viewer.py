@@ -73,15 +73,19 @@ class LiveRows:
                 more = True
                 break
             row = dict(zip(fields, item))
-            display = {}
-            for name, value in row.items():
-                if isinstance(value, bytes):
-                    value = f"<{len(value)} bytes>"
-                elif isinstance(value, str) and len(value) > 512:
-                    value = value[:512] + "…"
-                display[name] = value
-            result.append({"key":[row[name] for name in key], "values":display})
+            result.append(self.describe(row, key))
         return {"table":table, "rows":result, "offset":offset, "more":more}
+
+    @staticmethod
+    def describe(row, key):
+        display = {}
+        for name, value in row.items():
+            if isinstance(value, bytes):
+                value = f"<{len(value)} bytes>"
+            elif isinstance(value, str) and len(value) > 512:
+                value = value[:512] + "…"
+            display[name] = value
+        return {"key": [row[name] for name in key], "values": display}
 
     def get(self, table, key):
         columns = self.tables[table]["key"]
@@ -103,11 +107,13 @@ class LiveRows:
         op = args["op"]
         if op == "tables":
             return list(self.tables.values())
-        if op not in ("rows", "row", "links", "peers"):
-            raise ValueError("Choose tables, rows, row, links, or peers")
+        if op not in ("count", "rows", "row", "links", "peers"):
+            raise ValueError("Choose tables, count, rows, row, links, or peers")
         table = args.get("table")
         if not isinstance(table,str) or table not in self.tables:
             raise ValueError("Unknown gameplay table")
+        if op == "count":
+            return {"count": self.db.execute("SELECT count(*) FROM " + quote(table)).fetchone()[0]}
         offset = integer(args.get("offset", 0), 0, 10_000_000, "offset")
         limit = integer(args.get("limit", PAGE), 1, MAX_PAGE, "limit")
         if op == "rows":
@@ -115,7 +121,7 @@ class LiveRows:
         key = args.get("key")
         row = self.get(table,key)
         if op == "row":
-            return self.page(table,0,1,self.tables[table]["key"],key)["rows"][0]
+            return self.describe(row, self.tables[table]["key"])
         roles = self.roles[table]
         if op == "peers":
             role = next((r for r in roles if r["id"] == args.get("relation")), None)
@@ -164,13 +170,22 @@ class LiveSQLServer:
                 os.unlink("requests", dir_fd=self.directory)
             except FileNotFoundError:
                 pass
+            for name in os.listdir(self.directory):
+                token = name.removeprefix("reply-")
+                if name == token or len(token) != 32 or any(ch not in "0123456789abcdef" for ch in token):
+                    continue
+                try:
+                    entry = os.stat(name, dir_fd=self.directory, follow_symlinks=False)
+                    if stat.S_ISFIFO(entry.st_mode):
+                        os.unlink(name, dir_fd=self.directory)
+                except FileNotFoundError:
+                    pass
             original = os.fstat(self.directory)
             os.close(self.directory)
             self.directory = None
             try:
                 current = self.socket_path.lstat()
                 if (current.st_dev,current.st_ino) == (original.st_dev,original.st_ino):
-                    # An in-flight client owns and cleans up its reply FIFO.
                     self.socket_path.rmdir()
             except OSError:
                 pass
@@ -295,7 +310,10 @@ def request(socket_path, op, **args):
         if reader is not None:
             os.close(reader)
         if created:
-            os.unlink(reply_name, dir_fd=directory)
+            try:
+                os.unlink(reply_name, dir_fd=directory)
+            except FileNotFoundError:
+                pass
         os.close(directory)
 
 
@@ -368,14 +386,14 @@ def main():
                         help="private local FIFO directory printed by the running simulation")
     commands = parser.add_subparsers(dest="op")
     commands.add_parser("tables", help="list gameplay tables and keys")
-    for op in ("rows", "row", "links", "peers", "watch"):
+    for op in ("count", "rows", "row", "links", "peers", "watch"):
         cmd = commands.add_parser(op)
         cmd.add_argument("table")
         if op in ("row","links","peers"):
             cmd.add_argument("key", type=json.loads, help='primary key as JSON array, e.g. [1]')
         if op == "peers":
             cmd.add_argument("relation", help="relationship ID returned by links")
-        if op != "row":
+        if op not in ("row", "count"):
             cmd.add_argument("--offset", type=int, default=0)
             cmd.add_argument("--limit", type=int, default=PAGE)
         if op == "watch":
