@@ -12,6 +12,20 @@ from unittest.mock import patch
     "Panda3D and an X display are required",
 )
 class App3DTests(unittest.TestCase):
+    def test_native_view_has_a_visible_height_without_manual_resize(self):
+        from ui import FreewaySimulator
+        root = tk.Tk()
+        app = None
+        try:
+            app = FreewaySimulator(root)
+            root.update()
+            self.assertGreater(app.view3d.frame.winfo_height(), 100)
+            self.assertGreater(app.view3d.base.win.getYSize(), 100)
+        finally:
+            if app is not None:
+                app.view3d.close()
+            root.destroy()
+
     def test_perspective_camera_reprojects_retained_route_overlays(self):
         from ui import FreewaySimulator
         from ui_tools.tools.route_test_tool import RouteTestTool,ROUTE_TEST_TAG

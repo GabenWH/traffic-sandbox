@@ -29,7 +29,8 @@ class _OffscreenFrame:
 
 class PandaWorldView:
     def __init__(self,parent=None,*,mode='perspective',offscreen=False,width=960,height=640):
-        self.frame=_OffscreenFrame(width,height) if offscreen else tk.Frame(parent,bg=Palette.ROAD_SURFACE)
+        self.frame=_OffscreenFrame(width,height) if offscreen else tk.Frame(
+            parent, width=width, height=height, bg=Palette.ROAD_SURFACE)
         loadPrcFileData('','audio-library-name null')
         if offscreen:
             loadPrcFileData('',f'load-display p3headlessgl\nwin-size {width} {height}\nsync-video false')
