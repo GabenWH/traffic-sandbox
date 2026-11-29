@@ -10,6 +10,31 @@ from models import Road
 
 @unittest.skipUnless(importlib.util.find_spec("panda3d"), "Panda3D is required")
 class Scene3DTests(unittest.TestCase):
+    def test_native_facade_daylight_is_independent_of_footprint_winding(self):
+        from city import Building, Parcel
+        from models import BuildablePhase
+        from ui.scene_buffers import GeometryBuffer, _building
+
+        ring = [(0, 0), (30, 0), (30, 20), (0, 20)]
+
+        def wall_colors(points):
+            building = Building('Block', Parcel(0, 0, 30, 20, footprints=[points]),
+                                phase=BuildablePhase.OPERATIONAL, color='#aa9988')
+            buffer = GeometryBuffer()
+            _building(buffer, building)
+            colors = {}
+            for face in buffer.arrays()[0].reshape(-1, 3, 7):
+                if min(face[:, 2]) != 2 or max(face[:, 2]) <= 2:
+                    continue
+                edge = frozenset(tuple(point[:2]) for point in face)
+                colors[edge] = tuple(face[0, 3:6])
+            return colors
+
+        colors = wall_colors(ring)
+        self.assertEqual(len(colors), 4)
+        self.assertGreater(len(set(colors.values())), 2)
+        self.assertEqual(colors, wall_colors(ring[::-1]))
+
     def test_imported_building_roof_uses_rotated_polygon(self):
         from panda3d.core import GeomVertexReader, NodePath
         from city import Building, Parcel

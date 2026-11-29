@@ -76,6 +76,20 @@ class GeometryBuffer:
                 np.asarray(self.lines,dtype='float32').reshape(-1,7))
 
 
+def _wall_daylight(ring):
+    """Bake light from one direction into vertical faces when compiling a building."""
+    edges = list(zip(ring, ring[1:] + ring[:1]))
+    # Imported footprints can run in either direction around the same wall.
+    area = sum(a[0]*b[1] - a[1]*b[0] for a, b in edges)
+    winding = 1 if area >= 0 else -1
+    gains = []
+    for a, b in edges:
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        facing = winding * (.8*dy - .6*dx) / hypot(dx, dy)
+        gains.append(.85 + .15*facing)
+    return gains
+
+
 def _building(buf,b):
     parcel=b.parcel
     rings=[open_ring(r) for r in parcel.footprints] if parcel.footprints else []
@@ -89,9 +103,14 @@ def _building(buf,b):
     progress=b.active_work.progress if building and b.active_work and b.active_work.kind is WorkType.CONSTRUCTION else 0
     top=2+height*(progress if building else 1)
     for ring in rings:
+        daylight = _wall_daylight(ring)
         for low,high,color in [(0,2,'#777c80'),(2,top,b.color),*(([(top,top+2,'#454b52')]) if not building else [])]:
             if high<=low:continue
-            walls,faces=prism_geometry(ring,low,high);buf.quads(walls,color);buf.faces(faces,color)
+            walls, faces = prism_geometry(ring, low, high)
+            r, g, b_channel, _ = panda_rgba(color)
+            for wall, gain in zip(walls, daylight):
+                buf.quads([wall], (r*gain, g*gain, b_channel*gain))
+            buf.faces(faces, color)
         if building:
             for x,y in ring:buf.line([(x,y,2),(x,y,2+height)],'#ffb000')
             buf.line([(x,y,2+height) for x,y in ring],'#ffb000',True)
