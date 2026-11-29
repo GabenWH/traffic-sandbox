@@ -1,4 +1,6 @@
 """Visible sky must follow the 3D camera without changing the map view."""
+import subprocess
+import sys
 import unittest
 
 import numpy as np
@@ -17,6 +19,15 @@ class ViewerSkyTests(unittest.TestCase):
         self.assertGreaterEqual(camera.pitch, 1)
 
     def test_sky_and_clouds_render_only_in_perspective_and_follow_pan(self):
+        # Panda chooses its default graphics pipe process-wide. Isolate the
+        # EGL render check so desktop tests can still create real X windows.
+        if __name__ != '__main__':
+            result = subprocess.run(
+                [sys.executable, '-m', 'tests.test_viewer_sky',
+                 f'ViewerSkyTests.{self._testMethodName}'],
+                capture_output=True, text=True, timeout=90)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            return
         view = PandaWorldView(offscreen=True, width=480, height=270)
         self.addCleanup(view.close)
         city = CityMap(width=1000, height=700, terrain=Terrain(trees=[]))
@@ -50,6 +61,13 @@ class ViewerSkyTests(unittest.TestCase):
         view._apply_camera()
         panned = frame()
         self.assertLess(np.mean(np.abs(first - panned)), .01)
+
+        horizon_frame = PNMImage()
+        self.assertTrue(view.base.win.getScreenshot(horizon_frame))
+        near_horizon = np.array(horizon_frame.getXel(240, 135))
+        open_ground = np.array(horizon_frame.getXel(240, 246))
+        self.assertGreater(np.linalg.norm(near_horizon - open_ground), .06,
+                           'atmospheric color should fade into the map ground below the horizon')
 
         # Rotating should reveal another portion of the sky instead of sticking
         # the cloud picture to the screen.

@@ -19,6 +19,7 @@ class App3DTests(unittest.TestCase):
         try:
             app = FreewaySimulator(root)
             root.update()
+            app.view3d.step()
             self.assertGreater(app.view3d.frame.winfo_height(), 100)
             self.assertGreater(app.view3d.base.win.getYSize(), 100)
         finally:

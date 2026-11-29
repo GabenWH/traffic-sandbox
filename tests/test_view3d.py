@@ -19,11 +19,17 @@ class EmbeddedPandaTests(unittest.TestCase):
         root.update()
         try:
             view = PandaWorldView(root)
+            from city import CityMap, Terrain
+            initial = CityMap(terrain=Terrain(grass_color='#829764', trees=[]))
+            view.show_city(initial)
             view.frame.pack(fill="both", expand=True)
             root.update()
             view.step()
 
             self.assertIsNotNone(view.base.win)
+            from color_palette import panda_rgba
+            for actual, expected in zip(view.base.win.getClearColor(), panda_rgba(initial.terrain.grass_color)):
+                self.assertAlmostEqual(actual, expected, places=5)
             self.assertFalse(view.base.win.isClosed())
             self.assertIsNotNone(view.base.mouseWatcherNode)
             self.assertGreater(view.frame.winfo_width(), 1)
@@ -42,7 +48,6 @@ class EmbeddedPandaTests(unittest.TestCase):
                 (view.frame.winfo_width(), view.frame.winfo_height()),
             )
 
-            from city import CityMap, Terrain
             city = CityMap(terrain=Terrain(trees=[]))
             road = city.add_road([(2400, 1750), (2600, 1750)])
             view.show_city(city)

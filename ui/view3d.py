@@ -75,6 +75,8 @@ class PandaWorldView:
         properties.setOrigin(0,0)
         properties.setSize(max(2,self.frame.winfo_width()),max(2,self.frame.winfo_height()))
         self.base.openWindow(props=properties,requireWindow=True)
+        ground = self.city.terrain.grass_color if self.city is not None else Palette.TERRAIN_GRASS
+        self.base.setBackgroundColor(*panda_rgba(ground))
         self.base.setupMouse(self.base.win)
         self.native_scene.set_camera(self.base.cam);self._apply_camera()
 
