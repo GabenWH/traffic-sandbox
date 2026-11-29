@@ -13,7 +13,7 @@ from land_ports import ensure_western_land_port
 from persistence import world_from_dict, world_to_dict
 from simulation import TrafficSimulation
 from units import mph_to_display, speed_unit
-from world_file import write_world_file
+from world_file import is_sqlite_destination, read_world_file, write_world_file
 from .gameplay import retire_city_runtime
 
 
@@ -108,7 +108,7 @@ class FileActionsMixin:
     def save_state(self) -> None:
         path = filedialog.asksaveasfilename(
             initialdir="saves",
-            defaultextension=".json", filetypes=[("JSON", "*.json")],
+            defaultextension=".sqlite3", filetypes=[("SQLite world", "*.sqlite3"), ("JSON world", "*.json")],
         )
         if not path:
             return
@@ -120,6 +120,9 @@ class FileActionsMixin:
                 camera_x=self.camera_x, camera_y=self.camera_y, camera_zoom=self.camera_zoom,
                 camera_3d=self.camera_3d_state(),
             )
+            if is_sqlite_destination(path) and getattr(self, "city_simulation", None) is not None:
+                from checkpoint_construction import capture_construction
+                capture_construction(self.city_simulation, state)
             write_world_file(path, state)
         except (OSError, TypeError, ValueError, OverflowError, RuntimeError, DatabaseError) as error:
             messagebox.showerror(
@@ -154,18 +157,30 @@ class FileActionsMixin:
         if getattr(self,'native_view_active',False) or getattr(self,'view3d_active',False):
             self.redraw_world()
 
-    def load_state(self) -> None:
-        path = filedialog.askopenfilename(filetypes=[("JSON", "*.json")])
-        if not path:
-            return
+    def load_state(self, path=None) -> None:
+        """Load a checkpoint from File → Load or from the graphical launcher."""
+        from_dialog = path is None
+        if from_dialog:
+            path = filedialog.askopenfilename(filetypes=[("Saved worlds", "*.sqlite3 *.sqlite *.db *.json"), ("All files", "*")])
+            if not path:
+                return
         try:
-            with open(path, encoding="utf-8") as source:
-                loaded = world_from_dict(json.load(source))
+            state = read_world_file(path)
+            loaded = world_from_dict(state)
             ensure_western_land_port(loaded.city_map)
             prepared = None
             if getattr(self,"city_simulation",None) is not None:
                 prepared = self.prepare_city_runtime(loaded.city_map)
+                if "construction" in state:
+                    from checkpoint_construction import restore_construction
+                    try:
+                        restore_construction(prepared[2], state["construction"])
+                    except Exception:
+                        retire_city_runtime(prepared[2])
+                        raise
         except (OSError, TypeError, ValueError, OverflowError, RuntimeError, DatabaseError) as error:
+            if not from_dialog:
+                raise ValueError(f"Could not open map {path}: {error}") from error
             messagebox.showerror(
                 "Load world", f"Could not load the world:\n{error}", parent=self.root,
             )

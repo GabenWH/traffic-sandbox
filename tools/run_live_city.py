@@ -30,7 +30,9 @@ def sample(city):
 
 def arguments(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('scenario', choices=('owned','arcata'))
+    p.add_argument('scenario', nargs='?', choices=('owned','arcata'))
+    p.add_argument('--load-map', type=Path, help='resume a local desktop map checkpoint')
+    p.add_argument('--save-map', type=Path, help='write a SQLite map checkpoint at exit')
     p.add_argument('--households', type=int, default=16000, help='one worker and one car request per household')
     p.add_argument('--seed', type=int, default=42)
     p.add_argument('--socket', type=Path, help='private local IPC path for the live read-only inspector')
@@ -39,6 +41,12 @@ def arguments(argv=None):
     p.add_argument('--speed', type=float, default=1, help='simulated seconds per wall second; zero runs unpaced')
     p.add_argument('--report-every', type=float, default=60, help='progress interval in simulated seconds')
     a = p.parse_args(argv)
+    if bool(a.scenario) == bool(a.load_map):
+        p.error('choose a new scenario or --load-map PATH')
+    if a.save_map:
+        from world_file import is_sqlite_destination
+        if not is_sqlite_destination(a.save_map):
+            p.error('--save-map requires a .sqlite3, .sqlite or .db path')
     if a.households < 1 or not isfinite(a.speed) or a.speed < 0 or not isfinite(a.report_every) or a.report_every <= 0:
         p.error('households and report interval must be positive, speed must be finite and nonnegative')
     if a.seconds is not None and (not isfinite(a.seconds) or a.seconds < 0):
@@ -48,11 +56,49 @@ def arguments(argv=None):
     return a
 
 
+def open_city(args):
+    if args.scenario:
+        from config import DEFAULT_UNIT_SYSTEM
+        view = dict(unit_system=DEFAULT_UNIT_SYSTEM, camera_x=0., camera_y=0., camera_zoom=1.)
+        emit('loading', {'scenario': args.scenario, 'households': args.households})
+        city, info = build_live_city(args.scenario, args.households, args.seed, emit)
+        return city, info, view
+
+    from city_simulation import CitySimulation
+    from construction import ConstructionSimulation, UnlimitedConstructionProvider
+    from persistence import world_from_dict
+    from resources import load_construction_catalog
+    from traffic_testbed import RoadVehicleSimulation
+    from world_file import read_world_file
+
+    emit('loading', {'map': str(args.load_map)})
+    state = read_world_file(args.load_map)
+    loaded = world_from_dict(state)
+    resources, trucks = load_construction_catalog()
+    traffic = RoadVehicleSimulation(update_mode='cpp')
+    construction = ConstructionSimulation(resources, trucks, UnlimitedConstructionProvider(), road_vehicles=traffic)
+    city = CitySimulation(loaded.city_map, traffic, construction)
+    try:
+        if 'construction' in state:
+            from checkpoint_construction import restore_construction
+            restore_construction(city, state['construction'])
+        db = city.relationship_store.connection
+        workers = db.execute('SELECT count(*) FROM resident_relation WHERE workplace IS NOT NULL').fetchone()[0]
+        drivers = db.execute('SELECT count(*) FROM driver_assignment').fetchone()[0]
+        info = dict(source=str(args.load_map), households=len(city.households), workers=workers, owned_cars=drivers,
+                    start_clock=city.time, active_road_actors=len(traffic.cars))
+        view = {name: getattr(loaded, name) for name in ('unit_system','camera_x','camera_y','camera_zoom','camera_3d')}
+        return city, info, view
+    except BaseException:
+        from ui.gameplay import retire_city_runtime
+        retire_city_runtime(city)
+        raise
+
+
 def run(args):
     socket = args.socket or Path(os.environ.get('XDG_RUNTIME_DIR', '/tmp')) / f'traffic-city-{os.getuid()}.sock'
     began = perf_counter()
-    emit('loading', {'scenario':args.scenario, 'households':args.households})
-    city, info = build_live_city(args.scenario, args.households, args.seed, emit)
+    city, info, view = open_city(args)
     try:
         if args.no_viewer:
             server = nullcontext(None)
@@ -95,9 +141,18 @@ def run(args):
                                   wall_seconds=round(elapsed_wall,6), game_seconds=round(game_time,6),
                                   viewer_seconds=round(viewer_time,6), viewer_queries=queries,
                                   mean_poll_us=round(1e6*viewer_time/max(1,ticks),3), max_poll_ms=round(1000*max_poll,3)))
+        if args.save_map:
+            from persistence import world_to_dict
+            from world_file import is_sqlite_destination, write_world_file
+            state = world_to_dict(city.city, **view)
+            if city.construction is not None and is_sqlite_destination(args.save_map):
+                from checkpoint_construction import capture_construction
+                capture_construction(city, state)
+            write_world_file(args.save_map, state)
+            emit('saved', {'path': str(args.save_map), 'clock': city.time})
     finally:
-        city.close()
-        city.transit.traffic._discard_native()
+        from ui.gameplay import retire_city_runtime
+        retire_city_runtime(city)
 
 
 if __name__ == '__main__':

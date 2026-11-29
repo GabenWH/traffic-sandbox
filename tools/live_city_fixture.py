@@ -130,7 +130,7 @@ def _arcata(population, seed, progress):
     return city, ((home, jobs.pop()) for home in addresses), {'source':source['boundary_name']}
 
 
-def build_live_city(scenario, population, seed, progress):
+def build_live_city(scenario, population, seed, progress, *, construction_factory=None):
     if population < 1:
         raise ValueError('Households must be positive')
     if scenario == 'owned':
@@ -145,7 +145,10 @@ def build_live_city(scenario, population, seed, progress):
         raise ValueError('Unknown scenario')
     progress('map_ready', {'roads':len(city.roads), 'buildings':len(city.buildings)})
     traffic = RoadVehicleSimulation(update_mode='cpp', spawn_interval=10000, rng=Random(seed), elapsed_time=start)
-    runtime = CitySimulation(city, traffic)
+    if construction_factory is None:
+        runtime = CitySimulation(city, traffic)
+    else:
+        runtime = CitySimulation(city, traffic, construction_factory(traffic))
     try:
         blocked = Counter()
         for pid, (home, work) in enumerate(pairs):
