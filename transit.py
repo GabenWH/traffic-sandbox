@@ -123,6 +123,7 @@ class TransitSimulation:
     def _empty_service_records(self):
         self.stops, self.lines, self.buses, self.people = {}, {}, {}, {}
         self.legs, self.leg_lengths, self.queues = {}, {}, {}
+        self.waiting_revision = getattr(self, 'waiting_revision', -1) + 1
         self.line_plans, self._next_departure = {}, {}
         self._walk_routes = OrderedDict()
         self._walk_cache = WalkingRouteCache()
@@ -376,6 +377,7 @@ class TransitSimulation:
         if person.phase == 'walking_to_stop':
             person.phase = 'waiting'
             self.queues[(person.line_id, person.board_stop)].append(person.id)
+            self.waiting_revision += 1
             self._event('wait', person=person.id, stop=person.board_stop)
         else:
             person.phase, person.arrived_at = 'arrived', self.time
@@ -441,6 +443,7 @@ class TransitSimulation:
             self._event('alight', person=person_id, bus=bus.id, stop=stop, reason=reason)
             self._event('wait', person=person_id, stop=stop)
         self.queues[(bus.line_id, stop)].extendleft(reversed(passengers))
+        self.waiting_revision += 1
 
     def _service(self, bus):
         if bus.phase != 'docked' or self.time < bus.service_at:
@@ -473,6 +476,7 @@ class TransitSimulation:
             person = self.people[queue[0]]
             self.riding.board(person.id, bus.id)
             queue.popleft()
+            self.waiting_revision += 1
             person.phase = 'riding'
             bus.ready_at = max(bus.ready_at, self.time) + line.boarding_seconds
             self._event('board', person=person.id, bus=bus.id, stop=stop)

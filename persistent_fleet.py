@@ -1,5 +1,5 @@
 """Physical vehicle records outlive their transient native road actors."""
-from collections import Counter
+from collections import Counter, deque
 from retention import BoundedCache
 from dataclasses import dataclass, field
 from hashlib import blake2s
@@ -106,6 +106,7 @@ class PersistentFleet:
         self._lane_revision = None
         self._lanes_by_id = {}
         self._presentation_revision = 0
+        self._presentation_events = deque(maxlen=4096)
 
     def add(self, vehicle):
         if isinstance(vehicle.cargo, SupplyBalances) or vehicle.__dict__.get('_driver_store') is not None:
@@ -214,6 +215,7 @@ class PersistentFleet:
     def vehicle_changed(self, vehicle_id):
         """Refresh one changed record; bulk editors may call rebuild_indexes()."""
         self._presentation_revision += 1
+        self._presentation_events.append((self._presentation_revision, vehicle_id))
         self._dirty_vehicles.discard(vehicle_id)
         previous = self._indexed.get(vehicle_id)
         vehicle = self.vehicles.get(vehicle_id)
@@ -238,6 +240,7 @@ class PersistentFleet:
     def rebuild_indexes(self):
         """Rebuild derived state after loading, editing sites, or road rebinding."""
         self._presentation_revision += 1
+        self._presentation_events.clear()
         previous = self._indexed.copy()
         self._indexed.clear()
         self._driving.clear()
@@ -283,25 +286,48 @@ class PersistentFleet:
                     key=lambda s: (s.length*s.width, s.id), default=None)
         return space.id if space is not None else False
 
+    def parked_changes_since(self, revision):
+        """Return a cursor and changed IDs, or None when a full snapshot is needed."""
+        self._ensure_indexes()
+        current = self._presentation_revision
+        if revision == current:
+            return current, ()
+        events = self._presentation_events
+        if revision is None or not events or revision < events[0][0] - 1:
+            return current, None
+        changed = set()
+        for stamp, ident in reversed(events):
+            if stamp <= revision:
+                break
+            changed.add(ident)
+        return current, changed
+
+    def parked_vehicle(self, ident):
+        """Resolve one current parked pose, including vehicles at road stops."""
+        vehicle = self.vehicles.get(ident)
+        if vehicle is None or vehicle.phase in ('driving', 'waiting_for_parking'):
+            return None
+        if vehicle.road_stop_lane_id is not None:
+            position, heading = vehicle.road_stop_position, vehicle.road_stop_heading
+            if position is None or heading is None:
+                return None
+        else:
+            lot = self.sites[vehicle.site].get('parking_lot')
+            space = lot.space(vehicle.parking_space_id) if lot else None
+            if space is None:
+                return None
+            position, heading = space.position, space.heading
+        return SimpleNamespace(id=vehicle.id, position=position, heading=heading,
+                               length=vehicle.length, width=vehicle.width, color=vehicle.color,
+                               elevation=0.0, parked=True, source_type=vehicle.kind,
+                               appearance=self._appearance(vehicle))
+
     def parked_vehicles(self):
         """Expose parked actors through the same dimensions/pose contract as traffic."""
-        for vehicle in self.vehicles.values():
-            if vehicle.phase in ('driving', 'waiting_for_parking'):
-                continue
-            if vehicle.road_stop_lane_id is not None:
-                position, heading = vehicle.road_stop_position, vehicle.road_stop_heading
-                if position is None or heading is None:
-                    continue
-            else:
-                lot = self.sites[vehicle.site].get('parking_lot')
-                space = lot.space(vehicle.parking_space_id) if lot else None
-                if space is None:
-                    continue
-                position, heading = space.position, space.heading
-            yield SimpleNamespace(id=vehicle.id, position=position, heading=heading,
-                                  length=vehicle.length, width=vehicle.width, color=vehicle.color,
-                                  elevation=0.0, parked=True, source_type=vehicle.kind,
-                                  appearance=self._appearance(vehicle))
+        for ident in self.vehicles:
+            pose = self.parked_vehicle(ident)
+            if pose is not None:
+                yield pose
 
     @staticmethod
     def _appearance(vehicle):

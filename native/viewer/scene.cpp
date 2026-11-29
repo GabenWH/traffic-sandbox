@@ -9,6 +9,7 @@
 #include <cmath>
 #include <stdexcept>
 #include <tuple>
+#include <set>
 #include <algorithm>
 
 NodePath nv_geometry(const std::vector<NVVertex>& vertices,bool lines,
@@ -129,13 +130,60 @@ void ViewerScene::pedestrians(const NTPedestrianState* rows,int count){
 }
 void ViewerScene::replace_parked(const NVParked* rows,int count){
     if(count<0||(!rows&&count))throw std::invalid_argument("Invalid parked snapshot");
-    for(auto& b:parked_batches)b.second.instances.clear();
-    for(int i=0;i<count;++i){const auto& p=rows[i];const auto& v=p.visual;NVInstance in{};
-        in.pose[0]=p.x;in.pose[1]=p.y;in.pose[2]=p.z;in.pose[3]=p.hx;
-        in.heading_size[0]=p.hy;in.heading_size[1]=v.length;in.heading_size[2]=v.width;in.heading_size[3]=v.height;
-        in.color[0]=v.r;in.color[1]=v.g;in.color[2]=v.b;in.color[3]=1;
-        batch(parked_batches,v,parked_root,static_cast<int>(std::floor(p.x/500)),
-              static_cast<int>(std::floor(p.y/500))).instances.push_back(in);
+    for(auto& entry:parked_batches)entry.second.node.remove_node();
+    parked_batches.clear();
+    parked_slots.clear();
+    patch_parked(rows,count,nullptr,0);
+}
+
+void ViewerScene::patch_parked(const NVParked* rows, int count, const int* removed, int removed_count){
+    if(count<0||(!rows&&count)||removed_count<0||(!removed&&removed_count))
+        throw std::invalid_argument("Invalid parked patch");
+    std::set<NVBatchKey> dirty;
+    auto erase_handle = [&](int handle){
+        auto slot=parked_slots.find(handle);
+        if(slot==parked_slots.end())return;
+        auto& group=parked_batches.at(slot->second.key);
+        auto offset=slot->second.offset;
+        // Fill the hole with the last instance and repair its reverse index.
+        group.instances[offset]=group.instances.back();
+        group.parked_handles[offset]=group.parked_handles.back();
+        parked_slots.at(group.parked_handles[offset]).offset=offset;
+        group.instances.pop_back();
+        group.parked_handles.pop_back();
+        dirty.insert(slot->second.key);
+        parked_slots.erase(slot);
+    };
+    for(int i=0;i<removed_count;++i)erase_handle(removed[i]);
+    for(int i=0;i<count;++i){
+        const auto& p=rows[i];
+        const auto& v=p.visual;
+        int x=static_cast<int>(std::floor(p.x/500)), y=static_cast<int>(std::floor(p.y/500));
+        auto key=nv_batch_key(v,x,y);
+        auto& group=batch(parked_batches,v,parked_root,x,y);
+        NVInstance instance{};
+        instance.pose[0]=p.x;instance.pose[1]=p.y;instance.pose[2]=p.z;instance.pose[3]=p.hx;
+        instance.heading_size[0]=p.hy;instance.heading_size[1]=v.length;
+        instance.heading_size[2]=v.width;instance.heading_size[3]=v.height;
+        instance.color[0]=v.r;instance.color[1]=v.g;instance.color[2]=v.b;instance.color[3]=1;
+        auto slot=parked_slots.find(v.handle);
+        if(slot!=parked_slots.end() && slot->second.key==key){
+            group.instances[slot->second.offset]=instance;
+        }else{
+            erase_handle(v.handle);
+            parked_slots.emplace(v.handle,ParkedSlot{key,group.instances.size()});
+            group.instances.push_back(instance);
+            group.parked_handles.push_back(v.handle);
+        }
+        dirty.insert(key);
     }
-    upload(parked_batches);stats.parked_vehicles=count;
+    for(const auto& key:dirty){
+        auto group=parked_batches.find(key);
+        if(group->second.instances.empty()){
+            group->second.node.remove_node();
+            parked_batches.erase(group);
+        }else upload_batch(group->second,true);
+    }
+    stats.parked_vehicles=static_cast<int>(parked_slots.size());
+    count_geoms();
 }

@@ -4,6 +4,7 @@
 #include "shader.h"
 #include "../traffic/engine.h"
 #include <map>
+#include <unordered_map>
 #include <vector>
 #include <array>
 #include <cstdint>
@@ -21,7 +22,9 @@ struct NVStats {
 struct NVInstance { float pose[4],heading_size[4],color[4],lamps[4]; };
 struct NVRoute { std::vector<std::array<double,2>> points; };
 struct NVActor { NVVisual visual; NVRoute heights; };
-struct NVBatch { NodePath node; PT(GeomVertexData) data; std::vector<NVInstance> instances; };
+using NVBatchKey = std::array<int,6>;
+NVBatchKey nv_batch_key(const NVVisual&, int, int);
+struct NVBatch { NodePath node; PT(GeomVertexData) data; std::vector<NVInstance> instances; std::vector<int> parked_handles; };
 
 class ViewerScene {
 public:
@@ -31,6 +34,7 @@ public:
     void register_vehicle(const NVVisual&,const double*,int);
     void clear_metadata();
     void replace_parked(const NVParked*,int);
+    void patch_parked(const NVParked*, int, const int*, int);
     void update(const NTState*,int,double);
     void pedestrians(const NTPedestrianState*,int);
     void set_camera(const NodePath&);
@@ -41,6 +45,10 @@ public:
     std::vector<NVPose> poses;
     NVStats stats{};
 private:
+    struct ParkedSlot { NVBatchKey key; std::size_t offset; };
+    std::unordered_map<int, ParkedSlot> parked_slots;
+    void upload_batch(NVBatch&, bool parked);
+    void count_geoms();
     PT(Shader) shader;
     bool bounded=false;
     std::array<double,4> bounds{};
