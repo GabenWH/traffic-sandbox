@@ -12,6 +12,7 @@ from city import CityMap
 from desktop_live_inspector import inspect_desktop
 from live_sql_viewer import request
 from tools.verify_sqlite_checkpoint import Desktop, build_coupled, file_action
+from ui.dashboards import DashboardMixin
 
 
 class DesktopLiveInspectorTests(unittest.TestCase):
@@ -96,6 +97,19 @@ class DesktopLiveInspectorTests(unittest.TestCase):
         self.assertEqual(desktop.camera["target"][2], 0)
         self.assertGreater(desktop.camera_zoom, 0)
         self.assertEqual(freeway_simulator.parse_args(["--scenario", "arcata"]).households, 16000)
+
+    def test_generated_gameplay_draws_debug_panel_without_traffic_tracing(self):
+        desktop = Desktop(CityMap())
+        self.addCleanup(desktop.close)
+        with patch("builtins.print"):
+            freeway_simulator.install_scenario(desktop, "owned", 16)
+        desktop.debug_canvas = Mock()
+        desktop.recent_errors = ["A prior callback error"]
+
+        DashboardMixin.draw_merge_debug(desktop)
+
+        self.assertIn("A prior callback error",
+                      desktop.debug_canvas.create_text.call_args.kwargs["text"])
 
     def test_tcl_timer_reads_active_map_across_real_desktop_load_and_new(self):
         with tempfile.TemporaryDirectory() as temporary:
