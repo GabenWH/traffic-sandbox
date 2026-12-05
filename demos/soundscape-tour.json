@@ -1,0 +1,606 @@
+{
+  "format": "lanesimulator.world",
+  "version": 10,
+  "gameplay": null,
+  "world": {
+    "width": 10000,
+    "height": 5000,
+    "terrain": {
+      "grass_color": "#78b85a",
+      "trees": [
+        [
+          1639,
+          1445
+        ],
+        [
+          1669,
+          1471
+        ],
+        [
+          1683,
+          1556
+        ],
+        [
+          1695,
+          1569
+        ],
+        [
+          1646,
+          1616
+        ],
+        [
+          1615,
+          1387
+        ],
+        [
+          1695,
+          1499
+        ],
+        [
+          1678,
+          1443
+        ],
+        [
+          1646,
+          1393
+        ],
+        [
+          1710,
+          1420
+        ],
+        [
+          1508,
+          1475
+        ],
+        [
+          1600,
+          1602
+        ],
+        [
+          1543,
+          1477
+        ],
+        [
+          1619,
+          1406
+        ],
+        [
+          1626,
+          1443
+        ],
+        [
+          1483,
+          1567
+        ],
+        [
+          1535,
+          1484
+        ],
+        [
+          1551,
+          1426
+        ],
+        [
+          1714,
+          1602
+        ],
+        [
+          1676,
+          1479
+        ],
+        [
+          1520,
+          1575
+        ],
+        [
+          1684,
+          1398
+        ],
+        [
+          1515,
+          1538
+        ],
+        [
+          1638,
+          1493
+        ],
+        [
+          1512,
+          1413
+        ],
+        [
+          1480,
+          1603
+        ],
+        [
+          1481,
+          1433
+        ],
+        [
+          1678,
+          1435
+        ],
+        [
+          1522,
+          1603
+        ],
+        [
+          1522,
+          1454
+        ],
+        [
+          1560,
+          1430
+        ],
+        [
+          1618,
+          1604
+        ],
+        [
+          1653,
+          1540
+        ],
+        [
+          1532,
+          1426
+        ],
+        [
+          1656,
+          1430
+        ],
+        [
+          1708,
+          1478
+        ],
+        [
+          1556,
+          1385
+        ],
+        [
+          1572,
+          1486
+        ],
+        [
+          1522,
+          1619
+        ],
+        [
+          1517,
+          1447
+        ],
+        [
+          1496,
+          1464
+        ],
+        [
+          1557,
+          1589
+        ],
+        [
+          1634,
+          1530
+        ],
+        [
+          1480,
+          1532
+        ],
+        [
+          1653,
+          1561
+        ]
+      ]
+    },
+    "roads": [
+      {
+        "id": "engine-lane",
+        "name": "Engine test lane",
+        "centerline": [
+          [
+            1000.0,
+            600.0
+          ],
+          [
+            9500.0,
+            600.0
+          ]
+        ],
+        "elevations": [
+          0.0,
+          0.0
+        ],
+        "lane_width": 12.0,
+        "forward_lane_count": 1,
+        "reverse_lane_count": 1,
+        "speed_limit_mph": null,
+        "pedestrian_sides": [
+          "left",
+          "right"
+        ],
+        "pedestrian_offset": 3.0,
+        "buildable_id": null,
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        },
+        "lanes": [
+          {
+            "name": "Engine test lane forward 1",
+            "direction": "forward",
+            "index": 0,
+            "following_gap": 85.0
+          },
+          {
+            "name": "Engine test lane reverse 1",
+            "direction": "reverse",
+            "index": 0,
+            "following_gap": 85.0
+          }
+        ]
+      },
+      {
+        "id": "highway",
+        "name": "Highway [primary]",
+        "centerline": [
+          [
+            1000.0,
+            3400.0
+          ],
+          [
+            9500.0,
+            3400.0
+          ]
+        ],
+        "elevations": [
+          0.0,
+          0.0
+        ],
+        "lane_width": 12.0,
+        "forward_lane_count": 1,
+        "reverse_lane_count": 1,
+        "speed_limit_mph": 55,
+        "pedestrian_sides": [
+          "left",
+          "right"
+        ],
+        "pedestrian_offset": 3.0,
+        "buildable_id": null,
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        },
+        "lanes": [
+          {
+            "name": "Highway [primary] forward 1",
+            "direction": "forward",
+            "index": 0,
+            "following_gap": 85.0
+          },
+          {
+            "name": "Highway [primary] reverse 1",
+            "direction": "reverse",
+            "index": 0,
+            "following_gap": 85.0
+          }
+        ]
+      },
+      {
+        "id": "footpath",
+        "name": "Road 3",
+        "centerline": [
+          [
+            1200.0,
+            2300.0
+          ],
+          [
+            3200.0,
+            2300.0
+          ]
+        ],
+        "elevations": [
+          0.0,
+          0.0
+        ],
+        "lane_width": 6.0,
+        "forward_lane_count": 0,
+        "reverse_lane_count": 0,
+        "speed_limit_mph": null,
+        "pedestrian_sides": [
+          "center"
+        ],
+        "pedestrian_offset": 0.0,
+        "buildable_id": null,
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        },
+        "lanes": []
+      }
+    ],
+    "intersections": [
+      {
+        "id": "cul_de_sac:engine-lane:start",
+        "kind": "cul_de_sac",
+        "position": [
+          1000.0,
+          600.0
+        ],
+        "elevation": 0.0,
+        "radius_override": null,
+        "roundabout_ring_radius": null,
+        "roundabout_island_radius": null,
+        "roundabout_outer_band_width": null,
+        "signalized": false,
+        "road_ids": [
+          "engine-lane"
+        ],
+        "lane_connections": [
+          {
+            "source_output": {
+              "road_id": "engine-lane",
+              "end": "start"
+            },
+            "destination_input": {
+              "road_id": "engine-lane",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "u_turn",
+              "angle": -3.141592653589793
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          }
+        ]
+      },
+      {
+        "id": "cul_de_sac:engine-lane:end",
+        "kind": "cul_de_sac",
+        "position": [
+          9500.0,
+          600.0
+        ],
+        "elevation": 0.0,
+        "radius_override": null,
+        "roundabout_ring_radius": null,
+        "roundabout_island_radius": null,
+        "roundabout_outer_band_width": null,
+        "signalized": false,
+        "road_ids": [
+          "engine-lane"
+        ],
+        "lane_connections": [
+          {
+            "source_output": {
+              "road_id": "engine-lane",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "engine-lane",
+              "end": "end"
+            },
+            "maneuver": {
+              "kind": "u_turn",
+              "angle": 3.141592653589793
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          }
+        ]
+      },
+      {
+        "id": "cul_de_sac:highway:start",
+        "kind": "cul_de_sac",
+        "position": [
+          1000.0,
+          3400.0
+        ],
+        "elevation": 0.0,
+        "radius_override": null,
+        "roundabout_ring_radius": null,
+        "roundabout_island_radius": null,
+        "roundabout_outer_band_width": null,
+        "signalized": false,
+        "road_ids": [
+          "highway"
+        ],
+        "lane_connections": [
+          {
+            "source_output": {
+              "road_id": "highway",
+              "end": "start"
+            },
+            "destination_input": {
+              "road_id": "highway",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "u_turn",
+              "angle": -3.141592653589793
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          }
+        ]
+      },
+      {
+        "id": "cul_de_sac:highway:end",
+        "kind": "cul_de_sac",
+        "position": [
+          9500.0,
+          3400.0
+        ],
+        "elevation": 0.0,
+        "radius_override": null,
+        "roundabout_ring_radius": null,
+        "roundabout_island_radius": null,
+        "roundabout_outer_band_width": null,
+        "signalized": false,
+        "road_ids": [
+          "highway"
+        ],
+        "lane_connections": [
+          {
+            "source_output": {
+              "road_id": "highway",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "highway",
+              "end": "end"
+            },
+            "maneuver": {
+              "kind": "u_turn",
+              "angle": 3.141592653589793
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          }
+        ]
+      }
+    ],
+    "parcels": [],
+    "parking_lots": [],
+    "buildings": []
+  },
+  "view": {
+    "unit_system": "imperial",
+    "camera": {
+      "x": 500,
+      "y": 400,
+      "zoom": 1
+    },
+    "camera_3d": {
+      "target": [
+        1000,
+        600,
+        0
+      ],
+      "distance": 60,
+      "pitch": 15,
+      "yaw": 95
+    }
+  },
+  "soundscape_tour": {
+    "car_road": "engine-lane",
+    "walk_path": "footpath",
+    "shots": [
+      [
+        "Engine beside the camera",
+        "car",
+        5,
+        60,
+        60
+      ],
+      [
+        "Pulling away from the same car",
+        "car",
+        5,
+        60,
+        680
+      ],
+      [
+        "Returning to the engine",
+        "car",
+        4,
+        680,
+        60
+      ],
+      [
+        "Open meadow",
+        "open",
+        3,
+        80,
+        80
+      ],
+      [
+        "Wind in the trees",
+        "grove",
+        4,
+        80,
+        80
+      ],
+      [
+        "Footsteps beside the path",
+        "walker",
+        5,
+        60,
+        60
+      ],
+      [
+        "Leaving the walker",
+        "walker",
+        3,
+        60,
+        400
+      ],
+      [
+        "Distant highway traffic",
+        "highway",
+        4,
+        80,
+        80
+      ],
+      [
+        "High above the highway",
+        "highway",
+        4,
+        80,
+        2000
+      ],
+      [
+        "Native map overview",
+        "map",
+        4,
+        2000,
+        2000
+      ]
+    ],
+    "locations": {
+      "open": [
+        2800,
+        1500
+      ],
+      "grove": [
+        1600,
+        1500
+      ],
+      "highway": [
+        3000,
+        3400
+      ],
+      "map": [
+        3000,
+        3400
+      ]
+    }
+  }
+}

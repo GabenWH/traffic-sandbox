@@ -34,3 +34,7 @@ ALSOFT_DRIVERS=null /home/Grace/Coding/lanesimulator/.venv/bin/python tools/benc
 ```
 
 The engine timbre, distant traffic and gusts are synthesized placeholders. Walkers use one stone surface. Pedestrian height currently follows the native viewer's ground-level pedestrian representation. [Source manifest](../assets/world_audio/SOURCES.md) · [Panda3D positional audio](https://docs.panda3d.org/1.10/python/programming/audio/3d-audio)
+
+## Automatic soundscape tour
+
+Run `./demos/play-soundscape` on GraceLinuxBox, or open `demos/soundscape-tour.json` using File → Load on this branch. The title bar names each shot. The 41-second tour starts beside one running red car, pulls back until the engine falls silent, and moves close again. It visits open grass, a stand of trees, a moving pedestrian, and a highway before pulling up into the native map view. The open ground and trees use different levels of the same synthesized wind loop. Reopen the demo to replay it. Its camera sequence is stored under `soundscape_tour` in the map.
