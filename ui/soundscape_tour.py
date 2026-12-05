@@ -11,6 +11,11 @@ def play_demo(game, state):
     if state != read_world_file(MAP):
         return
     track = state["soundscape_tour"]
+    # The editor sidebar can consume nearly all of a newly realized window.
+    if game.root.winfo_width() < 960:
+        width = min(1500, game.root.winfo_screenwidth()-40)
+        height = min(850, game.root.winfo_screenheight()-80)
+        game.root.geometry(f"{width}x{height}")
     city = game.city_map
     roads = {road.id: road for road in city.roads}
     lane = roads[track["car_road"]].lanes[0]
