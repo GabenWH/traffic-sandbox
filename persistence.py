@@ -363,7 +363,7 @@ def world_from_dict(data: object) -> LoadedWorld:
                 raise WorldFormatError(f"Invalid {path}: {error}") from error
 
     # Lane connections are derived from road inputs and outputs.
-    city_map.rebuild_mobility_network()
+    city_map._rebuild_junction_geometry()
     for intersection, intersection_data, path in saved_intersections:
         if intersection.kind is IntersectionKind.ROUNDABOUT:
             try:
@@ -428,6 +428,7 @@ def world_from_dict(data: object) -> LoadedWorld:
             raise WorldFormatError(
                 f"{path}.lane_connections must describe every generated movement exactly once."
             )
+    city_map._rebuild_mobility_layers()
 
     parcel_by_id: dict[str, Parcel] = {}
     for parcel_index, raw_parcel in enumerate(_list(world.get("parcels"), "world.parcels")):

@@ -411,11 +411,13 @@ def build_city(paths: list[Path], boundary_path: Path, *, building_paths=(),
     city = CityMap(
         width=max((p[0] for p in projected_endpoints), default=0) - min((p[0] for p in projected_endpoints), default=0),
         height=max((p[1] for p in projected_endpoints), default=0) - min((p[1] for p in projected_endpoints), default=0),
-        terrain=Terrain(trees=[]), roads=roads, intersections=intersections,
+        terrain=Terrain(trees=[]),
     )
+    city.roads = roads
+    city.intersections = intersections
+    city._rebuild_junction_geometry()
     control_metadata = apply_controls(city, node_tags, ways, road_refs, junction_keys, to_feet, nodes)
-    # Recompile lane-specific controls after assigning their road-port policies.
-    city.rebuild_mobility_network()
+    city._rebuild_mobility_layers()
 
     portal_ids = []
     for intersection in city.intersections:

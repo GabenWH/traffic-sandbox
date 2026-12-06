@@ -188,6 +188,8 @@ def set_intersection_trait(host: Any, intersection: Intersection, trait: str, va
     if trait in {"radius", "roundabout_ring_radius"}:
         clear_routed_test_cars(host)
         host.city_map.rebuild_mobility_network()
+    else:
+        host.city_map.validate_intersection(intersection)
     redraw = getattr(host, "redraw_world", None)
     if callable(redraw):
         redraw()
@@ -210,7 +212,8 @@ def set_intersection_kind(host, intersection, value):
         validate_roundabout_dimensions(candidate)
     clear_routed_test_cars(host)
     intersection.kind = kind
-    # Stop signs from the former layout do not carry over to roundabout entries.
+    # Road-port controls from the former layout don't carry over.
+    intersection.signalized = False
     from models import ControlDefinition
     for connection in intersection.lane_connections:
         connection.control = ControlDefinition()
@@ -340,6 +343,11 @@ def inspection_rows(host: Any, selected: object | None) -> tuple[str, list[Inspe
                     lambda value: set_intersection_all_way_stop(host, selected, value),
                 ),
             )
+        if selected.validation_issues is not None:
+            issues = selected.validation_issues
+            status = "Passed" if not issues else "1 issue" if len(issues) == 1 else f"{len(issues)} issues"
+            rows.append(InspectionRow("Routing check", status))
+            rows.extend(InspectionRow("Routing issue", issue) for issue in issues)
         return selected.inspection_title, rows
 
     if isinstance(selected, CityObject):

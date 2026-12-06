@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from math import atan2, dist, hypot, isfinite, pi, sqrt
 from uuid import uuid4
+from weakref import WeakMethod
 
 from vehicle import VehicleAppearance
 
@@ -975,6 +976,9 @@ class Intersection(CityObject):
     roundabout_outer_band_width: float | None = None
     # Opt into a generated fixed-time plan when this map is bound to traffic.
     signalized: bool = False
+    validation_issues: tuple[str, ...] | None = field(default=None, init=False, repr=False, compare=False)
+    _validation_key: tuple | None = field(default=None, init=False, repr=False, compare=False)
+    _validate_in_city: WeakMethod | None = field(default=None, init=False, repr=False, compare=False)
 
     @property
     def inspection_title(self) -> str:
@@ -1018,6 +1022,9 @@ class Intersection(CityObject):
         )
         for connection in self.lane_connections:
             connection.control = control
+        validate = self._validate_in_city() if self._validate_in_city else None
+        if validate is not None:
+            validate(self)
 
     def _road_end_at_junction(self, road: Road) -> RoadEnd:
         return (
@@ -1027,8 +1034,21 @@ class Intersection(CityObject):
             else RoadEnd.END
         )
 
+    def permitted_road_movements(self):
+        """Yield the road-port pairs allowed by the junction's turn rules."""
+        outgoing = self.outgoing_ports()
+        for source in self.incoming_ports():
+            for destination in outgoing:
+                angle = _connection_angle(source, destination)
+                kind = _maneuver_type(angle)
+                if self.kind is IntersectionKind.STANDARD and (
+                    source.road is destination.road or kind is ManeuverType.U_TURN
+                ):
+                    continue
+                yield source, destination, ManeuverDefinition(kind, angle)
+
     def rebuild_lane_connections(self, tolerance: float = 12.0) -> None:
-        """Generate every non-U-turn movement through this junction."""
+        """Generate every permitted movement through this junction."""
         existing = {
             (
                 connection.source_output.geometric_key,
@@ -1037,37 +1057,22 @@ class Intersection(CityObject):
             for connection in self.lane_connections
         }
         connections: list[LaneConnection] = []
-        for source in self.incoming_ports():
-            for destination in self.outgoing_ports():
-                if (
-                    self.kind is IntersectionKind.STANDARD
-                    and source.road is destination.road
-                ):
-                    continue
-                angle = _connection_angle(source, destination)
-                kind = _maneuver_type(angle)
-                if (
-                    self.kind is IntersectionKind.STANDARD
-                    and kind is ManeuverType.U_TURN
-                ):
-                    continue
-                previous = existing.get((source.geometric_key, destination.geometric_key))
-                connection = LaneConnection(
-                    intersection_id=self.id,
-                    source_output=source,
-                    destination_input=destination,
-                    path=(
-                        _cul_de_sac_connection_path(source, destination, self.radius)
-                        if self.kind is IntersectionKind.CUL_DE_SAC
-                        else _connection_path(source, destination)
-                    ),
-                    maneuver=ManeuverDefinition(
-                        previous.maneuver.kind if previous is not None else kind,
-                        angle,
-                    ),
-                    control=previous.control if previous is not None else ControlDefinition(),
-                )
-                connections.append(connection)
+        for source, destination, maneuver in self.permitted_road_movements():
+            previous = existing.get((source.geometric_key, destination.geometric_key))
+            connection = LaneConnection(
+                intersection_id=self.id,
+                source_output=source,
+                destination_input=destination,
+                path=(
+                    _cul_de_sac_connection_path(source, destination, self.radius)
+                    if self.kind is IntersectionKind.CUL_DE_SAC
+                    else _connection_path(source, destination)
+                ),
+                maneuver=(ManeuverDefinition(previous.maneuver.kind, maneuver.angle)
+                          if previous is not None else maneuver),
+                control=previous.control if previous is not None else ControlDefinition(),
+            )
+            connections.append(connection)
         self.lane_connections = connections
 
     def inspection_properties(self) -> tuple[CityInspectionProperty, ...]:
