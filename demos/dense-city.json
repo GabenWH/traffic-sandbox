@@ -1,0 +1,5973 @@
+{
+  "format": "lanesimulator.world",
+  "version": 10,
+  "gameplay": null,
+  "world": {
+    "width": 1400,
+    "height": 2600,
+    "terrain": {
+      "grass_color": "#a39b89",
+      "trees": []
+    },
+    "roads": [
+      {
+        "id": "e653e80d-f15e-4fd0-b13f-a6db1001d4dd",
+        "name": "Market Street",
+        "centerline": [
+          [
+            450.0,
+            500.0
+          ],
+          [
+            620.0,
+            500.0
+          ]
+        ],
+        "elevations": [
+          0.0,
+          0.0
+        ],
+        "lane_width": 12.0,
+        "forward_lane_count": 1,
+        "reverse_lane_count": 1,
+        "speed_limit_mph": 25,
+        "pedestrian_sides": [
+          "left",
+          "right"
+        ],
+        "pedestrian_offset": 3.0,
+        "buildable_id": null,
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        },
+        "lanes": [
+          {
+            "name": "Market Street forward 1",
+            "direction": "forward",
+            "index": 0,
+            "following_gap": 85.0
+          },
+          {
+            "name": "Market Street reverse 1",
+            "direction": "reverse",
+            "index": 0,
+            "following_gap": 85.0
+          }
+        ]
+      },
+      {
+        "id": "b3252632-5f38-43a0-84f2-19a4c8bb8705",
+        "name": "Market Street",
+        "centerline": [
+          [
+            620.0,
+            500.0
+          ],
+          [
+            790.0,
+            500.0
+          ]
+        ],
+        "elevations": [
+          0.0,
+          0.0
+        ],
+        "lane_width": 12.0,
+        "forward_lane_count": 1,
+        "reverse_lane_count": 1,
+        "speed_limit_mph": 25,
+        "pedestrian_sides": [
+          "left",
+          "right"
+        ],
+        "pedestrian_offset": 3.0,
+        "buildable_id": null,
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        },
+        "lanes": [
+          {
+            "name": "Market Street forward 1",
+            "direction": "forward",
+            "index": 0,
+            "following_gap": 85.0
+          },
+          {
+            "name": "Market Street reverse 1",
+            "direction": "reverse",
+            "index": 0,
+            "following_gap": 85.0
+          }
+        ]
+      },
+      {
+        "id": "fb6890c6-9aac-4574-9645-82f3d803c74f",
+        "name": "Cross Street",
+        "centerline": [
+          [
+            620.0,
+            315.0
+          ],
+          [
+            620.0,
+            395.0
+          ]
+        ],
+        "elevations": [
+          0.0,
+          0.0
+        ],
+        "lane_width": 12.0,
+        "forward_lane_count": 1,
+        "reverse_lane_count": 1,
+        "speed_limit_mph": 25,
+        "pedestrian_sides": [
+          "left",
+          "right"
+        ],
+        "pedestrian_offset": 3.0,
+        "buildable_id": null,
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        },
+        "lanes": [
+          {
+            "name": "Cross Street forward 1",
+            "direction": "forward",
+            "index": 0,
+            "following_gap": 85.0
+          },
+          {
+            "name": "Cross Street reverse 1",
+            "direction": "reverse",
+            "index": 0,
+            "following_gap": 85.0
+          }
+        ]
+      },
+      {
+        "id": "e3cd1b8e-e296-49e6-b070-e72638ea8ca2",
+        "name": "Cross Street",
+        "centerline": [
+          [
+            620.0,
+            395.0
+          ],
+          [
+            620.0,
+            500.0
+          ]
+        ],
+        "elevations": [
+          0.0,
+          0.0
+        ],
+        "lane_width": 12.0,
+        "forward_lane_count": 1,
+        "reverse_lane_count": 1,
+        "speed_limit_mph": 25,
+        "pedestrian_sides": [
+          "left",
+          "right"
+        ],
+        "pedestrian_offset": 3.0,
+        "buildable_id": null,
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        },
+        "lanes": [
+          {
+            "name": "Cross Street forward 1",
+            "direction": "forward",
+            "index": 0,
+            "following_gap": 85.0
+          },
+          {
+            "name": "Cross Street reverse 1",
+            "direction": "reverse",
+            "index": 0,
+            "following_gap": 85.0
+          }
+        ]
+      },
+      {
+        "id": "a48d5952-4bd3-4353-b511-a420a472ea5c",
+        "name": "Cross Street",
+        "centerline": [
+          [
+            620.0,
+            500.0
+          ],
+          [
+            620.0,
+            605.0
+          ]
+        ],
+        "elevations": [
+          0.0,
+          0.0
+        ],
+        "lane_width": 12.0,
+        "forward_lane_count": 1,
+        "reverse_lane_count": 1,
+        "speed_limit_mph": 25,
+        "pedestrian_sides": [
+          "left",
+          "right"
+        ],
+        "pedestrian_offset": 3.0,
+        "buildable_id": null,
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        },
+        "lanes": [
+          {
+            "name": "Cross Street forward 1",
+            "direction": "forward",
+            "index": 0,
+            "following_gap": 85.0
+          },
+          {
+            "name": "Cross Street reverse 1",
+            "direction": "reverse",
+            "index": 0,
+            "following_gap": 85.0
+          }
+        ]
+      },
+      {
+        "id": "8329e066-7098-4c41-aad5-a6958561d7b2",
+        "name": "Cross Street",
+        "centerline": [
+          [
+            620.0,
+            605.0
+          ],
+          [
+            620.0,
+            685.0
+          ]
+        ],
+        "elevations": [
+          0.0,
+          0.0
+        ],
+        "lane_width": 12.0,
+        "forward_lane_count": 1,
+        "reverse_lane_count": 1,
+        "speed_limit_mph": 25,
+        "pedestrian_sides": [
+          "left",
+          "right"
+        ],
+        "pedestrian_offset": 3.0,
+        "buildable_id": null,
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        },
+        "lanes": [
+          {
+            "name": "Cross Street forward 1",
+            "direction": "forward",
+            "index": 0,
+            "following_gap": 85.0
+          },
+          {
+            "name": "Cross Street reverse 1",
+            "direction": "reverse",
+            "index": 0,
+            "following_gap": 85.0
+          }
+        ]
+      },
+      {
+        "id": "e8dbe32e-a284-4b9d-98d1-536cafe6f837",
+        "name": "Back Street",
+        "centerline": [
+          [
+            395.0,
+            395.0
+          ],
+          [
+            620.0,
+            395.0
+          ]
+        ],
+        "elevations": [
+          0.0,
+          0.0
+        ],
+        "lane_width": 12.0,
+        "forward_lane_count": 1,
+        "reverse_lane_count": 1,
+        "speed_limit_mph": 20,
+        "pedestrian_sides": [
+          "left",
+          "right"
+        ],
+        "pedestrian_offset": 3.0,
+        "buildable_id": null,
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        },
+        "lanes": [
+          {
+            "name": "Back Street forward 1",
+            "direction": "forward",
+            "index": 0,
+            "following_gap": 85.0
+          },
+          {
+            "name": "Back Street reverse 1",
+            "direction": "reverse",
+            "index": 0,
+            "following_gap": 85.0
+          }
+        ]
+      },
+      {
+        "id": "24359e69-68bd-4253-a683-f6298f8ada0f",
+        "name": "Back Street",
+        "centerline": [
+          [
+            620.0,
+            395.0
+          ],
+          [
+            845.0,
+            395.0
+          ]
+        ],
+        "elevations": [
+          0.0,
+          0.0
+        ],
+        "lane_width": 12.0,
+        "forward_lane_count": 1,
+        "reverse_lane_count": 1,
+        "speed_limit_mph": 20,
+        "pedestrian_sides": [
+          "left",
+          "right"
+        ],
+        "pedestrian_offset": 3.0,
+        "buildable_id": null,
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        },
+        "lanes": [
+          {
+            "name": "Back Street forward 1",
+            "direction": "forward",
+            "index": 0,
+            "following_gap": 85.0
+          },
+          {
+            "name": "Back Street reverse 1",
+            "direction": "reverse",
+            "index": 0,
+            "following_gap": 85.0
+          }
+        ]
+      },
+      {
+        "id": "9e39de34-6e5a-4b8a-b80f-211362490ae8",
+        "name": "Back Street",
+        "centerline": [
+          [
+            395.0,
+            605.0
+          ],
+          [
+            620.0,
+            605.0
+          ]
+        ],
+        "elevations": [
+          0.0,
+          0.0
+        ],
+        "lane_width": 12.0,
+        "forward_lane_count": 1,
+        "reverse_lane_count": 1,
+        "speed_limit_mph": 20,
+        "pedestrian_sides": [
+          "left",
+          "right"
+        ],
+        "pedestrian_offset": 3.0,
+        "buildable_id": null,
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        },
+        "lanes": [
+          {
+            "name": "Back Street forward 1",
+            "direction": "forward",
+            "index": 0,
+            "following_gap": 85.0
+          },
+          {
+            "name": "Back Street reverse 1",
+            "direction": "reverse",
+            "index": 0,
+            "following_gap": 85.0
+          }
+        ]
+      },
+      {
+        "id": "56d9bc2f-7540-4ddf-a947-9f49da15090c",
+        "name": "Back Street",
+        "centerline": [
+          [
+            620.0,
+            605.0
+          ],
+          [
+            845.0,
+            605.0
+          ]
+        ],
+        "elevations": [
+          0.0,
+          0.0
+        ],
+        "lane_width": 12.0,
+        "forward_lane_count": 1,
+        "reverse_lane_count": 1,
+        "speed_limit_mph": 20,
+        "pedestrian_sides": [
+          "left",
+          "right"
+        ],
+        "pedestrian_offset": 3.0,
+        "buildable_id": null,
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        },
+        "lanes": [
+          {
+            "name": "Back Street forward 1",
+            "direction": "forward",
+            "index": 0,
+            "following_gap": 85.0
+          },
+          {
+            "name": "Back Street reverse 1",
+            "direction": "reverse",
+            "index": 0,
+            "following_gap": 85.0
+          }
+        ]
+      },
+      {
+        "id": "7727020d-5fe4-4024-a728-3483f676967f",
+        "name": "Motor Row",
+        "centerline": [
+          [
+            450.0,
+            1250.0
+          ],
+          [
+            620.0,
+            1250.0
+          ]
+        ],
+        "elevations": [
+          0.0,
+          0.0
+        ],
+        "lane_width": 12.0,
+        "forward_lane_count": 1,
+        "reverse_lane_count": 1,
+        "speed_limit_mph": 25,
+        "pedestrian_sides": [
+          "left",
+          "right"
+        ],
+        "pedestrian_offset": 3.0,
+        "buildable_id": null,
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        },
+        "lanes": [
+          {
+            "name": "Motor Row forward 1",
+            "direction": "forward",
+            "index": 0,
+            "following_gap": 85.0
+          },
+          {
+            "name": "Motor Row reverse 1",
+            "direction": "reverse",
+            "index": 0,
+            "following_gap": 85.0
+          }
+        ]
+      },
+      {
+        "id": "f5ac18c3-ef91-4e06-af93-f1d56df844c4",
+        "name": "Motor Row",
+        "centerline": [
+          [
+            620.0,
+            1250.0
+          ],
+          [
+            790.0,
+            1250.0
+          ]
+        ],
+        "elevations": [
+          0.0,
+          0.0
+        ],
+        "lane_width": 12.0,
+        "forward_lane_count": 1,
+        "reverse_lane_count": 1,
+        "speed_limit_mph": 25,
+        "pedestrian_sides": [
+          "left",
+          "right"
+        ],
+        "pedestrian_offset": 3.0,
+        "buildable_id": null,
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        },
+        "lanes": [
+          {
+            "name": "Motor Row forward 1",
+            "direction": "forward",
+            "index": 0,
+            "following_gap": 85.0
+          },
+          {
+            "name": "Motor Row reverse 1",
+            "direction": "reverse",
+            "index": 0,
+            "following_gap": 85.0
+          }
+        ]
+      },
+      {
+        "id": "ce18b1b6-59d8-4bef-bfa4-67db91b83a08",
+        "name": "Cross Street",
+        "centerline": [
+          [
+            620.0,
+            1065.0
+          ],
+          [
+            620.0,
+            1145.0
+          ]
+        ],
+        "elevations": [
+          0.0,
+          0.0
+        ],
+        "lane_width": 12.0,
+        "forward_lane_count": 1,
+        "reverse_lane_count": 1,
+        "speed_limit_mph": 25,
+        "pedestrian_sides": [
+          "left",
+          "right"
+        ],
+        "pedestrian_offset": 3.0,
+        "buildable_id": null,
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        },
+        "lanes": [
+          {
+            "name": "Cross Street forward 1",
+            "direction": "forward",
+            "index": 0,
+            "following_gap": 85.0
+          },
+          {
+            "name": "Cross Street reverse 1",
+            "direction": "reverse",
+            "index": 0,
+            "following_gap": 85.0
+          }
+        ]
+      },
+      {
+        "id": "0a647bb0-d140-499d-814b-e80915dcedbb",
+        "name": "Cross Street",
+        "centerline": [
+          [
+            620.0,
+            1145.0
+          ],
+          [
+            620.0,
+            1250.0
+          ]
+        ],
+        "elevations": [
+          0.0,
+          0.0
+        ],
+        "lane_width": 12.0,
+        "forward_lane_count": 1,
+        "reverse_lane_count": 1,
+        "speed_limit_mph": 25,
+        "pedestrian_sides": [
+          "left",
+          "right"
+        ],
+        "pedestrian_offset": 3.0,
+        "buildable_id": null,
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        },
+        "lanes": [
+          {
+            "name": "Cross Street forward 1",
+            "direction": "forward",
+            "index": 0,
+            "following_gap": 85.0
+          },
+          {
+            "name": "Cross Street reverse 1",
+            "direction": "reverse",
+            "index": 0,
+            "following_gap": 85.0
+          }
+        ]
+      },
+      {
+        "id": "f2e5ff21-da65-41a3-8fe5-e5cbafc41641",
+        "name": "Cross Street",
+        "centerline": [
+          [
+            620.0,
+            1250.0
+          ],
+          [
+            620.0,
+            1355.0
+          ]
+        ],
+        "elevations": [
+          0.0,
+          0.0
+        ],
+        "lane_width": 12.0,
+        "forward_lane_count": 1,
+        "reverse_lane_count": 1,
+        "speed_limit_mph": 25,
+        "pedestrian_sides": [
+          "left",
+          "right"
+        ],
+        "pedestrian_offset": 3.0,
+        "buildable_id": null,
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        },
+        "lanes": [
+          {
+            "name": "Cross Street forward 1",
+            "direction": "forward",
+            "index": 0,
+            "following_gap": 85.0
+          },
+          {
+            "name": "Cross Street reverse 1",
+            "direction": "reverse",
+            "index": 0,
+            "following_gap": 85.0
+          }
+        ]
+      },
+      {
+        "id": "0eebc496-ed46-4985-a338-fde21f4f7ede",
+        "name": "Cross Street",
+        "centerline": [
+          [
+            620.0,
+            1355.0
+          ],
+          [
+            620.0,
+            1435.0
+          ]
+        ],
+        "elevations": [
+          0.0,
+          0.0
+        ],
+        "lane_width": 12.0,
+        "forward_lane_count": 1,
+        "reverse_lane_count": 1,
+        "speed_limit_mph": 25,
+        "pedestrian_sides": [
+          "left",
+          "right"
+        ],
+        "pedestrian_offset": 3.0,
+        "buildable_id": null,
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        },
+        "lanes": [
+          {
+            "name": "Cross Street forward 1",
+            "direction": "forward",
+            "index": 0,
+            "following_gap": 85.0
+          },
+          {
+            "name": "Cross Street reverse 1",
+            "direction": "reverse",
+            "index": 0,
+            "following_gap": 85.0
+          }
+        ]
+      },
+      {
+        "id": "ed20a87a-0edb-45d2-8f83-5b6c5b24a4c8",
+        "name": "Back Street",
+        "centerline": [
+          [
+            395.0,
+            1145.0
+          ],
+          [
+            620.0,
+            1145.0
+          ]
+        ],
+        "elevations": [
+          0.0,
+          0.0
+        ],
+        "lane_width": 12.0,
+        "forward_lane_count": 1,
+        "reverse_lane_count": 1,
+        "speed_limit_mph": 20,
+        "pedestrian_sides": [
+          "left",
+          "right"
+        ],
+        "pedestrian_offset": 3.0,
+        "buildable_id": null,
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        },
+        "lanes": [
+          {
+            "name": "Back Street forward 1",
+            "direction": "forward",
+            "index": 0,
+            "following_gap": 85.0
+          },
+          {
+            "name": "Back Street reverse 1",
+            "direction": "reverse",
+            "index": 0,
+            "following_gap": 85.0
+          }
+        ]
+      },
+      {
+        "id": "2f46bdf9-bcb9-4a99-9e64-fba5b3aac3b0",
+        "name": "Back Street",
+        "centerline": [
+          [
+            620.0,
+            1145.0
+          ],
+          [
+            845.0,
+            1145.0
+          ]
+        ],
+        "elevations": [
+          0.0,
+          0.0
+        ],
+        "lane_width": 12.0,
+        "forward_lane_count": 1,
+        "reverse_lane_count": 1,
+        "speed_limit_mph": 20,
+        "pedestrian_sides": [
+          "left",
+          "right"
+        ],
+        "pedestrian_offset": 3.0,
+        "buildable_id": null,
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        },
+        "lanes": [
+          {
+            "name": "Back Street forward 1",
+            "direction": "forward",
+            "index": 0,
+            "following_gap": 85.0
+          },
+          {
+            "name": "Back Street reverse 1",
+            "direction": "reverse",
+            "index": 0,
+            "following_gap": 85.0
+          }
+        ]
+      },
+      {
+        "id": "ebe9dac8-a4e1-4b22-b785-78a2f77e7a14",
+        "name": "Back Street",
+        "centerline": [
+          [
+            395.0,
+            1355.0
+          ],
+          [
+            620.0,
+            1355.0
+          ]
+        ],
+        "elevations": [
+          0.0,
+          0.0
+        ],
+        "lane_width": 12.0,
+        "forward_lane_count": 1,
+        "reverse_lane_count": 1,
+        "speed_limit_mph": 20,
+        "pedestrian_sides": [
+          "left",
+          "right"
+        ],
+        "pedestrian_offset": 3.0,
+        "buildable_id": null,
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        },
+        "lanes": [
+          {
+            "name": "Back Street forward 1",
+            "direction": "forward",
+            "index": 0,
+            "following_gap": 85.0
+          },
+          {
+            "name": "Back Street reverse 1",
+            "direction": "reverse",
+            "index": 0,
+            "following_gap": 85.0
+          }
+        ]
+      },
+      {
+        "id": "66a693ac-8d96-42ef-9e6f-76d0983e01ae",
+        "name": "Back Street",
+        "centerline": [
+          [
+            620.0,
+            1355.0
+          ],
+          [
+            845.0,
+            1355.0
+          ]
+        ],
+        "elevations": [
+          0.0,
+          0.0
+        ],
+        "lane_width": 12.0,
+        "forward_lane_count": 1,
+        "reverse_lane_count": 1,
+        "speed_limit_mph": 20,
+        "pedestrian_sides": [
+          "left",
+          "right"
+        ],
+        "pedestrian_offset": 3.0,
+        "buildable_id": null,
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        },
+        "lanes": [
+          {
+            "name": "Back Street forward 1",
+            "direction": "forward",
+            "index": 0,
+            "following_gap": 85.0
+          },
+          {
+            "name": "Back Street reverse 1",
+            "direction": "reverse",
+            "index": 0,
+            "following_gap": 85.0
+          }
+        ]
+      },
+      {
+        "id": "c2bd1aa9-d9e5-4172-bc9d-b910b9e1ca45",
+        "name": "Station Street",
+        "centerline": [
+          [
+            450.0,
+            2000.0
+          ],
+          [
+            620.0,
+            2000.0
+          ]
+        ],
+        "elevations": [
+          0.0,
+          0.0
+        ],
+        "lane_width": 12.0,
+        "forward_lane_count": 1,
+        "reverse_lane_count": 1,
+        "speed_limit_mph": 25,
+        "pedestrian_sides": [
+          "left",
+          "right"
+        ],
+        "pedestrian_offset": 3.0,
+        "buildable_id": null,
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        },
+        "lanes": [
+          {
+            "name": "Station Street forward 1",
+            "direction": "forward",
+            "index": 0,
+            "following_gap": 85.0
+          },
+          {
+            "name": "Station Street reverse 1",
+            "direction": "reverse",
+            "index": 0,
+            "following_gap": 85.0
+          }
+        ]
+      },
+      {
+        "id": "f82f064b-0095-47a2-9cd8-52cb7bbbbc2a",
+        "name": "Station Street",
+        "centerline": [
+          [
+            620.0,
+            2000.0
+          ],
+          [
+            790.0,
+            2000.0
+          ]
+        ],
+        "elevations": [
+          0.0,
+          0.0
+        ],
+        "lane_width": 12.0,
+        "forward_lane_count": 1,
+        "reverse_lane_count": 1,
+        "speed_limit_mph": 25,
+        "pedestrian_sides": [
+          "left",
+          "right"
+        ],
+        "pedestrian_offset": 3.0,
+        "buildable_id": null,
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        },
+        "lanes": [
+          {
+            "name": "Station Street forward 1",
+            "direction": "forward",
+            "index": 0,
+            "following_gap": 85.0
+          },
+          {
+            "name": "Station Street reverse 1",
+            "direction": "reverse",
+            "index": 0,
+            "following_gap": 85.0
+          }
+        ]
+      },
+      {
+        "id": "c1f31265-a9ed-4e0a-8d4e-f2296e4ca257",
+        "name": "Cross Street",
+        "centerline": [
+          [
+            620.0,
+            1815.0
+          ],
+          [
+            620.0,
+            1895.0
+          ]
+        ],
+        "elevations": [
+          0.0,
+          0.0
+        ],
+        "lane_width": 12.0,
+        "forward_lane_count": 1,
+        "reverse_lane_count": 1,
+        "speed_limit_mph": 25,
+        "pedestrian_sides": [
+          "left",
+          "right"
+        ],
+        "pedestrian_offset": 3.0,
+        "buildable_id": null,
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        },
+        "lanes": [
+          {
+            "name": "Cross Street forward 1",
+            "direction": "forward",
+            "index": 0,
+            "following_gap": 85.0
+          },
+          {
+            "name": "Cross Street reverse 1",
+            "direction": "reverse",
+            "index": 0,
+            "following_gap": 85.0
+          }
+        ]
+      },
+      {
+        "id": "03832d5a-c917-4089-b5f0-1be382068ad2",
+        "name": "Cross Street",
+        "centerline": [
+          [
+            620.0,
+            1895.0
+          ],
+          [
+            620.0,
+            2000.0
+          ]
+        ],
+        "elevations": [
+          0.0,
+          0.0
+        ],
+        "lane_width": 12.0,
+        "forward_lane_count": 1,
+        "reverse_lane_count": 1,
+        "speed_limit_mph": 25,
+        "pedestrian_sides": [
+          "left",
+          "right"
+        ],
+        "pedestrian_offset": 3.0,
+        "buildable_id": null,
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        },
+        "lanes": [
+          {
+            "name": "Cross Street forward 1",
+            "direction": "forward",
+            "index": 0,
+            "following_gap": 85.0
+          },
+          {
+            "name": "Cross Street reverse 1",
+            "direction": "reverse",
+            "index": 0,
+            "following_gap": 85.0
+          }
+        ]
+      },
+      {
+        "id": "f8f98841-af86-4f1e-a098-ab10aa268034",
+        "name": "Cross Street",
+        "centerline": [
+          [
+            620.0,
+            2000.0
+          ],
+          [
+            620.0,
+            2105.0
+          ]
+        ],
+        "elevations": [
+          0.0,
+          0.0
+        ],
+        "lane_width": 12.0,
+        "forward_lane_count": 1,
+        "reverse_lane_count": 1,
+        "speed_limit_mph": 25,
+        "pedestrian_sides": [
+          "left",
+          "right"
+        ],
+        "pedestrian_offset": 3.0,
+        "buildable_id": null,
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        },
+        "lanes": [
+          {
+            "name": "Cross Street forward 1",
+            "direction": "forward",
+            "index": 0,
+            "following_gap": 85.0
+          },
+          {
+            "name": "Cross Street reverse 1",
+            "direction": "reverse",
+            "index": 0,
+            "following_gap": 85.0
+          }
+        ]
+      },
+      {
+        "id": "9f09bf9d-ae7b-4e50-8918-4a164dfcafa9",
+        "name": "Cross Street",
+        "centerline": [
+          [
+            620.0,
+            2105.0
+          ],
+          [
+            620.0,
+            2185.0
+          ]
+        ],
+        "elevations": [
+          0.0,
+          0.0
+        ],
+        "lane_width": 12.0,
+        "forward_lane_count": 1,
+        "reverse_lane_count": 1,
+        "speed_limit_mph": 25,
+        "pedestrian_sides": [
+          "left",
+          "right"
+        ],
+        "pedestrian_offset": 3.0,
+        "buildable_id": null,
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        },
+        "lanes": [
+          {
+            "name": "Cross Street forward 1",
+            "direction": "forward",
+            "index": 0,
+            "following_gap": 85.0
+          },
+          {
+            "name": "Cross Street reverse 1",
+            "direction": "reverse",
+            "index": 0,
+            "following_gap": 85.0
+          }
+        ]
+      },
+      {
+        "id": "72fcd59d-894d-420e-8d0e-e4b0cc4d5506",
+        "name": "Back Street",
+        "centerline": [
+          [
+            395.0,
+            1895.0
+          ],
+          [
+            620.0,
+            1895.0
+          ]
+        ],
+        "elevations": [
+          0.0,
+          0.0
+        ],
+        "lane_width": 12.0,
+        "forward_lane_count": 1,
+        "reverse_lane_count": 1,
+        "speed_limit_mph": 20,
+        "pedestrian_sides": [
+          "left",
+          "right"
+        ],
+        "pedestrian_offset": 3.0,
+        "buildable_id": null,
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        },
+        "lanes": [
+          {
+            "name": "Back Street forward 1",
+            "direction": "forward",
+            "index": 0,
+            "following_gap": 85.0
+          },
+          {
+            "name": "Back Street reverse 1",
+            "direction": "reverse",
+            "index": 0,
+            "following_gap": 85.0
+          }
+        ]
+      },
+      {
+        "id": "43e4f171-8c5b-4b20-a8e9-2ba49768476b",
+        "name": "Back Street",
+        "centerline": [
+          [
+            620.0,
+            1895.0
+          ],
+          [
+            845.0,
+            1895.0
+          ]
+        ],
+        "elevations": [
+          0.0,
+          0.0
+        ],
+        "lane_width": 12.0,
+        "forward_lane_count": 1,
+        "reverse_lane_count": 1,
+        "speed_limit_mph": 20,
+        "pedestrian_sides": [
+          "left",
+          "right"
+        ],
+        "pedestrian_offset": 3.0,
+        "buildable_id": null,
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        },
+        "lanes": [
+          {
+            "name": "Back Street forward 1",
+            "direction": "forward",
+            "index": 0,
+            "following_gap": 85.0
+          },
+          {
+            "name": "Back Street reverse 1",
+            "direction": "reverse",
+            "index": 0,
+            "following_gap": 85.0
+          }
+        ]
+      },
+      {
+        "id": "357ec3c5-6f30-44a6-8127-8f9e82d63702",
+        "name": "Back Street",
+        "centerline": [
+          [
+            395.0,
+            2105.0
+          ],
+          [
+            620.0,
+            2105.0
+          ]
+        ],
+        "elevations": [
+          0.0,
+          0.0
+        ],
+        "lane_width": 12.0,
+        "forward_lane_count": 1,
+        "reverse_lane_count": 1,
+        "speed_limit_mph": 20,
+        "pedestrian_sides": [
+          "left",
+          "right"
+        ],
+        "pedestrian_offset": 3.0,
+        "buildable_id": null,
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        },
+        "lanes": [
+          {
+            "name": "Back Street forward 1",
+            "direction": "forward",
+            "index": 0,
+            "following_gap": 85.0
+          },
+          {
+            "name": "Back Street reverse 1",
+            "direction": "reverse",
+            "index": 0,
+            "following_gap": 85.0
+          }
+        ]
+      },
+      {
+        "id": "31702b8e-4da5-4a62-9387-59995756af41",
+        "name": "Back Street",
+        "centerline": [
+          [
+            620.0,
+            2105.0
+          ],
+          [
+            845.0,
+            2105.0
+          ]
+        ],
+        "elevations": [
+          0.0,
+          0.0
+        ],
+        "lane_width": 12.0,
+        "forward_lane_count": 1,
+        "reverse_lane_count": 1,
+        "speed_limit_mph": 20,
+        "pedestrian_sides": [
+          "left",
+          "right"
+        ],
+        "pedestrian_offset": 3.0,
+        "buildable_id": null,
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        },
+        "lanes": [
+          {
+            "name": "Back Street forward 1",
+            "direction": "forward",
+            "index": 0,
+            "following_gap": 85.0
+          },
+          {
+            "name": "Back Street reverse 1",
+            "direction": "reverse",
+            "index": 0,
+            "following_gap": 85.0
+          }
+        ]
+      }
+    ],
+    "intersections": [
+      {
+        "id": "40f34575-c061-4081-918e-fbf67e61dce1",
+        "kind": "standard",
+        "position": [
+          620.0,
+          500.0
+        ],
+        "elevation": 0.0,
+        "radius_override": null,
+        "roundabout_ring_radius": null,
+        "roundabout_island_radius": null,
+        "roundabout_outer_band_width": null,
+        "signalized": false,
+        "road_ids": [
+          "e653e80d-f15e-4fd0-b13f-a6db1001d4dd",
+          "b3252632-5f38-43a0-84f2-19a4c8bb8705",
+          "e3cd1b8e-e296-49e6-b070-e72638ea8ca2",
+          "a48d5952-4bd3-4353-b511-a420a472ea5c"
+        ],
+        "lane_connections": [
+          {
+            "source_output": {
+              "road_id": "e653e80d-f15e-4fd0-b13f-a6db1001d4dd",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "b3252632-5f38-43a0-84f2-19a4c8bb8705",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "through",
+              "angle": 0.0
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "e653e80d-f15e-4fd0-b13f-a6db1001d4dd",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "e3cd1b8e-e296-49e6-b070-e72638ea8ca2",
+              "end": "end"
+            },
+            "maneuver": {
+              "kind": "left_turn",
+              "angle": -1.5707963267948966
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "e653e80d-f15e-4fd0-b13f-a6db1001d4dd",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "a48d5952-4bd3-4353-b511-a420a472ea5c",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "right_turn",
+              "angle": 1.5707963267948966
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "b3252632-5f38-43a0-84f2-19a4c8bb8705",
+              "end": "start"
+            },
+            "destination_input": {
+              "road_id": "e653e80d-f15e-4fd0-b13f-a6db1001d4dd",
+              "end": "end"
+            },
+            "maneuver": {
+              "kind": "through",
+              "angle": 0.0
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "b3252632-5f38-43a0-84f2-19a4c8bb8705",
+              "end": "start"
+            },
+            "destination_input": {
+              "road_id": "e3cd1b8e-e296-49e6-b070-e72638ea8ca2",
+              "end": "end"
+            },
+            "maneuver": {
+              "kind": "right_turn",
+              "angle": 1.5707963267948966
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "b3252632-5f38-43a0-84f2-19a4c8bb8705",
+              "end": "start"
+            },
+            "destination_input": {
+              "road_id": "a48d5952-4bd3-4353-b511-a420a472ea5c",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "left_turn",
+              "angle": -1.5707963267948966
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "e3cd1b8e-e296-49e6-b070-e72638ea8ca2",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "e653e80d-f15e-4fd0-b13f-a6db1001d4dd",
+              "end": "end"
+            },
+            "maneuver": {
+              "kind": "right_turn",
+              "angle": 1.5707963267948966
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "e3cd1b8e-e296-49e6-b070-e72638ea8ca2",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "b3252632-5f38-43a0-84f2-19a4c8bb8705",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "left_turn",
+              "angle": -1.5707963267948966
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "e3cd1b8e-e296-49e6-b070-e72638ea8ca2",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "a48d5952-4bd3-4353-b511-a420a472ea5c",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "through",
+              "angle": 0.0
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "a48d5952-4bd3-4353-b511-a420a472ea5c",
+              "end": "start"
+            },
+            "destination_input": {
+              "road_id": "e653e80d-f15e-4fd0-b13f-a6db1001d4dd",
+              "end": "end"
+            },
+            "maneuver": {
+              "kind": "left_turn",
+              "angle": -1.5707963267948966
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "a48d5952-4bd3-4353-b511-a420a472ea5c",
+              "end": "start"
+            },
+            "destination_input": {
+              "road_id": "b3252632-5f38-43a0-84f2-19a4c8bb8705",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "right_turn",
+              "angle": 1.5707963267948966
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "a48d5952-4bd3-4353-b511-a420a472ea5c",
+              "end": "start"
+            },
+            "destination_input": {
+              "road_id": "e3cd1b8e-e296-49e6-b070-e72638ea8ca2",
+              "end": "end"
+            },
+            "maneuver": {
+              "kind": "through",
+              "angle": 0.0
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          }
+        ]
+      },
+      {
+        "id": "9da7b675-b9d6-4f0c-9194-9aabeeb16647",
+        "kind": "standard",
+        "position": [
+          620.0,
+          395.0
+        ],
+        "elevation": 0.0,
+        "radius_override": null,
+        "roundabout_ring_radius": null,
+        "roundabout_island_radius": null,
+        "roundabout_outer_band_width": null,
+        "signalized": false,
+        "road_ids": [
+          "fb6890c6-9aac-4574-9645-82f3d803c74f",
+          "e3cd1b8e-e296-49e6-b070-e72638ea8ca2",
+          "e8dbe32e-a284-4b9d-98d1-536cafe6f837",
+          "24359e69-68bd-4253-a683-f6298f8ada0f"
+        ],
+        "lane_connections": [
+          {
+            "source_output": {
+              "road_id": "fb6890c6-9aac-4574-9645-82f3d803c74f",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "e3cd1b8e-e296-49e6-b070-e72638ea8ca2",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "through",
+              "angle": 0.0
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "fb6890c6-9aac-4574-9645-82f3d803c74f",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "e8dbe32e-a284-4b9d-98d1-536cafe6f837",
+              "end": "end"
+            },
+            "maneuver": {
+              "kind": "right_turn",
+              "angle": 1.5707963267948966
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "fb6890c6-9aac-4574-9645-82f3d803c74f",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "24359e69-68bd-4253-a683-f6298f8ada0f",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "left_turn",
+              "angle": -1.5707963267948966
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "e3cd1b8e-e296-49e6-b070-e72638ea8ca2",
+              "end": "start"
+            },
+            "destination_input": {
+              "road_id": "fb6890c6-9aac-4574-9645-82f3d803c74f",
+              "end": "end"
+            },
+            "maneuver": {
+              "kind": "through",
+              "angle": 0.0
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "e3cd1b8e-e296-49e6-b070-e72638ea8ca2",
+              "end": "start"
+            },
+            "destination_input": {
+              "road_id": "e8dbe32e-a284-4b9d-98d1-536cafe6f837",
+              "end": "end"
+            },
+            "maneuver": {
+              "kind": "left_turn",
+              "angle": -1.5707963267948966
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "e3cd1b8e-e296-49e6-b070-e72638ea8ca2",
+              "end": "start"
+            },
+            "destination_input": {
+              "road_id": "24359e69-68bd-4253-a683-f6298f8ada0f",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "right_turn",
+              "angle": 1.5707963267948966
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "e8dbe32e-a284-4b9d-98d1-536cafe6f837",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "fb6890c6-9aac-4574-9645-82f3d803c74f",
+              "end": "end"
+            },
+            "maneuver": {
+              "kind": "left_turn",
+              "angle": -1.5707963267948966
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "e8dbe32e-a284-4b9d-98d1-536cafe6f837",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "e3cd1b8e-e296-49e6-b070-e72638ea8ca2",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "right_turn",
+              "angle": 1.5707963267948966
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "e8dbe32e-a284-4b9d-98d1-536cafe6f837",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "24359e69-68bd-4253-a683-f6298f8ada0f",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "through",
+              "angle": 0.0
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "24359e69-68bd-4253-a683-f6298f8ada0f",
+              "end": "start"
+            },
+            "destination_input": {
+              "road_id": "fb6890c6-9aac-4574-9645-82f3d803c74f",
+              "end": "end"
+            },
+            "maneuver": {
+              "kind": "right_turn",
+              "angle": 1.5707963267948966
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "24359e69-68bd-4253-a683-f6298f8ada0f",
+              "end": "start"
+            },
+            "destination_input": {
+              "road_id": "e3cd1b8e-e296-49e6-b070-e72638ea8ca2",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "left_turn",
+              "angle": -1.5707963267948966
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "24359e69-68bd-4253-a683-f6298f8ada0f",
+              "end": "start"
+            },
+            "destination_input": {
+              "road_id": "e8dbe32e-a284-4b9d-98d1-536cafe6f837",
+              "end": "end"
+            },
+            "maneuver": {
+              "kind": "through",
+              "angle": 0.0
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          }
+        ]
+      },
+      {
+        "id": "e25838a7-ebda-4624-9233-fad2323c6a42",
+        "kind": "standard",
+        "position": [
+          620.0,
+          605.0
+        ],
+        "elevation": 0.0,
+        "radius_override": null,
+        "roundabout_ring_radius": null,
+        "roundabout_island_radius": null,
+        "roundabout_outer_band_width": null,
+        "signalized": false,
+        "road_ids": [
+          "a48d5952-4bd3-4353-b511-a420a472ea5c",
+          "8329e066-7098-4c41-aad5-a6958561d7b2",
+          "9e39de34-6e5a-4b8a-b80f-211362490ae8",
+          "56d9bc2f-7540-4ddf-a947-9f49da15090c"
+        ],
+        "lane_connections": [
+          {
+            "source_output": {
+              "road_id": "a48d5952-4bd3-4353-b511-a420a472ea5c",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "8329e066-7098-4c41-aad5-a6958561d7b2",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "through",
+              "angle": 0.0
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "a48d5952-4bd3-4353-b511-a420a472ea5c",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "9e39de34-6e5a-4b8a-b80f-211362490ae8",
+              "end": "end"
+            },
+            "maneuver": {
+              "kind": "right_turn",
+              "angle": 1.5707963267948966
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "a48d5952-4bd3-4353-b511-a420a472ea5c",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "56d9bc2f-7540-4ddf-a947-9f49da15090c",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "left_turn",
+              "angle": -1.5707963267948966
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "8329e066-7098-4c41-aad5-a6958561d7b2",
+              "end": "start"
+            },
+            "destination_input": {
+              "road_id": "a48d5952-4bd3-4353-b511-a420a472ea5c",
+              "end": "end"
+            },
+            "maneuver": {
+              "kind": "through",
+              "angle": 0.0
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "8329e066-7098-4c41-aad5-a6958561d7b2",
+              "end": "start"
+            },
+            "destination_input": {
+              "road_id": "9e39de34-6e5a-4b8a-b80f-211362490ae8",
+              "end": "end"
+            },
+            "maneuver": {
+              "kind": "left_turn",
+              "angle": -1.5707963267948966
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "8329e066-7098-4c41-aad5-a6958561d7b2",
+              "end": "start"
+            },
+            "destination_input": {
+              "road_id": "56d9bc2f-7540-4ddf-a947-9f49da15090c",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "right_turn",
+              "angle": 1.5707963267948966
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "9e39de34-6e5a-4b8a-b80f-211362490ae8",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "a48d5952-4bd3-4353-b511-a420a472ea5c",
+              "end": "end"
+            },
+            "maneuver": {
+              "kind": "left_turn",
+              "angle": -1.5707963267948966
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "9e39de34-6e5a-4b8a-b80f-211362490ae8",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "8329e066-7098-4c41-aad5-a6958561d7b2",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "right_turn",
+              "angle": 1.5707963267948966
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "9e39de34-6e5a-4b8a-b80f-211362490ae8",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "56d9bc2f-7540-4ddf-a947-9f49da15090c",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "through",
+              "angle": 0.0
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "56d9bc2f-7540-4ddf-a947-9f49da15090c",
+              "end": "start"
+            },
+            "destination_input": {
+              "road_id": "a48d5952-4bd3-4353-b511-a420a472ea5c",
+              "end": "end"
+            },
+            "maneuver": {
+              "kind": "right_turn",
+              "angle": 1.5707963267948966
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "56d9bc2f-7540-4ddf-a947-9f49da15090c",
+              "end": "start"
+            },
+            "destination_input": {
+              "road_id": "8329e066-7098-4c41-aad5-a6958561d7b2",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "left_turn",
+              "angle": -1.5707963267948966
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "56d9bc2f-7540-4ddf-a947-9f49da15090c",
+              "end": "start"
+            },
+            "destination_input": {
+              "road_id": "9e39de34-6e5a-4b8a-b80f-211362490ae8",
+              "end": "end"
+            },
+            "maneuver": {
+              "kind": "through",
+              "angle": 0.0
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          }
+        ]
+      },
+      {
+        "id": "90d68b7d-7e96-4da6-9496-77a10df0e58b",
+        "kind": "standard",
+        "position": [
+          620.0,
+          1250.0
+        ],
+        "elevation": 0.0,
+        "radius_override": null,
+        "roundabout_ring_radius": null,
+        "roundabout_island_radius": null,
+        "roundabout_outer_band_width": null,
+        "signalized": false,
+        "road_ids": [
+          "7727020d-5fe4-4024-a728-3483f676967f",
+          "f5ac18c3-ef91-4e06-af93-f1d56df844c4",
+          "0a647bb0-d140-499d-814b-e80915dcedbb",
+          "f2e5ff21-da65-41a3-8fe5-e5cbafc41641"
+        ],
+        "lane_connections": [
+          {
+            "source_output": {
+              "road_id": "7727020d-5fe4-4024-a728-3483f676967f",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "f5ac18c3-ef91-4e06-af93-f1d56df844c4",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "through",
+              "angle": 0.0
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "7727020d-5fe4-4024-a728-3483f676967f",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "0a647bb0-d140-499d-814b-e80915dcedbb",
+              "end": "end"
+            },
+            "maneuver": {
+              "kind": "left_turn",
+              "angle": -1.5707963267948966
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "7727020d-5fe4-4024-a728-3483f676967f",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "f2e5ff21-da65-41a3-8fe5-e5cbafc41641",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "right_turn",
+              "angle": 1.5707963267948966
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "f5ac18c3-ef91-4e06-af93-f1d56df844c4",
+              "end": "start"
+            },
+            "destination_input": {
+              "road_id": "7727020d-5fe4-4024-a728-3483f676967f",
+              "end": "end"
+            },
+            "maneuver": {
+              "kind": "through",
+              "angle": 0.0
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "f5ac18c3-ef91-4e06-af93-f1d56df844c4",
+              "end": "start"
+            },
+            "destination_input": {
+              "road_id": "0a647bb0-d140-499d-814b-e80915dcedbb",
+              "end": "end"
+            },
+            "maneuver": {
+              "kind": "right_turn",
+              "angle": 1.5707963267948966
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "f5ac18c3-ef91-4e06-af93-f1d56df844c4",
+              "end": "start"
+            },
+            "destination_input": {
+              "road_id": "f2e5ff21-da65-41a3-8fe5-e5cbafc41641",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "left_turn",
+              "angle": -1.5707963267948966
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "0a647bb0-d140-499d-814b-e80915dcedbb",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "7727020d-5fe4-4024-a728-3483f676967f",
+              "end": "end"
+            },
+            "maneuver": {
+              "kind": "right_turn",
+              "angle": 1.5707963267948966
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "0a647bb0-d140-499d-814b-e80915dcedbb",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "f5ac18c3-ef91-4e06-af93-f1d56df844c4",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "left_turn",
+              "angle": -1.5707963267948966
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "0a647bb0-d140-499d-814b-e80915dcedbb",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "f2e5ff21-da65-41a3-8fe5-e5cbafc41641",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "through",
+              "angle": 0.0
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "f2e5ff21-da65-41a3-8fe5-e5cbafc41641",
+              "end": "start"
+            },
+            "destination_input": {
+              "road_id": "7727020d-5fe4-4024-a728-3483f676967f",
+              "end": "end"
+            },
+            "maneuver": {
+              "kind": "left_turn",
+              "angle": -1.5707963267948966
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "f2e5ff21-da65-41a3-8fe5-e5cbafc41641",
+              "end": "start"
+            },
+            "destination_input": {
+              "road_id": "f5ac18c3-ef91-4e06-af93-f1d56df844c4",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "right_turn",
+              "angle": 1.5707963267948966
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "f2e5ff21-da65-41a3-8fe5-e5cbafc41641",
+              "end": "start"
+            },
+            "destination_input": {
+              "road_id": "0a647bb0-d140-499d-814b-e80915dcedbb",
+              "end": "end"
+            },
+            "maneuver": {
+              "kind": "through",
+              "angle": 0.0
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          }
+        ]
+      },
+      {
+        "id": "e50ecac5-be9e-4d3d-a9ec-551dd1906434",
+        "kind": "standard",
+        "position": [
+          620.0,
+          1145.0
+        ],
+        "elevation": 0.0,
+        "radius_override": null,
+        "roundabout_ring_radius": null,
+        "roundabout_island_radius": null,
+        "roundabout_outer_band_width": null,
+        "signalized": false,
+        "road_ids": [
+          "ce18b1b6-59d8-4bef-bfa4-67db91b83a08",
+          "0a647bb0-d140-499d-814b-e80915dcedbb",
+          "ed20a87a-0edb-45d2-8f83-5b6c5b24a4c8",
+          "2f46bdf9-bcb9-4a99-9e64-fba5b3aac3b0"
+        ],
+        "lane_connections": [
+          {
+            "source_output": {
+              "road_id": "ce18b1b6-59d8-4bef-bfa4-67db91b83a08",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "0a647bb0-d140-499d-814b-e80915dcedbb",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "through",
+              "angle": 0.0
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "ce18b1b6-59d8-4bef-bfa4-67db91b83a08",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "ed20a87a-0edb-45d2-8f83-5b6c5b24a4c8",
+              "end": "end"
+            },
+            "maneuver": {
+              "kind": "right_turn",
+              "angle": 1.5707963267948966
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "ce18b1b6-59d8-4bef-bfa4-67db91b83a08",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "2f46bdf9-bcb9-4a99-9e64-fba5b3aac3b0",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "left_turn",
+              "angle": -1.5707963267948966
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "0a647bb0-d140-499d-814b-e80915dcedbb",
+              "end": "start"
+            },
+            "destination_input": {
+              "road_id": "ce18b1b6-59d8-4bef-bfa4-67db91b83a08",
+              "end": "end"
+            },
+            "maneuver": {
+              "kind": "through",
+              "angle": 0.0
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "0a647bb0-d140-499d-814b-e80915dcedbb",
+              "end": "start"
+            },
+            "destination_input": {
+              "road_id": "ed20a87a-0edb-45d2-8f83-5b6c5b24a4c8",
+              "end": "end"
+            },
+            "maneuver": {
+              "kind": "left_turn",
+              "angle": -1.5707963267948966
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "0a647bb0-d140-499d-814b-e80915dcedbb",
+              "end": "start"
+            },
+            "destination_input": {
+              "road_id": "2f46bdf9-bcb9-4a99-9e64-fba5b3aac3b0",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "right_turn",
+              "angle": 1.5707963267948966
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "ed20a87a-0edb-45d2-8f83-5b6c5b24a4c8",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "ce18b1b6-59d8-4bef-bfa4-67db91b83a08",
+              "end": "end"
+            },
+            "maneuver": {
+              "kind": "left_turn",
+              "angle": -1.5707963267948966
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "ed20a87a-0edb-45d2-8f83-5b6c5b24a4c8",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "0a647bb0-d140-499d-814b-e80915dcedbb",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "right_turn",
+              "angle": 1.5707963267948966
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "ed20a87a-0edb-45d2-8f83-5b6c5b24a4c8",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "2f46bdf9-bcb9-4a99-9e64-fba5b3aac3b0",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "through",
+              "angle": 0.0
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "2f46bdf9-bcb9-4a99-9e64-fba5b3aac3b0",
+              "end": "start"
+            },
+            "destination_input": {
+              "road_id": "ce18b1b6-59d8-4bef-bfa4-67db91b83a08",
+              "end": "end"
+            },
+            "maneuver": {
+              "kind": "right_turn",
+              "angle": 1.5707963267948966
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "2f46bdf9-bcb9-4a99-9e64-fba5b3aac3b0",
+              "end": "start"
+            },
+            "destination_input": {
+              "road_id": "0a647bb0-d140-499d-814b-e80915dcedbb",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "left_turn",
+              "angle": -1.5707963267948966
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "2f46bdf9-bcb9-4a99-9e64-fba5b3aac3b0",
+              "end": "start"
+            },
+            "destination_input": {
+              "road_id": "ed20a87a-0edb-45d2-8f83-5b6c5b24a4c8",
+              "end": "end"
+            },
+            "maneuver": {
+              "kind": "through",
+              "angle": 0.0
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          }
+        ]
+      },
+      {
+        "id": "4d0389ed-0656-413d-95e2-a5b0ef7aecef",
+        "kind": "standard",
+        "position": [
+          620.0,
+          1355.0
+        ],
+        "elevation": 0.0,
+        "radius_override": null,
+        "roundabout_ring_radius": null,
+        "roundabout_island_radius": null,
+        "roundabout_outer_band_width": null,
+        "signalized": false,
+        "road_ids": [
+          "f2e5ff21-da65-41a3-8fe5-e5cbafc41641",
+          "0eebc496-ed46-4985-a338-fde21f4f7ede",
+          "ebe9dac8-a4e1-4b22-b785-78a2f77e7a14",
+          "66a693ac-8d96-42ef-9e6f-76d0983e01ae"
+        ],
+        "lane_connections": [
+          {
+            "source_output": {
+              "road_id": "f2e5ff21-da65-41a3-8fe5-e5cbafc41641",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "0eebc496-ed46-4985-a338-fde21f4f7ede",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "through",
+              "angle": 0.0
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "f2e5ff21-da65-41a3-8fe5-e5cbafc41641",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "ebe9dac8-a4e1-4b22-b785-78a2f77e7a14",
+              "end": "end"
+            },
+            "maneuver": {
+              "kind": "right_turn",
+              "angle": 1.5707963267948966
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "f2e5ff21-da65-41a3-8fe5-e5cbafc41641",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "66a693ac-8d96-42ef-9e6f-76d0983e01ae",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "left_turn",
+              "angle": -1.5707963267948966
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "0eebc496-ed46-4985-a338-fde21f4f7ede",
+              "end": "start"
+            },
+            "destination_input": {
+              "road_id": "f2e5ff21-da65-41a3-8fe5-e5cbafc41641",
+              "end": "end"
+            },
+            "maneuver": {
+              "kind": "through",
+              "angle": 0.0
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "0eebc496-ed46-4985-a338-fde21f4f7ede",
+              "end": "start"
+            },
+            "destination_input": {
+              "road_id": "ebe9dac8-a4e1-4b22-b785-78a2f77e7a14",
+              "end": "end"
+            },
+            "maneuver": {
+              "kind": "left_turn",
+              "angle": -1.5707963267948966
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "0eebc496-ed46-4985-a338-fde21f4f7ede",
+              "end": "start"
+            },
+            "destination_input": {
+              "road_id": "66a693ac-8d96-42ef-9e6f-76d0983e01ae",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "right_turn",
+              "angle": 1.5707963267948966
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "ebe9dac8-a4e1-4b22-b785-78a2f77e7a14",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "f2e5ff21-da65-41a3-8fe5-e5cbafc41641",
+              "end": "end"
+            },
+            "maneuver": {
+              "kind": "left_turn",
+              "angle": -1.5707963267948966
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "ebe9dac8-a4e1-4b22-b785-78a2f77e7a14",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "0eebc496-ed46-4985-a338-fde21f4f7ede",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "right_turn",
+              "angle": 1.5707963267948966
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "ebe9dac8-a4e1-4b22-b785-78a2f77e7a14",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "66a693ac-8d96-42ef-9e6f-76d0983e01ae",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "through",
+              "angle": 0.0
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "66a693ac-8d96-42ef-9e6f-76d0983e01ae",
+              "end": "start"
+            },
+            "destination_input": {
+              "road_id": "f2e5ff21-da65-41a3-8fe5-e5cbafc41641",
+              "end": "end"
+            },
+            "maneuver": {
+              "kind": "right_turn",
+              "angle": 1.5707963267948966
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "66a693ac-8d96-42ef-9e6f-76d0983e01ae",
+              "end": "start"
+            },
+            "destination_input": {
+              "road_id": "0eebc496-ed46-4985-a338-fde21f4f7ede",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "left_turn",
+              "angle": -1.5707963267948966
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "66a693ac-8d96-42ef-9e6f-76d0983e01ae",
+              "end": "start"
+            },
+            "destination_input": {
+              "road_id": "ebe9dac8-a4e1-4b22-b785-78a2f77e7a14",
+              "end": "end"
+            },
+            "maneuver": {
+              "kind": "through",
+              "angle": 0.0
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          }
+        ]
+      },
+      {
+        "id": "eddf388d-44af-4f6d-844f-33ac66ed9143",
+        "kind": "standard",
+        "position": [
+          620.0,
+          2000.0
+        ],
+        "elevation": 0.0,
+        "radius_override": null,
+        "roundabout_ring_radius": null,
+        "roundabout_island_radius": null,
+        "roundabout_outer_band_width": null,
+        "signalized": false,
+        "road_ids": [
+          "c2bd1aa9-d9e5-4172-bc9d-b910b9e1ca45",
+          "f82f064b-0095-47a2-9cd8-52cb7bbbbc2a",
+          "03832d5a-c917-4089-b5f0-1be382068ad2",
+          "f8f98841-af86-4f1e-a098-ab10aa268034"
+        ],
+        "lane_connections": [
+          {
+            "source_output": {
+              "road_id": "c2bd1aa9-d9e5-4172-bc9d-b910b9e1ca45",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "f82f064b-0095-47a2-9cd8-52cb7bbbbc2a",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "through",
+              "angle": 0.0
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "c2bd1aa9-d9e5-4172-bc9d-b910b9e1ca45",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "03832d5a-c917-4089-b5f0-1be382068ad2",
+              "end": "end"
+            },
+            "maneuver": {
+              "kind": "left_turn",
+              "angle": -1.5707963267948966
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "c2bd1aa9-d9e5-4172-bc9d-b910b9e1ca45",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "f8f98841-af86-4f1e-a098-ab10aa268034",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "right_turn",
+              "angle": 1.5707963267948966
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "f82f064b-0095-47a2-9cd8-52cb7bbbbc2a",
+              "end": "start"
+            },
+            "destination_input": {
+              "road_id": "c2bd1aa9-d9e5-4172-bc9d-b910b9e1ca45",
+              "end": "end"
+            },
+            "maneuver": {
+              "kind": "through",
+              "angle": 0.0
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "f82f064b-0095-47a2-9cd8-52cb7bbbbc2a",
+              "end": "start"
+            },
+            "destination_input": {
+              "road_id": "03832d5a-c917-4089-b5f0-1be382068ad2",
+              "end": "end"
+            },
+            "maneuver": {
+              "kind": "right_turn",
+              "angle": 1.5707963267948966
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "f82f064b-0095-47a2-9cd8-52cb7bbbbc2a",
+              "end": "start"
+            },
+            "destination_input": {
+              "road_id": "f8f98841-af86-4f1e-a098-ab10aa268034",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "left_turn",
+              "angle": -1.5707963267948966
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "03832d5a-c917-4089-b5f0-1be382068ad2",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "c2bd1aa9-d9e5-4172-bc9d-b910b9e1ca45",
+              "end": "end"
+            },
+            "maneuver": {
+              "kind": "right_turn",
+              "angle": 1.5707963267948966
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "03832d5a-c917-4089-b5f0-1be382068ad2",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "f82f064b-0095-47a2-9cd8-52cb7bbbbc2a",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "left_turn",
+              "angle": -1.5707963267948966
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "03832d5a-c917-4089-b5f0-1be382068ad2",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "f8f98841-af86-4f1e-a098-ab10aa268034",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "through",
+              "angle": 0.0
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "f8f98841-af86-4f1e-a098-ab10aa268034",
+              "end": "start"
+            },
+            "destination_input": {
+              "road_id": "c2bd1aa9-d9e5-4172-bc9d-b910b9e1ca45",
+              "end": "end"
+            },
+            "maneuver": {
+              "kind": "left_turn",
+              "angle": -1.5707963267948966
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "f8f98841-af86-4f1e-a098-ab10aa268034",
+              "end": "start"
+            },
+            "destination_input": {
+              "road_id": "f82f064b-0095-47a2-9cd8-52cb7bbbbc2a",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "right_turn",
+              "angle": 1.5707963267948966
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "f8f98841-af86-4f1e-a098-ab10aa268034",
+              "end": "start"
+            },
+            "destination_input": {
+              "road_id": "03832d5a-c917-4089-b5f0-1be382068ad2",
+              "end": "end"
+            },
+            "maneuver": {
+              "kind": "through",
+              "angle": 0.0
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          }
+        ]
+      },
+      {
+        "id": "e5bd3665-289e-49b4-943c-365691e97088",
+        "kind": "standard",
+        "position": [
+          620.0,
+          1895.0
+        ],
+        "elevation": 0.0,
+        "radius_override": null,
+        "roundabout_ring_radius": null,
+        "roundabout_island_radius": null,
+        "roundabout_outer_band_width": null,
+        "signalized": false,
+        "road_ids": [
+          "c1f31265-a9ed-4e0a-8d4e-f2296e4ca257",
+          "03832d5a-c917-4089-b5f0-1be382068ad2",
+          "72fcd59d-894d-420e-8d0e-e4b0cc4d5506",
+          "43e4f171-8c5b-4b20-a8e9-2ba49768476b"
+        ],
+        "lane_connections": [
+          {
+            "source_output": {
+              "road_id": "c1f31265-a9ed-4e0a-8d4e-f2296e4ca257",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "03832d5a-c917-4089-b5f0-1be382068ad2",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "through",
+              "angle": 0.0
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "c1f31265-a9ed-4e0a-8d4e-f2296e4ca257",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "72fcd59d-894d-420e-8d0e-e4b0cc4d5506",
+              "end": "end"
+            },
+            "maneuver": {
+              "kind": "right_turn",
+              "angle": 1.5707963267948966
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "c1f31265-a9ed-4e0a-8d4e-f2296e4ca257",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "43e4f171-8c5b-4b20-a8e9-2ba49768476b",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "left_turn",
+              "angle": -1.5707963267948966
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "03832d5a-c917-4089-b5f0-1be382068ad2",
+              "end": "start"
+            },
+            "destination_input": {
+              "road_id": "c1f31265-a9ed-4e0a-8d4e-f2296e4ca257",
+              "end": "end"
+            },
+            "maneuver": {
+              "kind": "through",
+              "angle": 0.0
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "03832d5a-c917-4089-b5f0-1be382068ad2",
+              "end": "start"
+            },
+            "destination_input": {
+              "road_id": "72fcd59d-894d-420e-8d0e-e4b0cc4d5506",
+              "end": "end"
+            },
+            "maneuver": {
+              "kind": "left_turn",
+              "angle": -1.5707963267948966
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "03832d5a-c917-4089-b5f0-1be382068ad2",
+              "end": "start"
+            },
+            "destination_input": {
+              "road_id": "43e4f171-8c5b-4b20-a8e9-2ba49768476b",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "right_turn",
+              "angle": 1.5707963267948966
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "72fcd59d-894d-420e-8d0e-e4b0cc4d5506",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "c1f31265-a9ed-4e0a-8d4e-f2296e4ca257",
+              "end": "end"
+            },
+            "maneuver": {
+              "kind": "left_turn",
+              "angle": -1.5707963267948966
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "72fcd59d-894d-420e-8d0e-e4b0cc4d5506",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "03832d5a-c917-4089-b5f0-1be382068ad2",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "right_turn",
+              "angle": 1.5707963267948966
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "72fcd59d-894d-420e-8d0e-e4b0cc4d5506",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "43e4f171-8c5b-4b20-a8e9-2ba49768476b",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "through",
+              "angle": 0.0
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "43e4f171-8c5b-4b20-a8e9-2ba49768476b",
+              "end": "start"
+            },
+            "destination_input": {
+              "road_id": "c1f31265-a9ed-4e0a-8d4e-f2296e4ca257",
+              "end": "end"
+            },
+            "maneuver": {
+              "kind": "right_turn",
+              "angle": 1.5707963267948966
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "43e4f171-8c5b-4b20-a8e9-2ba49768476b",
+              "end": "start"
+            },
+            "destination_input": {
+              "road_id": "03832d5a-c917-4089-b5f0-1be382068ad2",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "left_turn",
+              "angle": -1.5707963267948966
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "43e4f171-8c5b-4b20-a8e9-2ba49768476b",
+              "end": "start"
+            },
+            "destination_input": {
+              "road_id": "72fcd59d-894d-420e-8d0e-e4b0cc4d5506",
+              "end": "end"
+            },
+            "maneuver": {
+              "kind": "through",
+              "angle": 0.0
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          }
+        ]
+      },
+      {
+        "id": "3adeac96-c30d-4fe5-ba73-1971b9652bb1",
+        "kind": "standard",
+        "position": [
+          620.0,
+          2105.0
+        ],
+        "elevation": 0.0,
+        "radius_override": null,
+        "roundabout_ring_radius": null,
+        "roundabout_island_radius": null,
+        "roundabout_outer_band_width": null,
+        "signalized": false,
+        "road_ids": [
+          "f8f98841-af86-4f1e-a098-ab10aa268034",
+          "9f09bf9d-ae7b-4e50-8918-4a164dfcafa9",
+          "357ec3c5-6f30-44a6-8127-8f9e82d63702",
+          "31702b8e-4da5-4a62-9387-59995756af41"
+        ],
+        "lane_connections": [
+          {
+            "source_output": {
+              "road_id": "f8f98841-af86-4f1e-a098-ab10aa268034",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "9f09bf9d-ae7b-4e50-8918-4a164dfcafa9",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "through",
+              "angle": 0.0
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "f8f98841-af86-4f1e-a098-ab10aa268034",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "357ec3c5-6f30-44a6-8127-8f9e82d63702",
+              "end": "end"
+            },
+            "maneuver": {
+              "kind": "right_turn",
+              "angle": 1.5707963267948966
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "f8f98841-af86-4f1e-a098-ab10aa268034",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "31702b8e-4da5-4a62-9387-59995756af41",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "left_turn",
+              "angle": -1.5707963267948966
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "9f09bf9d-ae7b-4e50-8918-4a164dfcafa9",
+              "end": "start"
+            },
+            "destination_input": {
+              "road_id": "f8f98841-af86-4f1e-a098-ab10aa268034",
+              "end": "end"
+            },
+            "maneuver": {
+              "kind": "through",
+              "angle": 0.0
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "9f09bf9d-ae7b-4e50-8918-4a164dfcafa9",
+              "end": "start"
+            },
+            "destination_input": {
+              "road_id": "357ec3c5-6f30-44a6-8127-8f9e82d63702",
+              "end": "end"
+            },
+            "maneuver": {
+              "kind": "left_turn",
+              "angle": -1.5707963267948966
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "9f09bf9d-ae7b-4e50-8918-4a164dfcafa9",
+              "end": "start"
+            },
+            "destination_input": {
+              "road_id": "31702b8e-4da5-4a62-9387-59995756af41",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "right_turn",
+              "angle": 1.5707963267948966
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "357ec3c5-6f30-44a6-8127-8f9e82d63702",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "f8f98841-af86-4f1e-a098-ab10aa268034",
+              "end": "end"
+            },
+            "maneuver": {
+              "kind": "left_turn",
+              "angle": -1.5707963267948966
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "357ec3c5-6f30-44a6-8127-8f9e82d63702",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "9f09bf9d-ae7b-4e50-8918-4a164dfcafa9",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "right_turn",
+              "angle": 1.5707963267948966
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "357ec3c5-6f30-44a6-8127-8f9e82d63702",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "31702b8e-4da5-4a62-9387-59995756af41",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "through",
+              "angle": 0.0
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "31702b8e-4da5-4a62-9387-59995756af41",
+              "end": "start"
+            },
+            "destination_input": {
+              "road_id": "f8f98841-af86-4f1e-a098-ab10aa268034",
+              "end": "end"
+            },
+            "maneuver": {
+              "kind": "right_turn",
+              "angle": 1.5707963267948966
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "31702b8e-4da5-4a62-9387-59995756af41",
+              "end": "start"
+            },
+            "destination_input": {
+              "road_id": "9f09bf9d-ae7b-4e50-8918-4a164dfcafa9",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "left_turn",
+              "angle": -1.5707963267948966
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "31702b8e-4da5-4a62-9387-59995756af41",
+              "end": "start"
+            },
+            "destination_input": {
+              "road_id": "357ec3c5-6f30-44a6-8127-8f9e82d63702",
+              "end": "end"
+            },
+            "maneuver": {
+              "kind": "through",
+              "angle": 0.0
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          }
+        ]
+      },
+      {
+        "id": "cul_de_sac:e653e80d-f15e-4fd0-b13f-a6db1001d4dd:start",
+        "kind": "cul_de_sac",
+        "position": [
+          450.0,
+          500.0
+        ],
+        "elevation": 0.0,
+        "radius_override": null,
+        "roundabout_ring_radius": null,
+        "roundabout_island_radius": null,
+        "roundabout_outer_band_width": null,
+        "signalized": false,
+        "road_ids": [
+          "e653e80d-f15e-4fd0-b13f-a6db1001d4dd"
+        ],
+        "lane_connections": [
+          {
+            "source_output": {
+              "road_id": "e653e80d-f15e-4fd0-b13f-a6db1001d4dd",
+              "end": "start"
+            },
+            "destination_input": {
+              "road_id": "e653e80d-f15e-4fd0-b13f-a6db1001d4dd",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "u_turn",
+              "angle": -3.141592653589793
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          }
+        ]
+      },
+      {
+        "id": "cul_de_sac:e653e80d-f15e-4fd0-b13f-a6db1001d4dd:end",
+        "kind": "cul_de_sac",
+        "position": [
+          790.0,
+          500.0
+        ],
+        "elevation": 0.0,
+        "radius_override": null,
+        "roundabout_ring_radius": null,
+        "roundabout_island_radius": null,
+        "roundabout_outer_band_width": null,
+        "signalized": false,
+        "road_ids": [
+          "b3252632-5f38-43a0-84f2-19a4c8bb8705"
+        ],
+        "lane_connections": [
+          {
+            "source_output": {
+              "road_id": "b3252632-5f38-43a0-84f2-19a4c8bb8705",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "b3252632-5f38-43a0-84f2-19a4c8bb8705",
+              "end": "end"
+            },
+            "maneuver": {
+              "kind": "u_turn",
+              "angle": 3.141592653589793
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          }
+        ]
+      },
+      {
+        "id": "cul_de_sac:fb6890c6-9aac-4574-9645-82f3d803c74f:start",
+        "kind": "cul_de_sac",
+        "position": [
+          620.0,
+          315.0
+        ],
+        "elevation": 0.0,
+        "radius_override": null,
+        "roundabout_ring_radius": null,
+        "roundabout_island_radius": null,
+        "roundabout_outer_band_width": null,
+        "signalized": false,
+        "road_ids": [
+          "fb6890c6-9aac-4574-9645-82f3d803c74f"
+        ],
+        "lane_connections": [
+          {
+            "source_output": {
+              "road_id": "fb6890c6-9aac-4574-9645-82f3d803c74f",
+              "end": "start"
+            },
+            "destination_input": {
+              "road_id": "fb6890c6-9aac-4574-9645-82f3d803c74f",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "u_turn",
+              "angle": 3.141592653589793
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          }
+        ]
+      },
+      {
+        "id": "cul_de_sac:a48d5952-4bd3-4353-b511-a420a472ea5c:end",
+        "kind": "cul_de_sac",
+        "position": [
+          620.0,
+          685.0
+        ],
+        "elevation": 0.0,
+        "radius_override": null,
+        "roundabout_ring_radius": null,
+        "roundabout_island_radius": null,
+        "roundabout_outer_band_width": null,
+        "signalized": false,
+        "road_ids": [
+          "8329e066-7098-4c41-aad5-a6958561d7b2"
+        ],
+        "lane_connections": [
+          {
+            "source_output": {
+              "road_id": "8329e066-7098-4c41-aad5-a6958561d7b2",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "8329e066-7098-4c41-aad5-a6958561d7b2",
+              "end": "end"
+            },
+            "maneuver": {
+              "kind": "u_turn",
+              "angle": -3.141592653589793
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          }
+        ]
+      },
+      {
+        "id": "cul_de_sac:e8dbe32e-a284-4b9d-98d1-536cafe6f837:start",
+        "kind": "cul_de_sac",
+        "position": [
+          395.0,
+          395.0
+        ],
+        "elevation": 0.0,
+        "radius_override": null,
+        "roundabout_ring_radius": null,
+        "roundabout_island_radius": null,
+        "roundabout_outer_band_width": null,
+        "signalized": false,
+        "road_ids": [
+          "e8dbe32e-a284-4b9d-98d1-536cafe6f837"
+        ],
+        "lane_connections": [
+          {
+            "source_output": {
+              "road_id": "e8dbe32e-a284-4b9d-98d1-536cafe6f837",
+              "end": "start"
+            },
+            "destination_input": {
+              "road_id": "e8dbe32e-a284-4b9d-98d1-536cafe6f837",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "u_turn",
+              "angle": -3.141592653589793
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          }
+        ]
+      },
+      {
+        "id": "cul_de_sac:24359e69-68bd-4253-a683-f6298f8ada0f:end",
+        "kind": "cul_de_sac",
+        "position": [
+          845.0,
+          395.0
+        ],
+        "elevation": 0.0,
+        "radius_override": null,
+        "roundabout_ring_radius": null,
+        "roundabout_island_radius": null,
+        "roundabout_outer_band_width": null,
+        "signalized": false,
+        "road_ids": [
+          "24359e69-68bd-4253-a683-f6298f8ada0f"
+        ],
+        "lane_connections": [
+          {
+            "source_output": {
+              "road_id": "24359e69-68bd-4253-a683-f6298f8ada0f",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "24359e69-68bd-4253-a683-f6298f8ada0f",
+              "end": "end"
+            },
+            "maneuver": {
+              "kind": "u_turn",
+              "angle": 3.141592653589793
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          }
+        ]
+      },
+      {
+        "id": "cul_de_sac:9e39de34-6e5a-4b8a-b80f-211362490ae8:start",
+        "kind": "cul_de_sac",
+        "position": [
+          395.0,
+          605.0
+        ],
+        "elevation": 0.0,
+        "radius_override": null,
+        "roundabout_ring_radius": null,
+        "roundabout_island_radius": null,
+        "roundabout_outer_band_width": null,
+        "signalized": false,
+        "road_ids": [
+          "9e39de34-6e5a-4b8a-b80f-211362490ae8"
+        ],
+        "lane_connections": [
+          {
+            "source_output": {
+              "road_id": "9e39de34-6e5a-4b8a-b80f-211362490ae8",
+              "end": "start"
+            },
+            "destination_input": {
+              "road_id": "9e39de34-6e5a-4b8a-b80f-211362490ae8",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "u_turn",
+              "angle": -3.141592653589793
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          }
+        ]
+      },
+      {
+        "id": "cul_de_sac:56d9bc2f-7540-4ddf-a947-9f49da15090c:end",
+        "kind": "cul_de_sac",
+        "position": [
+          845.0,
+          605.0
+        ],
+        "elevation": 0.0,
+        "radius_override": null,
+        "roundabout_ring_radius": null,
+        "roundabout_island_radius": null,
+        "roundabout_outer_band_width": null,
+        "signalized": false,
+        "road_ids": [
+          "56d9bc2f-7540-4ddf-a947-9f49da15090c"
+        ],
+        "lane_connections": [
+          {
+            "source_output": {
+              "road_id": "56d9bc2f-7540-4ddf-a947-9f49da15090c",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "56d9bc2f-7540-4ddf-a947-9f49da15090c",
+              "end": "end"
+            },
+            "maneuver": {
+              "kind": "u_turn",
+              "angle": 3.141592653589793
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          }
+        ]
+      },
+      {
+        "id": "cul_de_sac:7727020d-5fe4-4024-a728-3483f676967f:start",
+        "kind": "cul_de_sac",
+        "position": [
+          450.0,
+          1250.0
+        ],
+        "elevation": 0.0,
+        "radius_override": null,
+        "roundabout_ring_radius": null,
+        "roundabout_island_radius": null,
+        "roundabout_outer_band_width": null,
+        "signalized": false,
+        "road_ids": [
+          "7727020d-5fe4-4024-a728-3483f676967f"
+        ],
+        "lane_connections": [
+          {
+            "source_output": {
+              "road_id": "7727020d-5fe4-4024-a728-3483f676967f",
+              "end": "start"
+            },
+            "destination_input": {
+              "road_id": "7727020d-5fe4-4024-a728-3483f676967f",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "u_turn",
+              "angle": -3.141592653589793
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          }
+        ]
+      },
+      {
+        "id": "cul_de_sac:7727020d-5fe4-4024-a728-3483f676967f:end",
+        "kind": "cul_de_sac",
+        "position": [
+          790.0,
+          1250.0
+        ],
+        "elevation": 0.0,
+        "radius_override": null,
+        "roundabout_ring_radius": null,
+        "roundabout_island_radius": null,
+        "roundabout_outer_band_width": null,
+        "signalized": false,
+        "road_ids": [
+          "f5ac18c3-ef91-4e06-af93-f1d56df844c4"
+        ],
+        "lane_connections": [
+          {
+            "source_output": {
+              "road_id": "f5ac18c3-ef91-4e06-af93-f1d56df844c4",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "f5ac18c3-ef91-4e06-af93-f1d56df844c4",
+              "end": "end"
+            },
+            "maneuver": {
+              "kind": "u_turn",
+              "angle": 3.141592653589793
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          }
+        ]
+      },
+      {
+        "id": "cul_de_sac:ce18b1b6-59d8-4bef-bfa4-67db91b83a08:start",
+        "kind": "cul_de_sac",
+        "position": [
+          620.0,
+          1065.0
+        ],
+        "elevation": 0.0,
+        "radius_override": null,
+        "roundabout_ring_radius": null,
+        "roundabout_island_radius": null,
+        "roundabout_outer_band_width": null,
+        "signalized": false,
+        "road_ids": [
+          "ce18b1b6-59d8-4bef-bfa4-67db91b83a08"
+        ],
+        "lane_connections": [
+          {
+            "source_output": {
+              "road_id": "ce18b1b6-59d8-4bef-bfa4-67db91b83a08",
+              "end": "start"
+            },
+            "destination_input": {
+              "road_id": "ce18b1b6-59d8-4bef-bfa4-67db91b83a08",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "u_turn",
+              "angle": 3.141592653589793
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          }
+        ]
+      },
+      {
+        "id": "cul_de_sac:f2e5ff21-da65-41a3-8fe5-e5cbafc41641:end",
+        "kind": "cul_de_sac",
+        "position": [
+          620.0,
+          1435.0
+        ],
+        "elevation": 0.0,
+        "radius_override": null,
+        "roundabout_ring_radius": null,
+        "roundabout_island_radius": null,
+        "roundabout_outer_band_width": null,
+        "signalized": false,
+        "road_ids": [
+          "0eebc496-ed46-4985-a338-fde21f4f7ede"
+        ],
+        "lane_connections": [
+          {
+            "source_output": {
+              "road_id": "0eebc496-ed46-4985-a338-fde21f4f7ede",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "0eebc496-ed46-4985-a338-fde21f4f7ede",
+              "end": "end"
+            },
+            "maneuver": {
+              "kind": "u_turn",
+              "angle": -3.141592653589793
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          }
+        ]
+      },
+      {
+        "id": "cul_de_sac:ed20a87a-0edb-45d2-8f83-5b6c5b24a4c8:start",
+        "kind": "cul_de_sac",
+        "position": [
+          395.0,
+          1145.0
+        ],
+        "elevation": 0.0,
+        "radius_override": null,
+        "roundabout_ring_radius": null,
+        "roundabout_island_radius": null,
+        "roundabout_outer_band_width": null,
+        "signalized": false,
+        "road_ids": [
+          "ed20a87a-0edb-45d2-8f83-5b6c5b24a4c8"
+        ],
+        "lane_connections": [
+          {
+            "source_output": {
+              "road_id": "ed20a87a-0edb-45d2-8f83-5b6c5b24a4c8",
+              "end": "start"
+            },
+            "destination_input": {
+              "road_id": "ed20a87a-0edb-45d2-8f83-5b6c5b24a4c8",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "u_turn",
+              "angle": -3.141592653589793
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          }
+        ]
+      },
+      {
+        "id": "cul_de_sac:2f46bdf9-bcb9-4a99-9e64-fba5b3aac3b0:end",
+        "kind": "cul_de_sac",
+        "position": [
+          845.0,
+          1145.0
+        ],
+        "elevation": 0.0,
+        "radius_override": null,
+        "roundabout_ring_radius": null,
+        "roundabout_island_radius": null,
+        "roundabout_outer_band_width": null,
+        "signalized": false,
+        "road_ids": [
+          "2f46bdf9-bcb9-4a99-9e64-fba5b3aac3b0"
+        ],
+        "lane_connections": [
+          {
+            "source_output": {
+              "road_id": "2f46bdf9-bcb9-4a99-9e64-fba5b3aac3b0",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "2f46bdf9-bcb9-4a99-9e64-fba5b3aac3b0",
+              "end": "end"
+            },
+            "maneuver": {
+              "kind": "u_turn",
+              "angle": 3.141592653589793
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          }
+        ]
+      },
+      {
+        "id": "cul_de_sac:ebe9dac8-a4e1-4b22-b785-78a2f77e7a14:start",
+        "kind": "cul_de_sac",
+        "position": [
+          395.0,
+          1355.0
+        ],
+        "elevation": 0.0,
+        "radius_override": null,
+        "roundabout_ring_radius": null,
+        "roundabout_island_radius": null,
+        "roundabout_outer_band_width": null,
+        "signalized": false,
+        "road_ids": [
+          "ebe9dac8-a4e1-4b22-b785-78a2f77e7a14"
+        ],
+        "lane_connections": [
+          {
+            "source_output": {
+              "road_id": "ebe9dac8-a4e1-4b22-b785-78a2f77e7a14",
+              "end": "start"
+            },
+            "destination_input": {
+              "road_id": "ebe9dac8-a4e1-4b22-b785-78a2f77e7a14",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "u_turn",
+              "angle": -3.141592653589793
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          }
+        ]
+      },
+      {
+        "id": "cul_de_sac:66a693ac-8d96-42ef-9e6f-76d0983e01ae:end",
+        "kind": "cul_de_sac",
+        "position": [
+          845.0,
+          1355.0
+        ],
+        "elevation": 0.0,
+        "radius_override": null,
+        "roundabout_ring_radius": null,
+        "roundabout_island_radius": null,
+        "roundabout_outer_band_width": null,
+        "signalized": false,
+        "road_ids": [
+          "66a693ac-8d96-42ef-9e6f-76d0983e01ae"
+        ],
+        "lane_connections": [
+          {
+            "source_output": {
+              "road_id": "66a693ac-8d96-42ef-9e6f-76d0983e01ae",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "66a693ac-8d96-42ef-9e6f-76d0983e01ae",
+              "end": "end"
+            },
+            "maneuver": {
+              "kind": "u_turn",
+              "angle": 3.141592653589793
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          }
+        ]
+      },
+      {
+        "id": "cul_de_sac:c2bd1aa9-d9e5-4172-bc9d-b910b9e1ca45:start",
+        "kind": "cul_de_sac",
+        "position": [
+          450.0,
+          2000.0
+        ],
+        "elevation": 0.0,
+        "radius_override": null,
+        "roundabout_ring_radius": null,
+        "roundabout_island_radius": null,
+        "roundabout_outer_band_width": null,
+        "signalized": false,
+        "road_ids": [
+          "c2bd1aa9-d9e5-4172-bc9d-b910b9e1ca45"
+        ],
+        "lane_connections": [
+          {
+            "source_output": {
+              "road_id": "c2bd1aa9-d9e5-4172-bc9d-b910b9e1ca45",
+              "end": "start"
+            },
+            "destination_input": {
+              "road_id": "c2bd1aa9-d9e5-4172-bc9d-b910b9e1ca45",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "u_turn",
+              "angle": -3.141592653589793
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          }
+        ]
+      },
+      {
+        "id": "cul_de_sac:c2bd1aa9-d9e5-4172-bc9d-b910b9e1ca45:end",
+        "kind": "cul_de_sac",
+        "position": [
+          790.0,
+          2000.0
+        ],
+        "elevation": 0.0,
+        "radius_override": null,
+        "roundabout_ring_radius": null,
+        "roundabout_island_radius": null,
+        "roundabout_outer_band_width": null,
+        "signalized": false,
+        "road_ids": [
+          "f82f064b-0095-47a2-9cd8-52cb7bbbbc2a"
+        ],
+        "lane_connections": [
+          {
+            "source_output": {
+              "road_id": "f82f064b-0095-47a2-9cd8-52cb7bbbbc2a",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "f82f064b-0095-47a2-9cd8-52cb7bbbbc2a",
+              "end": "end"
+            },
+            "maneuver": {
+              "kind": "u_turn",
+              "angle": 3.141592653589793
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          }
+        ]
+      },
+      {
+        "id": "cul_de_sac:c1f31265-a9ed-4e0a-8d4e-f2296e4ca257:start",
+        "kind": "cul_de_sac",
+        "position": [
+          620.0,
+          1815.0
+        ],
+        "elevation": 0.0,
+        "radius_override": null,
+        "roundabout_ring_radius": null,
+        "roundabout_island_radius": null,
+        "roundabout_outer_band_width": null,
+        "signalized": false,
+        "road_ids": [
+          "c1f31265-a9ed-4e0a-8d4e-f2296e4ca257"
+        ],
+        "lane_connections": [
+          {
+            "source_output": {
+              "road_id": "c1f31265-a9ed-4e0a-8d4e-f2296e4ca257",
+              "end": "start"
+            },
+            "destination_input": {
+              "road_id": "c1f31265-a9ed-4e0a-8d4e-f2296e4ca257",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "u_turn",
+              "angle": 3.141592653589793
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          }
+        ]
+      },
+      {
+        "id": "cul_de_sac:f8f98841-af86-4f1e-a098-ab10aa268034:end",
+        "kind": "cul_de_sac",
+        "position": [
+          620.0,
+          2185.0
+        ],
+        "elevation": 0.0,
+        "radius_override": null,
+        "roundabout_ring_radius": null,
+        "roundabout_island_radius": null,
+        "roundabout_outer_band_width": null,
+        "signalized": false,
+        "road_ids": [
+          "9f09bf9d-ae7b-4e50-8918-4a164dfcafa9"
+        ],
+        "lane_connections": [
+          {
+            "source_output": {
+              "road_id": "9f09bf9d-ae7b-4e50-8918-4a164dfcafa9",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "9f09bf9d-ae7b-4e50-8918-4a164dfcafa9",
+              "end": "end"
+            },
+            "maneuver": {
+              "kind": "u_turn",
+              "angle": -3.141592653589793
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          }
+        ]
+      },
+      {
+        "id": "cul_de_sac:72fcd59d-894d-420e-8d0e-e4b0cc4d5506:start",
+        "kind": "cul_de_sac",
+        "position": [
+          395.0,
+          1895.0
+        ],
+        "elevation": 0.0,
+        "radius_override": null,
+        "roundabout_ring_radius": null,
+        "roundabout_island_radius": null,
+        "roundabout_outer_band_width": null,
+        "signalized": false,
+        "road_ids": [
+          "72fcd59d-894d-420e-8d0e-e4b0cc4d5506"
+        ],
+        "lane_connections": [
+          {
+            "source_output": {
+              "road_id": "72fcd59d-894d-420e-8d0e-e4b0cc4d5506",
+              "end": "start"
+            },
+            "destination_input": {
+              "road_id": "72fcd59d-894d-420e-8d0e-e4b0cc4d5506",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "u_turn",
+              "angle": -3.141592653589793
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          }
+        ]
+      },
+      {
+        "id": "cul_de_sac:43e4f171-8c5b-4b20-a8e9-2ba49768476b:end",
+        "kind": "cul_de_sac",
+        "position": [
+          845.0,
+          1895.0
+        ],
+        "elevation": 0.0,
+        "radius_override": null,
+        "roundabout_ring_radius": null,
+        "roundabout_island_radius": null,
+        "roundabout_outer_band_width": null,
+        "signalized": false,
+        "road_ids": [
+          "43e4f171-8c5b-4b20-a8e9-2ba49768476b"
+        ],
+        "lane_connections": [
+          {
+            "source_output": {
+              "road_id": "43e4f171-8c5b-4b20-a8e9-2ba49768476b",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "43e4f171-8c5b-4b20-a8e9-2ba49768476b",
+              "end": "end"
+            },
+            "maneuver": {
+              "kind": "u_turn",
+              "angle": 3.141592653589793
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          }
+        ]
+      },
+      {
+        "id": "cul_de_sac:357ec3c5-6f30-44a6-8127-8f9e82d63702:start",
+        "kind": "cul_de_sac",
+        "position": [
+          395.0,
+          2105.0
+        ],
+        "elevation": 0.0,
+        "radius_override": null,
+        "roundabout_ring_radius": null,
+        "roundabout_island_radius": null,
+        "roundabout_outer_band_width": null,
+        "signalized": false,
+        "road_ids": [
+          "357ec3c5-6f30-44a6-8127-8f9e82d63702"
+        ],
+        "lane_connections": [
+          {
+            "source_output": {
+              "road_id": "357ec3c5-6f30-44a6-8127-8f9e82d63702",
+              "end": "start"
+            },
+            "destination_input": {
+              "road_id": "357ec3c5-6f30-44a6-8127-8f9e82d63702",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "u_turn",
+              "angle": -3.141592653589793
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          }
+        ]
+      },
+      {
+        "id": "cul_de_sac:31702b8e-4da5-4a62-9387-59995756af41:end",
+        "kind": "cul_de_sac",
+        "position": [
+          845.0,
+          2105.0
+        ],
+        "elevation": 0.0,
+        "radius_override": null,
+        "roundabout_ring_radius": null,
+        "roundabout_island_radius": null,
+        "roundabout_outer_band_width": null,
+        "signalized": false,
+        "road_ids": [
+          "31702b8e-4da5-4a62-9387-59995756af41"
+        ],
+        "lane_connections": [
+          {
+            "source_output": {
+              "road_id": "31702b8e-4da5-4a62-9387-59995756af41",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "31702b8e-4da5-4a62-9387-59995756af41",
+              "end": "end"
+            },
+            "maneuver": {
+              "kind": "u_turn",
+              "angle": 3.141592653589793
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          }
+        ]
+      }
+    ],
+    "parcels": [
+      {
+        "id": "f3cf7282-228c-4e87-8b23-0ceb368522e2",
+        "x": 459,
+        "y": 416,
+        "width": 39,
+        "height": 52,
+        "zone": "commercial",
+        "footprints": []
+      },
+      {
+        "id": "42e211a5-47b4-4981-9fbd-b5f642c67ae8",
+        "x": 459,
+        "y": 532,
+        "width": 39,
+        "height": 52,
+        "zone": "commercial",
+        "footprints": []
+      },
+      {
+        "id": "d82795be-8bc6-46ef-b7b7-f42584665d8f",
+        "x": 506,
+        "y": 416,
+        "width": 39,
+        "height": 52,
+        "zone": "commercial",
+        "footprints": []
+      },
+      {
+        "id": "61de7855-1cab-4bbb-9313-ddc982407ac5",
+        "x": 506,
+        "y": 532,
+        "width": 39,
+        "height": 52,
+        "zone": "commercial",
+        "footprints": []
+      },
+      {
+        "id": "425ba37d-f565-462b-b36a-c267f43deafe",
+        "x": 553,
+        "y": 416,
+        "width": 39,
+        "height": 52,
+        "zone": "commercial",
+        "footprints": []
+      },
+      {
+        "id": "4d9882fe-4546-44c0-b1a4-438a1aa45b7a",
+        "x": 553,
+        "y": 532,
+        "width": 39,
+        "height": 52,
+        "zone": "commercial",
+        "footprints": []
+      },
+      {
+        "id": "065ba856-1a4b-4600-ac25-739891a0d6c8",
+        "x": 653,
+        "y": 416,
+        "width": 39,
+        "height": 52,
+        "zone": "commercial",
+        "footprints": []
+      },
+      {
+        "id": "115e2ef0-6eab-44d0-a40e-8c7ef5d4c835",
+        "x": 653,
+        "y": 532,
+        "width": 39,
+        "height": 52,
+        "zone": "commercial",
+        "footprints": []
+      },
+      {
+        "id": "cf0ce403-6dd9-49d0-bff8-4a935c53569c",
+        "x": 700,
+        "y": 416,
+        "width": 39,
+        "height": 52,
+        "zone": "commercial",
+        "footprints": []
+      },
+      {
+        "id": "17da0c20-d306-49a8-9d9e-805730364d5e",
+        "x": 700,
+        "y": 532,
+        "width": 39,
+        "height": 52,
+        "zone": "commercial",
+        "footprints": []
+      },
+      {
+        "id": "155bf418-d70b-49aa-81e3-3cc8dc691b65",
+        "x": 747,
+        "y": 416,
+        "width": 39,
+        "height": 52,
+        "zone": "commercial",
+        "footprints": []
+      },
+      {
+        "id": "8b50124b-934c-42da-a921-bc3473dc8345",
+        "x": 747,
+        "y": 532,
+        "width": 39,
+        "height": 52,
+        "zone": "commercial",
+        "footprints": []
+      },
+      {
+        "id": "1f39acc3-0154-47cc-a996-8054e10f2c3a",
+        "x": 459,
+        "y": 1166,
+        "width": 39,
+        "height": 52,
+        "zone": "commercial",
+        "footprints": []
+      },
+      {
+        "id": "1165f40e-8b93-4673-a371-d7783faee7a1",
+        "x": 459,
+        "y": 1282,
+        "width": 39,
+        "height": 52,
+        "zone": "commercial",
+        "footprints": []
+      },
+      {
+        "id": "d0a4fb79-af82-4b65-a9d3-a99073345ad3",
+        "x": 506,
+        "y": 1166,
+        "width": 39,
+        "height": 52,
+        "zone": "commercial",
+        "footprints": []
+      },
+      {
+        "id": "95f335e3-45a5-4ea2-a670-aacfbd65587e",
+        "x": 506,
+        "y": 1282,
+        "width": 39,
+        "height": 52,
+        "zone": "commercial",
+        "footprints": []
+      },
+      {
+        "id": "350a8a3e-5b5e-4161-bd48-7f502e83d548",
+        "x": 553,
+        "y": 1166,
+        "width": 39,
+        "height": 52,
+        "zone": "commercial",
+        "footprints": []
+      },
+      {
+        "id": "fc2e8f33-7a25-462f-ac33-abdaa5348da9",
+        "x": 553,
+        "y": 1282,
+        "width": 39,
+        "height": 52,
+        "zone": "commercial",
+        "footprints": []
+      },
+      {
+        "id": "eadac201-079d-48a2-93cc-88b21ebae11b",
+        "x": 653,
+        "y": 1166,
+        "width": 39,
+        "height": 52,
+        "zone": "commercial",
+        "footprints": []
+      },
+      {
+        "id": "a88542cb-416f-4b50-b862-9c6461c3becf",
+        "x": 653,
+        "y": 1282,
+        "width": 39,
+        "height": 52,
+        "zone": "commercial",
+        "footprints": []
+      },
+      {
+        "id": "0b29540b-3c03-463e-8344-ed96c773aa37",
+        "x": 700,
+        "y": 1166,
+        "width": 39,
+        "height": 52,
+        "zone": "commercial",
+        "footprints": []
+      },
+      {
+        "id": "a441ffb6-c338-4a43-80bb-f087ae33a9bc",
+        "x": 700,
+        "y": 1282,
+        "width": 39,
+        "height": 52,
+        "zone": "commercial",
+        "footprints": []
+      },
+      {
+        "id": "66f0c6c4-35e6-4f3a-8c15-d4db201e656c",
+        "x": 747,
+        "y": 1166,
+        "width": 39,
+        "height": 52,
+        "zone": "commercial",
+        "footprints": []
+      },
+      {
+        "id": "c33cc4b1-d0ff-4998-8b7b-c7b299ab95a4",
+        "x": 747,
+        "y": 1282,
+        "width": 39,
+        "height": 52,
+        "zone": "commercial",
+        "footprints": []
+      },
+      {
+        "id": "458d539a-0e41-4c6e-83c7-146a51d817d7",
+        "x": 459,
+        "y": 1916,
+        "width": 39,
+        "height": 52,
+        "zone": "commercial",
+        "footprints": []
+      },
+      {
+        "id": "5b91931c-67d8-4907-b686-2c47aaa56ec4",
+        "x": 459,
+        "y": 2032,
+        "width": 39,
+        "height": 52,
+        "zone": "commercial",
+        "footprints": []
+      },
+      {
+        "id": "77a2d29b-2e2a-47f4-905f-c36219467d11",
+        "x": 506,
+        "y": 1916,
+        "width": 39,
+        "height": 52,
+        "zone": "commercial",
+        "footprints": []
+      },
+      {
+        "id": "46805dc6-2f3d-4336-a0d2-7da64fa17dab",
+        "x": 506,
+        "y": 2032,
+        "width": 39,
+        "height": 52,
+        "zone": "commercial",
+        "footprints": []
+      },
+      {
+        "id": "730cdf4e-3d0a-4cff-bb6a-dc317631a6cd",
+        "x": 553,
+        "y": 1916,
+        "width": 39,
+        "height": 52,
+        "zone": "commercial",
+        "footprints": []
+      },
+      {
+        "id": "381ce19c-b9a6-4561-bfab-3f69f3c2203c",
+        "x": 553,
+        "y": 2032,
+        "width": 39,
+        "height": 52,
+        "zone": "commercial",
+        "footprints": []
+      },
+      {
+        "id": "4803c90a-0c4d-4699-a98a-5cf27a84455f",
+        "x": 653,
+        "y": 1916,
+        "width": 39,
+        "height": 52,
+        "zone": "commercial",
+        "footprints": []
+      },
+      {
+        "id": "5877ac71-85a8-4f18-93af-bb13fa0fefdd",
+        "x": 653,
+        "y": 2032,
+        "width": 39,
+        "height": 52,
+        "zone": "commercial",
+        "footprints": []
+      },
+      {
+        "id": "cb91a65e-c3b5-41c4-8b30-adddb63c8d0b",
+        "x": 700,
+        "y": 1916,
+        "width": 39,
+        "height": 52,
+        "zone": "commercial",
+        "footprints": []
+      },
+      {
+        "id": "25449257-ff70-4166-a7d3-71d965c6a431",
+        "x": 700,
+        "y": 2032,
+        "width": 39,
+        "height": 52,
+        "zone": "commercial",
+        "footprints": []
+      },
+      {
+        "id": "a44646d0-f965-42ef-b41a-7e1208bbb8c4",
+        "x": 747,
+        "y": 1916,
+        "width": 39,
+        "height": 52,
+        "zone": "commercial",
+        "footprints": []
+      },
+      {
+        "id": "30f46461-aa25-460f-9edf-d10d165dc435",
+        "x": 747,
+        "y": 2032,
+        "width": 39,
+        "height": 52,
+        "zone": "commercial",
+        "footprints": []
+      }
+    ],
+    "parking_lots": [],
+    "buildings": [
+      {
+        "id": "41d45215-8611-4b0d-881d-5a0469e7b0be",
+        "name": "Street frontage",
+        "category": "commercial",
+        "parking_lot_id": null,
+        "source_tags": {
+          "building:levels": "2"
+        },
+        "operation": {},
+        "parcel_id": "f3cf7282-228c-4e87-8b23-0ceb368522e2",
+        "residents": 0,
+        "jobs": 0,
+        "buildable_id": null,
+        "color": "#b47960",
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        }
+      },
+      {
+        "id": "05fc1741-7f6a-483c-8df1-61e6472d1037",
+        "name": "Street frontage",
+        "category": "commercial",
+        "parking_lot_id": null,
+        "source_tags": {
+          "building:levels": "3"
+        },
+        "operation": {},
+        "parcel_id": "42e211a5-47b4-4981-9fbd-b5f642c67ae8",
+        "residents": 0,
+        "jobs": 0,
+        "buildable_id": null,
+        "color": "#aa986e",
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        }
+      },
+      {
+        "id": "0a96e7b9-a815-40b3-a3cb-18d484a72555",
+        "name": "Street frontage",
+        "category": "commercial",
+        "parking_lot_id": null,
+        "source_tags": {
+          "building:levels": "3"
+        },
+        "operation": {},
+        "parcel_id": "d82795be-8bc6-46ef-b7b7-f42584665d8f",
+        "residents": 0,
+        "jobs": 0,
+        "buildable_id": null,
+        "color": "#aa986e",
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        }
+      },
+      {
+        "id": "a19d9f43-6bab-40df-977f-91e3a55e9731",
+        "name": "Street frontage",
+        "category": "commercial",
+        "parking_lot_id": null,
+        "source_tags": {
+          "building:levels": "4"
+        },
+        "operation": {},
+        "parcel_id": "61de7855-1cab-4bbb-9313-ddc982407ac5",
+        "residents": 0,
+        "jobs": 0,
+        "buildable_id": null,
+        "color": "#8a969c",
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        }
+      },
+      {
+        "id": "3d570aff-2e69-4ed6-a820-12997893684c",
+        "name": "Street frontage",
+        "category": "commercial",
+        "parking_lot_id": null,
+        "source_tags": {
+          "building:levels": "4"
+        },
+        "operation": {},
+        "parcel_id": "425ba37d-f565-462b-b36a-c267f43deafe",
+        "residents": 0,
+        "jobs": 0,
+        "buildable_id": null,
+        "color": "#8a969c",
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        }
+      },
+      {
+        "id": "86eac3d2-1fd1-45bd-beec-0b114e3b5b50",
+        "name": "Street frontage",
+        "category": "commercial",
+        "parking_lot_id": null,
+        "source_tags": {
+          "building:levels": "5"
+        },
+        "operation": {},
+        "parcel_id": "4d9882fe-4546-44c0-b1a4-438a1aa45b7a",
+        "residents": 0,
+        "jobs": 0,
+        "buildable_id": null,
+        "color": "#99746b",
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        }
+      },
+      {
+        "id": "1ddfada8-9d90-424d-b7bf-e4273b8bd16a",
+        "name": "Street frontage",
+        "category": "commercial",
+        "parking_lot_id": null,
+        "source_tags": {
+          "building:levels": "5"
+        },
+        "operation": {},
+        "parcel_id": "065ba856-1a4b-4600-ac25-739891a0d6c8",
+        "residents": 0,
+        "jobs": 0,
+        "buildable_id": null,
+        "color": "#99746b",
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        }
+      },
+      {
+        "id": "0a6c6394-e543-4d58-b1e5-9b40b3829552",
+        "name": "Street frontage",
+        "category": "commercial",
+        "parking_lot_id": null,
+        "source_tags": {
+          "building:levels": "2"
+        },
+        "operation": {},
+        "parcel_id": "115e2ef0-6eab-44d0-a40e-8c7ef5d4c835",
+        "residents": 0,
+        "jobs": 0,
+        "buildable_id": null,
+        "color": "#b47960",
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        }
+      },
+      {
+        "id": "02887a8b-bba5-42fb-9b27-d408ff0535e8",
+        "name": "Street frontage",
+        "category": "commercial",
+        "parking_lot_id": null,
+        "source_tags": {
+          "building:levels": "2"
+        },
+        "operation": {},
+        "parcel_id": "cf0ce403-6dd9-49d0-bff8-4a935c53569c",
+        "residents": 0,
+        "jobs": 0,
+        "buildable_id": null,
+        "color": "#b47960",
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        }
+      },
+      {
+        "id": "a8396b40-014c-4688-9104-503cb152b0f5",
+        "name": "Street frontage",
+        "category": "commercial",
+        "parking_lot_id": null,
+        "source_tags": {
+          "building:levels": "3"
+        },
+        "operation": {},
+        "parcel_id": "17da0c20-d306-49a8-9d9e-805730364d5e",
+        "residents": 0,
+        "jobs": 0,
+        "buildable_id": null,
+        "color": "#aa986e",
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        }
+      },
+      {
+        "id": "5ec865af-168c-4126-addf-2e94ec40ae5a",
+        "name": "Street frontage",
+        "category": "commercial",
+        "parking_lot_id": null,
+        "source_tags": {
+          "building:levels": "3"
+        },
+        "operation": {},
+        "parcel_id": "155bf418-d70b-49aa-81e3-3cc8dc691b65",
+        "residents": 0,
+        "jobs": 0,
+        "buildable_id": null,
+        "color": "#aa986e",
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        }
+      },
+      {
+        "id": "4a2a7486-3e83-4fc8-9cde-591f6282e32d",
+        "name": "Street frontage",
+        "category": "commercial",
+        "parking_lot_id": null,
+        "source_tags": {
+          "building:levels": "4"
+        },
+        "operation": {},
+        "parcel_id": "8b50124b-934c-42da-a921-bc3473dc8345",
+        "residents": 0,
+        "jobs": 0,
+        "buildable_id": null,
+        "color": "#8a969c",
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        }
+      },
+      {
+        "id": "e1c3eb32-0978-4889-9e2b-aa721f89f451",
+        "name": "Street frontage",
+        "category": "commercial",
+        "parking_lot_id": null,
+        "source_tags": {
+          "building:levels": "2"
+        },
+        "operation": {},
+        "parcel_id": "1f39acc3-0154-47cc-a996-8054e10f2c3a",
+        "residents": 0,
+        "jobs": 0,
+        "buildable_id": null,
+        "color": "#b47960",
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        }
+      },
+      {
+        "id": "3d68aaf7-c45b-4193-8aed-8bd7a85d4d94",
+        "name": "Street frontage",
+        "category": "commercial",
+        "parking_lot_id": null,
+        "source_tags": {
+          "building:levels": "3"
+        },
+        "operation": {},
+        "parcel_id": "1165f40e-8b93-4673-a371-d7783faee7a1",
+        "residents": 0,
+        "jobs": 0,
+        "buildable_id": null,
+        "color": "#aa986e",
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        }
+      },
+      {
+        "id": "4f122048-688f-45bb-8b89-1861bb291702",
+        "name": "Street frontage",
+        "category": "commercial",
+        "parking_lot_id": null,
+        "source_tags": {
+          "building:levels": "3"
+        },
+        "operation": {},
+        "parcel_id": "d0a4fb79-af82-4b65-a9d3-a99073345ad3",
+        "residents": 0,
+        "jobs": 0,
+        "buildable_id": null,
+        "color": "#aa986e",
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        }
+      },
+      {
+        "id": "896ba1ee-487a-4047-9775-8becff15beff",
+        "name": "Street frontage",
+        "category": "commercial",
+        "parking_lot_id": null,
+        "source_tags": {
+          "building:levels": "4"
+        },
+        "operation": {},
+        "parcel_id": "95f335e3-45a5-4ea2-a670-aacfbd65587e",
+        "residents": 0,
+        "jobs": 0,
+        "buildable_id": null,
+        "color": "#8a969c",
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        }
+      },
+      {
+        "id": "d140020e-4287-473a-a869-3f28256d8053",
+        "name": "Street frontage",
+        "category": "commercial",
+        "parking_lot_id": null,
+        "source_tags": {
+          "building:levels": "4"
+        },
+        "operation": {},
+        "parcel_id": "350a8a3e-5b5e-4161-bd48-7f502e83d548",
+        "residents": 0,
+        "jobs": 0,
+        "buildable_id": null,
+        "color": "#8a969c",
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        }
+      },
+      {
+        "id": "0085f0f9-409d-444a-8da8-df25ee3ba476",
+        "name": "Street frontage",
+        "category": "commercial",
+        "parking_lot_id": null,
+        "source_tags": {
+          "building:levels": "5"
+        },
+        "operation": {},
+        "parcel_id": "fc2e8f33-7a25-462f-ac33-abdaa5348da9",
+        "residents": 0,
+        "jobs": 0,
+        "buildable_id": null,
+        "color": "#99746b",
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        }
+      },
+      {
+        "id": "8923267b-a4a5-4fa0-9d30-dcbd70a0027f",
+        "name": "Street frontage",
+        "category": "commercial",
+        "parking_lot_id": null,
+        "source_tags": {
+          "building:levels": "5"
+        },
+        "operation": {},
+        "parcel_id": "eadac201-079d-48a2-93cc-88b21ebae11b",
+        "residents": 0,
+        "jobs": 0,
+        "buildable_id": null,
+        "color": "#99746b",
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        }
+      },
+      {
+        "id": "bbdc2cba-40d3-4fea-b03a-b7015f83c0f7",
+        "name": "Street frontage",
+        "category": "commercial",
+        "parking_lot_id": null,
+        "source_tags": {
+          "building:levels": "2"
+        },
+        "operation": {},
+        "parcel_id": "a88542cb-416f-4b50-b862-9c6461c3becf",
+        "residents": 0,
+        "jobs": 0,
+        "buildable_id": null,
+        "color": "#b47960",
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        }
+      },
+      {
+        "id": "dd94c3a5-ac6c-4ae3-bf97-eb0f1c7e2c1d",
+        "name": "Street frontage",
+        "category": "commercial",
+        "parking_lot_id": null,
+        "source_tags": {
+          "building:levels": "2"
+        },
+        "operation": {},
+        "parcel_id": "0b29540b-3c03-463e-8344-ed96c773aa37",
+        "residents": 0,
+        "jobs": 0,
+        "buildable_id": null,
+        "color": "#b47960",
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        }
+      },
+      {
+        "id": "482626fb-4b22-4310-b612-7b1723b281cb",
+        "name": "Street frontage",
+        "category": "commercial",
+        "parking_lot_id": null,
+        "source_tags": {
+          "building:levels": "3"
+        },
+        "operation": {},
+        "parcel_id": "a441ffb6-c338-4a43-80bb-f087ae33a9bc",
+        "residents": 0,
+        "jobs": 0,
+        "buildable_id": null,
+        "color": "#aa986e",
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        }
+      },
+      {
+        "id": "74b0208f-dea3-4b75-8011-59642aec1707",
+        "name": "Street frontage",
+        "category": "commercial",
+        "parking_lot_id": null,
+        "source_tags": {
+          "building:levels": "3"
+        },
+        "operation": {},
+        "parcel_id": "66f0c6c4-35e6-4f3a-8c15-d4db201e656c",
+        "residents": 0,
+        "jobs": 0,
+        "buildable_id": null,
+        "color": "#aa986e",
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        }
+      },
+      {
+        "id": "2f049188-9b0c-4d20-a6ff-9468d0d4b653",
+        "name": "Street frontage",
+        "category": "commercial",
+        "parking_lot_id": null,
+        "source_tags": {
+          "building:levels": "4"
+        },
+        "operation": {},
+        "parcel_id": "c33cc4b1-d0ff-4998-8b7b-c7b299ab95a4",
+        "residents": 0,
+        "jobs": 0,
+        "buildable_id": null,
+        "color": "#8a969c",
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        }
+      },
+      {
+        "id": "3a3a6f71-5ab8-4317-b472-a2c2f1ee4e56",
+        "name": "Street frontage",
+        "category": "commercial",
+        "parking_lot_id": null,
+        "source_tags": {
+          "building:levels": "2"
+        },
+        "operation": {},
+        "parcel_id": "458d539a-0e41-4c6e-83c7-146a51d817d7",
+        "residents": 0,
+        "jobs": 0,
+        "buildable_id": null,
+        "color": "#b47960",
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        }
+      },
+      {
+        "id": "8f09f1ea-a0c5-4c67-8b6d-d6abdec26ade",
+        "name": "Street frontage",
+        "category": "commercial",
+        "parking_lot_id": null,
+        "source_tags": {
+          "building:levels": "3"
+        },
+        "operation": {},
+        "parcel_id": "5b91931c-67d8-4907-b686-2c47aaa56ec4",
+        "residents": 0,
+        "jobs": 0,
+        "buildable_id": null,
+        "color": "#aa986e",
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        }
+      },
+      {
+        "id": "5800616c-0f6e-41df-898d-235582d75a16",
+        "name": "Street frontage",
+        "category": "commercial",
+        "parking_lot_id": null,
+        "source_tags": {
+          "building:levels": "3"
+        },
+        "operation": {},
+        "parcel_id": "77a2d29b-2e2a-47f4-905f-c36219467d11",
+        "residents": 0,
+        "jobs": 0,
+        "buildable_id": null,
+        "color": "#aa986e",
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        }
+      },
+      {
+        "id": "1ee7418a-d2ce-45bd-91c8-66ecfcd0a00e",
+        "name": "Street frontage",
+        "category": "commercial",
+        "parking_lot_id": null,
+        "source_tags": {
+          "building:levels": "4"
+        },
+        "operation": {},
+        "parcel_id": "46805dc6-2f3d-4336-a0d2-7da64fa17dab",
+        "residents": 0,
+        "jobs": 0,
+        "buildable_id": null,
+        "color": "#8a969c",
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        }
+      },
+      {
+        "id": "664b38b7-52ad-4ce3-ad37-149d974a4562",
+        "name": "Street frontage",
+        "category": "commercial",
+        "parking_lot_id": null,
+        "source_tags": {
+          "building:levels": "4"
+        },
+        "operation": {},
+        "parcel_id": "730cdf4e-3d0a-4cff-bb6a-dc317631a6cd",
+        "residents": 0,
+        "jobs": 0,
+        "buildable_id": null,
+        "color": "#8a969c",
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        }
+      },
+      {
+        "id": "870608ef-a71a-457a-92cb-46803fe97458",
+        "name": "Street frontage",
+        "category": "commercial",
+        "parking_lot_id": null,
+        "source_tags": {
+          "building:levels": "5"
+        },
+        "operation": {},
+        "parcel_id": "381ce19c-b9a6-4561-bfab-3f69f3c2203c",
+        "residents": 0,
+        "jobs": 0,
+        "buildable_id": null,
+        "color": "#99746b",
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        }
+      },
+      {
+        "id": "4cac8e5e-874f-45a2-8fd1-6d1c9845363f",
+        "name": "Street frontage",
+        "category": "commercial",
+        "parking_lot_id": null,
+        "source_tags": {
+          "building:levels": "5"
+        },
+        "operation": {},
+        "parcel_id": "4803c90a-0c4d-4699-a98a-5cf27a84455f",
+        "residents": 0,
+        "jobs": 0,
+        "buildable_id": null,
+        "color": "#99746b",
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        }
+      },
+      {
+        "id": "84401f95-8395-4b99-86a8-d81b4b68b06e",
+        "name": "Street frontage",
+        "category": "commercial",
+        "parking_lot_id": null,
+        "source_tags": {
+          "building:levels": "2"
+        },
+        "operation": {},
+        "parcel_id": "5877ac71-85a8-4f18-93af-bb13fa0fefdd",
+        "residents": 0,
+        "jobs": 0,
+        "buildable_id": null,
+        "color": "#b47960",
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        }
+      },
+      {
+        "id": "979dc976-e21f-4cb1-bd85-050b7166973c",
+        "name": "Street frontage",
+        "category": "commercial",
+        "parking_lot_id": null,
+        "source_tags": {
+          "building:levels": "2"
+        },
+        "operation": {},
+        "parcel_id": "cb91a65e-c3b5-41c4-8b30-adddb63c8d0b",
+        "residents": 0,
+        "jobs": 0,
+        "buildable_id": null,
+        "color": "#b47960",
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        }
+      },
+      {
+        "id": "89b63c2a-40bf-4f14-8e76-62f25ce34082",
+        "name": "Street frontage",
+        "category": "commercial",
+        "parking_lot_id": null,
+        "source_tags": {
+          "building:levels": "3"
+        },
+        "operation": {},
+        "parcel_id": "25449257-ff70-4166-a7d3-71d965c6a431",
+        "residents": 0,
+        "jobs": 0,
+        "buildable_id": null,
+        "color": "#aa986e",
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        }
+      },
+      {
+        "id": "9b4ade0c-35d3-4c36-8e7e-5e3dcfd638d8",
+        "name": "Street frontage",
+        "category": "commercial",
+        "parking_lot_id": null,
+        "source_tags": {
+          "building:levels": "3"
+        },
+        "operation": {},
+        "parcel_id": "a44646d0-f965-42ef-b41a-7e1208bbb8c4",
+        "residents": 0,
+        "jobs": 0,
+        "buildable_id": null,
+        "color": "#aa986e",
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        }
+      },
+      {
+        "id": "25e35bee-546f-44a0-af79-846491d91c6b",
+        "name": "Street frontage",
+        "category": "commercial",
+        "parking_lot_id": null,
+        "source_tags": {
+          "building:levels": "4"
+        },
+        "operation": {},
+        "parcel_id": "30f46461-aa25-460f-9edf-d10d165dc435",
+        "residents": 0,
+        "jobs": 0,
+        "buildable_id": null,
+        "color": "#8a969c",
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        }
+      }
+    ]
+  },
+  "view": {
+    "unit_system": "imperial",
+    "camera": {
+      "x": 430,
+      "y": 400,
+      "zoom": 1
+    },
+    "camera_3d": {
+      "target": [
+        580,
+        492,
+        0
+      ],
+      "distance": 64,
+      "pitch": 24,
+      "yaw": 45
+    }
+  },
+  "soundscape_tour": {
+    "seconds_per_district": 16,
+    "districts": [
+      {
+        "name": "Market Street · mostly walkers",
+        "street_y": 500,
+        "walkers": 36,
+        "car_arrivals": [
+          8
+        ]
+      },
+      {
+        "name": "Motor Row · mostly cars",
+        "street_y": 1250,
+        "walkers": 2,
+        "car_arrivals": [
+          0.0,
+          0.95,
+          1.9,
+          2.8499999999999996,
+          3.8,
+          4.75,
+          5.699999999999999,
+          6.6499999999999995,
+          7.6,
+          8.549999999999999,
+          9.5,
+          10.45,
+          11.399999999999999,
+          12.35,
+          13.299999999999999,
+          14.25
+        ]
+      },
+      {
+        "name": "Station Street · walkers and cars",
+        "street_y": 2000,
+        "walkers": 30,
+        "car_arrivals": [
+          0.0,
+          1.55,
+          3.1,
+          4.65,
+          6.2,
+          7.75,
+          9.3,
+          10.85,
+          12.4,
+          13.950000000000001
+        ]
+      }
+    ]
+  }
+}

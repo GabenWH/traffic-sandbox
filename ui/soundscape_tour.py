@@ -7,11 +7,16 @@ MAP = Path(__file__).resolve().parents[1] / "demos" / "soundscape-tour.json"
 
 
 def play_demo(game, state):
-    # Only the authored demo installs live actors. A renamed copy plays identically.
+    # Only the bundled demos install live actors. Renamed copies play identically.
     from world_file import read_world_file
+    track = state.get("soundscape_tour")
+    if isinstance(track, dict) and "districts" in track:
+        if state == read_world_file(MAP.with_name("dense-city.json")):
+            from .dense_city_tour import play_districts
+            play_districts(game, track)
+        return
     if state != read_world_file(MAP):
         return
-    track = state["soundscape_tour"]
     # The editor sidebar can consume nearly all of a newly realized window.
     if game.root.winfo_width() < 960:
         width = min(1500, game.root.winfo_screenwidth()-40)
