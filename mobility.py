@@ -235,6 +235,13 @@ def build_vehicle_layer(
             add_roundabout_to_layer(layer, junction)
             continue
         for connection in (c for policy in junction.lane_connections for c in lane_connections(policy)):
+            source = connection.source_output
+            if len(junction.connected_roads) >= 3 and source.lanes[0].right_only:
+                # Imported longitude/latitude is projected north-up. Authored
+                # screen coordinates use the opposite sign for a right turn.
+                angle = connection.maneuver.angle * (-1 if source.road.id.startswith("osm-way:") else 1)
+                if not .12 < angle < 2.8:
+                    continue
             layer.graph.add_edge(
                 road_output_node(connection.source_output),
                 road_input_node(connection.destination_input),

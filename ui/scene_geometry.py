@@ -4,13 +4,14 @@ from __future__ import annotations
 
 from math import atan2, ceil, cos, dist, hypot, pi, sin, sqrt
 
-from models import Intersection, IntersectionKind, Road
+from models import Intersection, IntersectionKind, Road, offset_polyline
 from roundabouts import island_radius, outer_band_width
 
 
 Point3 = tuple[float, float, float]
 DeckQuad = tuple[Point3, Point3, Point3, Point3]
 _TAU = 2 * pi
+_ROUNDABOUT_SEGMENTS = 32
 _BAND_SAMPLE_SPACING = 1.0
 _BAND_CUTOUT_MARGIN = 0.15
 
@@ -133,94 +134,138 @@ def _allocate_band_segments(
     return counts
 
 
-def _convex_hull(points: list[tuple[float, float]]) -> list[tuple[float, float]]:
-    """Return the counter-clockwise convex hull of the supplied points."""
-    ordered = sorted(set(points))
-    if len(ordered) < 3:
+def standard_intersection_polygon(junction: Intersection) -> list[tuple[float, float]]:
+    """Intersect the two road-width strips at the crossing."""
+    approaches = []
+    for road in junction.connected_roads:
+        points = road.centerline
+        if len(points) < 2:
+            continue
+        if dist(points[-1], junction.position) < dist(points[0], junction.position):
+            points = reversed(points)
+        points = iter(points)
+        x, y = next(points)
+        for px, py in points:
+            length = hypot(px - x, py - y)
+            if length:
+                approaches.append((road.width / 2, (px - x) / length, (py - y) / length))
+                break
+    if not approaches:
         return []
-
-    def turn(
-        origin: tuple[float, float], first: tuple[float, float],
-        second: tuple[float, float],
-    ) -> float:
-        return (
-            (first[0] - origin[0]) * (second[1] - origin[1])
-            - (first[1] - origin[1]) * (second[0] - origin[0])
-        )
-
-    lower: list[tuple[float, float]] = []
-    for point in ordered:
-        while len(lower) >= 2 and turn(lower[-2], lower[-1], point) <= 0:
-            lower.pop()
-        lower.append(point)
-    upper: list[tuple[float, float]] = []
-    for point in reversed(ordered):
-        while len(upper) >= 2 and turn(upper[-2], upper[-1], point) <= 0:
-            upper.pop()
-        upper.append(point)
-    hull = lower[:-1] + upper[:-1]
-    return hull if len(hull) >= 3 else []
-
-
-def _road_cross_section_at_radius(
-    road: Road, junction: Intersection,
-) -> list[tuple[float, float]]:
-    """Find a connected road's side edges at the intersection radius."""
-    if len(road.centerline) < 2 or road.width <= 0:
-        return []
-    points = road.centerline
-    if dist(points[-1], junction.position) < dist(points[0], junction.position):
-        points = list(reversed(points))
+    half_width, dx, dy = max(approaches, key=lambda approach: approach[0])
+    # Use the most transverse approach to size the footprint along the first road.
+    cross_width, ex, ey = max(approaches, key=lambda a: (abs(dx*a[2] - dy*a[1]), a[0]))
+    sine = dx*ey - dy*ex
+    if abs(sine) < 0.5:
+        cx, cy = junction.position
+        corners = [(cx - sign*w*hy, cy + sign*w*hx)
+                   for w, hx, hy in ((half_width, dx, dy), (cross_width, ex, ey))
+                   for sign in (-1, 1)]
+        return sorted(corners, key=lambda p: atan2(p[1]-cy, p[0]-cx))
     cx, cy = junction.position
-    radius = junction.radius
-    half_width = road.width / 2
+    corners = []
+    for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+        lateral = v * half_width
+        along = (u * cross_width + lateral * (dx*ex + dy*ey)) / sine
+        corners.append((cx + along*dx - lateral*dy, cy + along*dy + lateral*dx))
+    return corners if sine > 0 else corners[::-1]
 
-    for start, end in zip(points, points[1:]):
+
+def junction_surface(junction):
+    """Bridge joined road ends without projecting a square past a bend or fork."""
+    if len(junction.connected_roads) >= 4:
+        return standard_intersection_polygon(junction)
+    def end_segment(road):
+        points = road.centerline
+        if dist(points[0], junction.position) <= dist(points[-1], junction.position):
+            return points[0], points[1]
+        return points[-1], points[-2]
+
+    # A divided approach has one two-way stem and a pair of one-way branches.
+    # Taper from the stem shoulders along the branches until their decks split.
+    two_way = [r for r in junction.connected_roads if r.forward_lane_count and r.reverse_lane_count]
+    split_stem = None
+    taper_length = 0.0
+    if len(junction.connected_roads) == 3 and len(two_way) == 1:
+        stem = two_way[0]
+        branches = [r for r in junction.connected_roads if r is not stem]
+        incoming = [bool(r.reverse_lane_count if end_segment(r)[0] == r.centerline[0]
+                         else r.forward_lane_count) for r in branches]
+        start, end = end_segment(stem)
         dx, dy = end[0] - start[0], end[1] - start[1]
-        length_squared = dx * dx + dy * dy
-        if length_squared == 0:
-            continue
-        offset_x, offset_y = start[0] - cx, start[1] - cy
-        b = 2 * (offset_x * dx + offset_y * dy)
-        c = offset_x * offset_x + offset_y * offset_y - radius * radius
-        discriminant = b * b - 4 * length_squared * c
-        if discriminant < 0:
-            continue
-        root = sqrt(discriminant)
-        for fraction in sorted(((-b - root) / (2 * length_squared),
-                                (-b + root) / (2 * length_squared))):
-            if not 0 <= fraction <= 1:
+        # Both branches of a fork continue away from the common stem.
+        directions = [((b[0]-a[0])/length, (b[1]-a[1])/length)
+                      for a, b in map(end_segment, branches) if (length := dist(a, b))]
+        if (len(directions) == 2 and all(x*dx + y*dy < 0 for x, y in directions)
+                and sum(incoming) == 1):
+            split_stem = stem
+            # At distance t the branch centers are t * |d1 - d2| apart.
+            separation = dist(*directions)
+            taper_length = stem.width
+            if separation > 0:
+                taper_length = min(taper_length, sum(r.width for r in branches)/(2*separation))
+    shoulders = []
+    for road in junction.connected_roads:
+        start, end = end_segment(road)
+        length = dist(start, end)
+        if length:
+            nx = (start[1]-end[1]) * road.width / (2*length)
+            ny = (end[0]-start[0]) * road.width / (2*length)
+            if split_stem is not None and road is not split_stem:
+                reach = min(length, taper_length)
+                tip = tuple(start[i] + (end[i]-start[i])*reach/length for i in (0, 1))
+                shoulders.extend([(tip[0]-nx, tip[1]-ny), (tip[0]+nx, tip[1]+ny)])
+            shoulders.extend([(start[0]-nx, start[1]-ny), (start[0]+nx, start[1]+ny)])
+    # Convex hull of the actual cross-sections, including offset lane branches.
+    ordered = sorted(set(shoulders))
+    def half(points):
+        hull = []
+        for p in points:
+            while len(hull) >= 2:
+                a, b = hull[-2:]
+                if (b[0]-a[0])*(p[1]-a[1]) > (b[1]-a[1])*(p[0]-a[0]):
+                    break
+                hull.pop()
+            hull.append(p)
+        return hull[:-1]
+    return half(ordered) + half(reversed(ordered))
+
+
+def stop_approaches(junction):
+    """Place each bar across the inbound pavement and its sign at the right shoulder."""
+    if junction.kind is not IntersectionKind.STANDARD:
+        return
+    controlled = {c.source_output for c in junction.lane_connections if c.control.kind.value == "stop"}
+    if not controlled:
+        return
+    footprint = standard_intersection_polygon(junction)
+    for port in sorted(controlled, key=lambda p: p.id):
+        road = port.road
+        points = road.centerline if port.end.value == "start" else road.centerline[::-1]
+        # Walk outward until both ends of the bar clear the junction footprint.
+        # Keep the bar square to its approach, including at skewed crossings.
+        incoming = road.reverse_lane_count if port.end.value == "start" else road.forward_lane_count
+        outer = road.width / 2
+        inner = outer - incoming * road.lane_width
+        for i, (a, b) in enumerate(zip(points, points[1:])):
+            length = dist(a, b)
+            if not length:
                 continue
-            x, y = start[0] + dx * fraction, start[1] + dy * fraction
-            length = sqrt(length_squared)
-            normal_x, normal_y = -dy / length, dx / length
-            return [
-                (x - normal_x * half_width, y - normal_y * half_width),
-                (x + normal_x * half_width, y + normal_y * half_width),
-            ]
-
-    # A short or customized road may not reach the nominal intersection radius.
-    start, end = points[-2:]
-    dx, dy = end[0] - start[0], end[1] - start[1]
-    length = hypot(dx, dy)
-    if length == 0:
-        return []
-    normal_x, normal_y = -dy / length, dx / length
-    return [
-        (end[0] - normal_x * half_width, end[1] - normal_y * half_width),
-        (end[0] + normal_x * half_width, end[1] + normal_y * half_width),
-    ]
-
-
-def _standard_intersection_polygon(
-    junction: Intersection,
-) -> list[tuple[float, float]]:
-    boundary = [
-        point
-        for road in junction.connected_roads
-        for point in _road_cross_section_at_radius(road, junction)
-    ]
-    return _convex_hull(boundary)
+            dx, dy = (b[0]-a[0])/length, (b[1]-a[1])/length
+            rx, ry = dy, -dx
+            def at(along, offset):
+                return a[0]+dx*along+rx*offset, a[1]+dy*along+ry*offset
+            offsets = (inner+.5, outer-.5)
+            if i < len(points)-2 and any(_point_in_polygon(at(length, offset), footprint)
+                                         for offset in offsets):
+                continue
+            cuts = [t for offset in offsets for t in _polygon_intersections(
+                at(0, offset), at(length, offset), footprint)]
+            along = min(length, max(cuts, default=0)*length + 3)
+            line = [at(along, offset) for offset in offsets]
+            sign = at(along, outer+3)
+            yield line, sign, (rx, ry), road.elevation_at(line[1])
+            break
 
 
 def _circle_intersections(
@@ -289,12 +334,24 @@ def _point_in_polygon(
     return inside
 
 
+def lane_marking_runs(road, intersections):
+    """Clip each boundary between adjacent lane slots to the crossing footprint."""
+    count = road.forward_lane_count + road.reverse_lane_count
+    for slot in range(1, count):
+        offset = (slot-count/2)*road.lane_width
+        for run in road_divider_runs(road, intersections, offset):
+            yield slot == road.reverse_lane_count, run
+
+
 def road_divider_runs(
-    road: Road, intersections: list[Intersection],
+    road: Road, intersections: list[Intersection], offset: float | None = None,
 ) -> list[list[Point3]]:
     """Split a road center divider around its connected intersection shapes."""
     if len(road.centerline) < 2:
         return []
+    if offset is None:
+        offset = (road.reverse_lane_count-road.forward_lane_count)*road.lane_width/2
+    points = offset_polyline(road.centerline, offset) if offset else road.centerline
     circles: list[tuple[tuple[float, float], float]] = []
     polygons: list[list[tuple[float, float]]] = []
     for junction in intersections:
@@ -307,17 +364,17 @@ def road_divider_runs(
             ))
         elif junction.kind is IntersectionKind.CUL_DE_SAC:
             circles.append((junction.position, junction.radius))
-        elif polygon := _standard_intersection_polygon(junction):
+        elif polygon := standard_intersection_polygon(junction):
             polygons.append(polygon)
 
     if not circles and not polygons:
         return [[
             (point[0], point[1], height)
-            for point, height in zip(road.centerline, road.elevations)
+            for point, height in zip(points, road.elevations)
         ]]
 
     visible_edges: list[tuple[Point3, Point3]] = []
-    for index, (start, end) in enumerate(zip(road.centerline, road.centerline[1:])):
+    for index, (start, end) in enumerate(zip(points, points[1:])):
         dx, dy = end[0] - start[0], end[1] - start[1]
         cuts = [0.0, 1.0]
         for center, radius in circles:
@@ -367,25 +424,79 @@ def road_divider_runs(
     return runs
 
 
-def road_deck_quads(road: Road) -> list[DeckQuad]:
-    """Return a road-width deck quad for each nonzero centerline segment."""
-    quads: list[DeckQuad] = []
-    half_width = road.width / 2
-    for index, (start, end) in enumerate(zip(road.centerline, road.centerline[1:])):
-        dx, dy = end[0] - start[0], end[1] - start[1]
-        length = hypot(dx, dy)
-        if length == 0:
+def width_transition(junction):
+    """Loft between road cross-sections at a two-arm lane gain or drop."""
+    if junction.kind is not IntersectionKind.STANDARD or len(junction.connected_roads)!=2:
+        return None
+    narrow, wide = sorted(junction.connected_roads,key=lambda r:r.width)
+    if wide.width-narrow.width < .5:
+        return None
+    def frame(road):
+        points = road.centerline
+        if dist(points[-1],junction.position)<dist(points[0],junction.position):
+            points = points[::-1]
+        a,b = points[:2]
+        length = dist(a,b)
+        return a, ((b[0]-a[0])/length,(b[1]-a[1])/length), length
+    a, u, length = frame(narrow)
+    b, v, _ = frame(wide)
+    if sum(x*y for x,y in zip(u,v)) > -.75:
+        return None
+    reach = min(length*.45,4*(wide.width-narrow.width))
+    def station(p,d,along,lateral):
+        return (p[0]+d[0]*along-d[1]*lateral,p[1]+d[1]*along+d[0]*lateral)
+    def pair(lateral, target):
+        from models import cubic_bezier_points
+        start, end = station(a,u,reach,lateral),station(b,v,0,-target)
+        handle = dist(start,end)/3
+        return [start, *cubic_bezier_points(start,station(start,u,-handle,0),
+                                             station(end,v,-handle,0),end,steps=12)]
+    left,right = (pair(k*narrow.width/2,k*wide.width/2) for k in (-1,1))
+    deck = [(a,b,c,d) for a,b,c,d in zip(left,right,right[1:],left[1:])]
+    # Align opposing flows first. Added same-direction lanes open from the
+    # outside edge, with a dotted guide along the diverging lane boundary.
+    def counts(road, heading_out):
+        at_start = dist(road.centerline[0],junction.position)<=dist(road.centerline[-1],junction.position)
+        return road.reverse_lane_count if at_start == heading_out else road.forward_lane_count
+    n,w = counts(narrow, True),counts(wide, False)
+    stripes = []
+    for i in range(1,wide.forward_lane_count+wide.reverse_lane_count):
+        index = max(0,min(narrow.forward_lane_count+narrow.reverse_lane_count,n+i-w))
+        stripes.append((i==w, pair(-narrow.width/2+index*narrow.lane_width,
+                                    -wide.width/2+i*wide.lane_width)))
+    return deck, stripes
+
+
+def right_turn_arrows(road):
+    """Driver-oriented hooked arrows for explicitly tagged exclusive lanes."""
+    from models import point_at_polyline_distance, polyline_length
+    for lane in road.lanes:
+        if not lane.right_only:
             continue
-        normal_x, normal_y = -dy / length, dx / length
-        offset_x, offset_y = normal_x * half_width, normal_y * half_width
-        start_height, end_height = road.elevations[index:index + 2]
-        quads.append((
-            (start[0] - offset_x, start[1] - offset_y, start_height),
-            (start[0] + offset_x, start[1] + offset_y, start_height),
-            (end[0] + offset_x, end[1] + offset_y, end_height),
-            (end[0] - offset_x, end[1] - offset_y, end_height),
-        ))
-    return quads
+        length = polyline_length(lane.points)
+        if length < 16:
+            continue
+        station = max(8,length-18)
+        x,y = point_at_polyline_distance(lane.points,station)
+        ax,ay = point_at_polyline_distance(lane.points,station-1)
+        norm = hypot(x-ax,y-ay)
+        if norm < 1e-6:
+            continue
+        dx,dy = (x-ax)/norm,(y-ay)/norm
+        def point(u,v):
+            if road.id.startswith("osm-way:"):
+                v = -v
+            return x+u*dx-v*dy, y+u*dy+v*dx
+        yield [point(u,v) for u,v in ((-7,-1),(-1,-1),(1,0),(2,2),(2,4))]
+        yield [point(u,v) for u,v in ((-.3,1.8),(2,4.2),(4.3,1.8))]
+
+
+def road_deck_quads(road: Road) -> list[DeckQuad]:
+    """Use the same continuous road shoulders as the lane centerline offsets."""
+    left = offset_polyline(road.centerline, -road.width / 2)
+    right = offset_polyline(road.centerline, road.width / 2)
+    sections = [((*a, z), (*b, z)) for a, b, z in zip(left, right, road.elevations)]
+    return [(a, b, d, c) for (a, b), (c, d) in zip(sections, sections[1:])]
 
 
 def cul_de_sac_deck_quads(
@@ -414,8 +525,212 @@ def cul_de_sac_deck_quads(
     return pavement, curb
 
 
+def roundabout_deck_height(junction: Intersection) -> float:
+    connected_heights = [junction.elevation]
+    for road in junction.connected_roads:
+        endpoint = 0 if dist(road.centerline[0], junction.position) <= dist(
+            road.centerline[-1], junction.position
+        ) else -1
+        connected_heights.append(road.elevations[endpoint])
+    return max(connected_heights) - 0.02
+
+
+def _clip_half_plane(polygon, distance):
+    """Keep the side with nonnegative signed distance, interpolating all coordinates."""
+    if not polygon:
+        return []
+    result = []
+    previous = polygon[-1]
+    before = distance(previous)
+    for point in polygon:
+        after = distance(point)
+        if before * after < 0:
+            t = before / (before - after)
+            result.append(tuple(a + t * (b - a) for a, b in zip(previous, point)))
+        if after >= 0:
+            result.append(point)
+        previous, before = point, after
+    return result
+
+
+def visible_driveway_surfaces(lot, decks):
+    """Subtract the attached street's deck from driveway pavement in plan view."""
+    pieces = lot.driveway_surfaces
+    for deck in decks:
+        if not pieces:
+            break
+        xs, ys, _ = zip(*deck)
+        left, right, low, high = min(xs), max(xs), min(ys), max(ys)
+        # Deck corners run clockwise around the traveled surface.
+        remaining = []
+        for polygon in pieces:
+            px, py = zip(*polygon)
+            if max(px) <= left or min(px) >= right or max(py) <= low or min(py) >= high:
+                remaining.append(polygon)
+                continue
+            inside = polygon
+            for a, b in zip(deck, deck[1:] + deck[:1]):
+                def inward(p):
+                    return (b[1]-a[1])*(p[0]-a[0]) - (b[0]-a[0])*(p[1]-a[1])
+                outside = _clip_half_plane(inside, lambda p: -inward(p))
+                if len(outside) >= 3 and any(inward(p) < -1e-8 for p in outside):
+                    remaining.append(outside)
+                inside = _clip_half_plane(inside, inward)
+                if len(inside) < 3:
+                    break
+        pieces = remaining
+    return pieces
+
+
+def roundabout_approach_faces(quads, junctions, *, side_walls=False):
+    """Cut road surfaces at the same polygonal rim used by the roundabout deck."""
+    # Wall depth travels with each vertex so sloped approaches meet the flat ring.
+    polygons = [[(*point, -2.0 if side_walls and i >= 2 else 0.0)
+                 for i, point in enumerate(quad)] for quad in quads]
+    step = _TAU / _ROUNDABOUT_SEGMENTS
+    rays = [(cos(i * step), sin(i * step)) for i in range(_ROUNDABOUT_SEGMENTS)]
+    for junction in junctions:
+        cx, cy = junction.position
+        radius = junction.radius
+        height = roundabout_deck_height(junction)
+        # Finish the grade transition before the approach divider resumes.
+        transition = max(0.01, outer_band_width(junction)) * sin(step)
+        remaining = []
+        for polygon in polygons:
+            if any(min(sign * (p[axis] - center) for p in polygon) > radius
+                   for axis, center in enumerate((cx, cy)) for sign in (-1, 1)):
+                remaining.append(polygon)
+                continue
+            # Each rim edge owns one wedge outside the ring. Adjacent wedges
+            # share their radial cut, including the height at the road seam.
+            for i, (ax, ay) in enumerate(rays):
+                bx, by = rays[(i + 1) % len(rays)]
+                piece = _clip_half_plane(polygon, lambda p: ax*(p[1]-cy) - ay*(p[0]-cx))
+                piece = _clip_half_plane(piece, lambda p: by*(p[0]-cx) - bx*(p[1]-cy))
+
+                def rim_distance(p):
+                    return (by-ay)*(p[0]-cx-radius*ax) - (bx-ax)*(p[1]-cy-radius*ay)
+
+                piece = _clip_half_plane(piece, rim_distance)
+                if not piece:
+                    continue
+                approach = _clip_half_plane(piece, lambda p: rim_distance(p) - transition)
+                if len(approach) >= 3:
+                    remaining.append(approach)
+                piece = _clip_half_plane(piece, lambda p: transition - rim_distance(p))
+                if len(piece) >= 3:
+                    for index, point in enumerate(piece):
+                        if abs(rim_distance(point)) < 1e-8:
+                            x, y, _, depth = point
+                            piece[index] = (x, y, height + depth, depth)
+                    remaining.append(piece)
+        polygons = remaining
+    for polygon in polygons:
+        for i in range(1, len(polygon) - 1):
+            yield polygon[0][:3], polygon[i][:3], polygon[i+1][:3]
+
+
+def roundabout_corners(junction, *, approach_curb=2.0):
+    """Round the two corners where each approach edge meets the circulating road.
+
+    A fillet circle is tangent to both the straight road edge and the outer rim.
+    Return strips between that arc and the existing pavement, plus its curb.
+    """
+    cx, cy = junction.position
+    radius = junction.radius
+    band = outer_band_width(junction)
+    height = roundabout_deck_height(junction)
+    for road in junction.connected_roads:
+        points = road.centerline
+        if len(points) < 2:
+            continue
+        heights = road.elevations
+        if dist(points[-1], junction.position) < dist(points[0], junction.position):
+            points, heights = points[::-1], heights[::-1]
+        for index, (start, end) in enumerate(zip(points, points[1:])):
+            hits = _circle_intersections(start, end, junction.position, radius)
+            if not hits or dist(end, junction.position) <= radius:
+                continue
+            length = dist(start, end)
+            dx, dy = (end[0]-start[0])/length, (end[1]-start[1])/length
+            # Work in coordinates along the outgoing road and toward its shoulder.
+            available = length * (1 - hits[-1])
+            fillet = min(radius * .46, road.width * 1.15, available * .85)
+            if fillet < 1:
+                break
+            for sign in (-1, 1):
+                nx, ny = -sign*dy, sign*dx
+                offset = (start[0]-cx)*nx + (start[1]-cy)*ny + road.width/2
+                # The far shoulder of an offset approach can face away from
+                # the center. Its existing clipped deck already meets the ring.
+                if not 0 < offset < radius:
+                    continue
+                fy = offset + fillet
+                fx = sqrt((radius + fillet)**2 - fy**2)
+                if fx > (end[0]-cx)*dx + (end[1]-cy)*dy:
+                    continue
+                angle = atan2(fy, fx)
+                sweep = pi/2 - angle
+
+                def vertex(x, y):
+                    wx, wy = cx+x*dx+y*nx, cy+x*dy+y*ny
+                    # Match the flat rim, blending out to the grade of the road.
+                    blend = min(1.0, max(0.0, (hypot(x, y)-radius)/max(.01, band)))
+                    t = min(1.0, max(0.0, ((wx-start[0])*dx + (wy-start[1])*dy)/length))
+                    grade = heights[index] + t*(heights[index+1]-heights[index])
+                    z = height + blend*(grade-height)
+                    return wx, wy, z
+
+                rows = []
+                for step in range(13):
+                    t = step/12
+                    a = -pi/2 - sweep*t
+                    ux, uy = cos(a), sin(a)
+                    x, y = fx+fillet*ux, fy+fillet*uy
+                    # Cover the old straight curb right up to the new curved one.
+                    inner = max(offset, sqrt(max(0, radius**2-x**2))) - min(2, road.width/8)
+                    curb = (1-t)*min(approach_curb, band) + t*band
+                    rows.append((vertex(x, inner), vertex(x, y),
+                                 vertex(x-curb*ux, y-curb*uy)))
+                yield rows
+            break
+
+
+def island_pavers(junction, segments=48):
+    """A narrow stone collar within the authored central island footprint."""
+    cx, cy = junction.position
+    outer = island_radius(junction)
+    inner = outer - min(4.0, outer * .17)
+    z = roundabout_deck_height(junction) + 1.56
+    for i in range(segments):
+        angles = (_TAU*i/segments, _TAU*(i+1)/segments)
+        a, b = angles
+        yield tuple((cx+r*cos(theta), cy+r*sin(theta), z)
+                    for r, theta in ((inner, a), (outer, a), (outer, b), (inner, b)))
+
+
+def island_planting(junction):
+    """Low faceted shrubs fitted inside the central island, in back-to-front order."""
+    cx, cy = junction.position
+    radius = island_radius(junction)
+    z = roundabout_deck_height(junction) + 1.58
+    # (offset, canopy radius, orientation); all lengths scale with the grass bed.
+    for x, y, size, rotation in ((.25, -.21, .18, .47), (-.17, -.09, .34, .15),
+                                 (.18, .20, .23, .73)):
+        x, y = cx + x*radius, cy + y*radius
+        r = size*min(radius, 36.0)
+        peak = (x-.19*r, y-.17*r, z+.76*r)
+        for i in range(9):
+            a, b = rotation + _TAU*i/9, rotation + _TAU*(i+1)/9
+            edge = ((x+r*cos(a), y+r*sin(a), z), (x+r*cos(b), y+r*sin(b), z))
+            # Bake the same northwest sunlight into the map and the unlit mesh.
+            light = -(cos((a+b)/2) + sin((a+b)/2)) / sqrt(2)
+            shade = min(3, int((light + 1)*2))
+            yield shade, (*edge, peak)
+
+
 def roundabout_deck_quads(
-    junction: Intersection, segments: int = 32,
+    junction: Intersection, segments: int = _ROUNDABOUT_SEGMENTS,
 ) -> tuple[list[DeckQuad], list[DeckQuad], list[DeckQuad]]:
     """Return a raised asphalt apron and its central island."""
     if segments < 3:
@@ -426,15 +741,7 @@ def roundabout_deck_quads(
     outer = junction.radius
     outer_band_radius = outer + outer_band_width(junction)
     island_outer_radius = island_radius(junction)
-    connected_heights = [junction.elevation]
-    for road in junction.connected_roads:
-        endpoint = 0 if dist(road.centerline[0], junction.position) <= dist(
-            road.centerline[-1], junction.position
-        ) else -1
-        connected_heights.append(road.elevations[endpoint])
-    # Keep the apron just below connected road ends; the outer sand band is
-    # cut away wherever those road decks cross it.
-    road_height = max(connected_heights) - 0.02
+    road_height = roundabout_deck_height(junction)
     island_height = road_height + 1.5
     road: list[DeckQuad] = []
     outer_band: list[DeckQuad] = []

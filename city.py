@@ -485,7 +485,7 @@ class CityMap:
         """Return the radius required to clear connected road endpoints."""
         cul_de_sac = intersection.kind is IntersectionKind.CUL_DE_SAC
         base = MINIMUM_CUL_DE_SAC_RADIUS if cul_de_sac else (
-            60.0 if intersection.kind is IntersectionKind.ROUNDABOUT
+            60.0 if intersection.kind is IntersectionKind.ROUNDABOUT and intersection.radius_override is None
             else MINIMUM_INTERSECTION_RADIUS
         )
         clearance = CUL_DE_SAC_CLEARANCE if cul_de_sac else INTERSECTION_CLEARANCE
@@ -514,6 +514,7 @@ class CityMap:
                     "direction": lane.direction,
                     "index": lane.lane_index,
                     "following_gap": lane.following_gap,
+                    "right_only": lane.right_only,
                 }
                 for lane in road.lanes
             ]

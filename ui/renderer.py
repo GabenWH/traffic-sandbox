@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import tkinter as tk
+from math import cos, pi, sin, sqrt
 
+from .scene_geometry import (island_planting, island_pavers, lane_marking_runs, roundabout_corners,
+                             junction_surface, right_turn_arrows, width_transition, stop_approaches)
 from city import TREE_CANOPY_RADIUS
 from config import (
     HEIGHT,
@@ -74,9 +77,10 @@ class RendererMixin:
             fill=self.city_map.terrain.grass_color, outline="", tags=STATIC_TAG,
         )
         self._draw_visible_trees()
-        self.draw_city_roads()
-        self._draw_regional_land_ports()
         self._draw_parking_lots()
+        self.draw_city_roads()
+        self._draw_parking_lots(curbside=True)
+        self._draw_regional_land_ports()
         self._draw_buildings()
         if self.blank_map:
             if not any(
@@ -153,21 +157,38 @@ class RendererMixin:
                 tags=STATIC_TAG,
             )
 
-    def _draw_parking_lots(self) -> None:
+    def _draw_parking_lots(self, curbside=False) -> None:
         left, top, right, bottom = self.visible_world_bounds()
+        roads = {road.id: road for road in self.city_map.roads} if curbside and self.city_map.parking_lots else {}
         for lot in self.city_map.parking_lots:
-            if not lot.surface:
+            if not lot.surface or lot.curbside != curbside:
                 continue
-            x,y,r,b = bounds(lot.surface)
+            frontage = lot.curb_frontage(roads.get(lot.road_id)) if curbside else None
+            x,y,r,b = bounds(frontage[0] if frontage else lot.surface)
             if r < left or x > right or b < top or y > bottom:
+                continue
+            if frontage:
+                pavement, rim, stripes = frontage
+                self.canvas.create_polygon(*self.world_points(*pavement), fill=Palette.ROAD_SURFACE,
+                                           outline='', tags=STATIC_TAG)
+                self.canvas.create_line(*self.world_points(*rim), fill=Palette.ROAD_EDGE,
+                                        width=max(1,.6*self.camera_zoom), tags=STATIC_TAG)
+                if self.camera_zoom >= .3:
+                    for stripe in stripes:
+                        self.canvas.create_line(*self.world_points(*stripe), fill=Palette.ROAD_MARKING,
+                                                width=max(1,.35*self.camera_zoom), tags=STATIC_TAG)
                 continue
             for surface in lot.driveway_surfaces+[lot.surface]:
                 self.canvas.create_polygon(*(n for p in surface for n in self.world_to_screen(p)),
                     fill='#606568',outline='',tags=STATIC_TAG)
             if self.camera_zoom >= .3:
                 for space in lot.spaces:
-                    self.canvas.create_polygon(*(n for p in space.corners for n in self.world_to_screen(p)),
-                        fill='',outline='#e9e2c7',width=1,tags=STATIC_TAG)
+                    if lot.inferred and ':home:' in space.id:
+                        continue
+                    corners = space.corners
+                    for a,b in ((corners[0],corners[1]),(corners[3],corners[2])):
+                        self.canvas.create_line(*self.world_to_screen(a),*self.world_to_screen(b),
+                                               fill=Palette.ROAD_MARKING,width=max(1,.34*self.camera_zoom),tags=STATIC_TAG)
 
     def _draw_parked_vehicles(self) -> None:
         from itertools import chain
@@ -406,19 +427,32 @@ class RendererMixin:
             if self._road_is_visible(road.centerline, road.width / 2 + 4)
         ]
 
+        junctions_by_road = {}
+        for junction in self.city_map.intersections:
+            if junction.kind is not IntersectionKind.CUL_DE_SAC:
+                for approach in junction.connected_roads:
+                    junctions_by_road.setdefault(approach.id, []).append(junction)
+
+        def draw_divider(road):
+            for arrow in right_turn_arrows(road):
+                self.canvas.create_line(*self.world_points(*arrow),fill=Palette.ROAD_MARKING,
+                                        width=max(1,1.15*self.camera_zoom),tags=STATIC_TAG)
+            for opposing, run in lane_marking_runs(road, junctions_by_road.get(road.id, ())):
+                self.canvas.create_line(
+                    *self.world_points(*(p[:2] for p in run)),
+                    fill=Palette.ROAD_DIVIDER if opposing else Palette.ROAD_MARKING,
+                    width=max(1, round(0.5 * self.camera_zoom)),
+                    dash=() if opposing else tuple(max(1, round(d*self.camera_zoom)) for d in (10, 20)),
+                    capstyle=tk.BUTT, joinstyle=tk.ROUND, tags=STATIC_TAG,
+                )
+
         if self.camera_zoom < CITY_LOW_DETAIL_ZOOM:
             for road, points, road_width in rendered_roads:
                 self.canvas.create_line(
                     *points, fill=Palette.ROAD_SURFACE, width=road_width,
                     capstyle=tk.ROUND, joinstyle=tk.ROUND, tags=STATIC_TAG,
                 )
-                if road.forward_lane_count and road.reverse_lane_count:
-                    self.canvas.create_line(
-                        *points, fill=Palette.ROAD_DIVIDER,
-                        width=max(1, round(0.5 * self.camera_zoom)),
-                        dash=(max(1, round(12 * self.camera_zoom)), max(1, round(8 * self.camera_zoom))),
-                        capstyle=tk.ROUND, joinstyle=tk.ROUND, tags=STATIC_TAG,
-                    )
+                draw_divider(road)
                 if road.phase is BuildablePhase.DEMOLISHING:
                     self._draw_deconstruction_road(points, road_width)
             self._draw_junction_surfaces()
@@ -459,20 +493,7 @@ class RendererMixin:
             )
 
         for road, points, _road_width in rendered_roads:
-            if road.forward_lane_count and road.reverse_lane_count:
-                # Tk canvas strokes are whole physical pixels.  Preserve the
-                # intended scaling at larger zoom levels while retaining the
-                # smallest drawable divider when zoomed out.
-                centerline_width = max(1, round(0.5 * self.camera_zoom))
-                self.canvas.create_line(
-                    *points, fill=Palette.ROAD_DIVIDER,
-                    width=centerline_width,
-                    dash=(
-                        max(1, round(12 * self.camera_zoom)),
-                        max(1, round(8 * self.camera_zoom)),
-                    ),
-                    capstyle=tk.ROUND, joinstyle=tk.ROUND, tags=STATIC_TAG,
-                )
+            draw_divider(road)
             if road.phase is BuildablePhase.DEMOLISHING:
                 self._draw_deconstruction_road(points, _road_width)
         self._draw_junction_surfaces()
@@ -497,7 +518,7 @@ class RendererMixin:
             self.canvas.create_oval(
                 x - outer_radius, y - outer_radius,
                 x + outer_radius, y + outer_radius,
-                fill=Palette.ROUNDABOUT_APRON, outline="", tags=STATIC_TAG,
+                fill=Palette.ROAD_EDGE, outline="", tags=STATIC_TAG,
             )
 
     def _draw_junction_surfaces(self) -> None:
@@ -510,65 +531,77 @@ class RendererMixin:
             roundabout = intersection.kind is IntersectionKind.ROUNDABOUT
             if roundabout:
                 from roundabouts import (
-                    island_radius, outer_band_width, yield_mark,
+                    entry_markings, island_radius, outer_band_width,
                 )
-                visibility_radius = intersection.radius + outer_band_width(intersection)
+                visibility_radius = intersection.radius * 1.46 + outer_band_width(intersection)
             else:
-                visibility_radius = intersection.radius
+                visibility_radius = intersection.radius * sqrt(2)
             if not self._circle_is_visible(intersection.position, visibility_radius):
                 continue
             x, y = self.world_to_screen(intersection.position)
             surface_radius = max(1, intersection.radius * self.camera_zoom)
-            self.canvas.create_oval(
-                x - surface_radius, y - surface_radius,
-                x + surface_radius, y + surface_radius,
-                fill=Palette.ROAD_SURFACE, outline="", tags=STATIC_TAG,
-            )
             if roundabout:
+                for rows in roundabout_corners(intersection):
+                    # Fan from inside the ring and slightly inside the road;
+                    # this also covers the old curb under the flared approach.
+                    shoulder = rows[0][1]
+                    curb = rows[0][2]
+                    inset = tuple(shoulder[i] - (curb[i]-shoulder[i]) for i in (0, 1))
+                    for column, color in ((2, Palette.ROAD_EDGE), (1, Palette.ROAD_SURFACE)):
+                        path = [intersection.position, inset, *(row[column][:2] for row in rows)]
+                        self.canvas.create_polygon(*self.world_points(*path), fill=color,
+                                                   outline="", tags=STATIC_TAG)
+                self.canvas.create_oval(
+                    x - surface_radius, y - surface_radius,
+                    x + surface_radius, y + surface_radius,
+                    fill=Palette.ROAD_SURFACE, outline="", tags=STATIC_TAG,
+                )
                 island = max(1, island_radius(intersection) * self.camera_zoom)
                 self.canvas.create_oval(
                     x-island, y-island, x+island, y+island,
                     fill=Palette.ROUNDABOUT_ISLAND,
                     outline=Palette.ROUNDABOUT_ISLAND_OUTLINE,
                     width=max(1, 2*self.camera_zoom), tags=STATIC_TAG)
-                from mobility import VEHICLE_LAYER, road_output_node
+                for i, stone in enumerate(island_pavers(intersection)):
+                    self.canvas.create_polygon(
+                        *self.world_points(*(p[:2] for p in stone)),
+                        fill=Palette.ROUNDABOUT_PAVERS[i % len(Palette.ROUNDABOUT_PAVERS)],
+                        outline="", tags=STATIC_TAG,
+                    )
+                for shade, face in island_planting(intersection):
+                    self.canvas.create_polygon(
+                        *self.world_points(*(p[:2] for p in face)), fill=Palette.SHRUB_FOLIAGE[shade],
+                        outline="", tags=STATIC_TAG,
+                    )
+                from mobility import VEHICLE_LAYER
                 graph = self.city_map.mobility.layers[VEHICLE_LAYER].graph
-                for port in intersection.incoming_ports():
-                    entry = next((t.edge.value for t in graph.transitions_from(road_output_node(port))
-                                  if getattr(t.edge.value, "roundabout_role", "") == "entry"), None)
-                    if entry is None:
-                        continue
-                    position, heading = yield_mark(entry)
-                    side = (-heading[1], heading[0])
-                    a = (position[0]-side[0]*port.width/2,
-                         position[1]-side[1]*port.width/2)
-                    b = (position[0]+side[0]*port.width/2,
-                         position[1]+side[1]*port.width/2)
-                    self.canvas.create_line(*self.world_points(a, b),
-                        fill=Palette.ROAD_MARKING, dash=(3, 3),
-                        width=max(2, 2*self.camera_zoom), tags=STATIC_TAG)
-            controlled_ports = {
-                connection.source_output
-                for connection in intersection.lane_connections
-                if connection.control.kind.value == "stop"
-            }
-            for port in controlled_ports:
-                side_x, side_y = -port.heading[1], port.heading[0]
-                half_width = port.width / 2
-                start = (
-                    port.position[0] - side_x * half_width,
-                    port.position[1] - side_y * half_width,
+                for kind, points in entry_markings(intersection, graph):
+                    color = Palette.ROAD_DIVIDER if kind == "splitter" else Palette.ROAD_MARKING
+                    self.canvas.create_polygon(*self.world_points(*points), fill=color,
+                                               outline="", tags=STATIC_TAG)
+            elif len(corners := junction_surface(intersection)) >= 3:
+                self.canvas.create_polygon(
+                    *self.world_points(*corners),
+                    fill=Palette.ROAD_SURFACE, outline="", tags=STATIC_TAG,
                 )
-                end = (
-                    port.position[0] + side_x * half_width,
-                    port.position[1] + side_y * half_width,
-                )
-                self.canvas.create_line(
-                    *self.world_points(start, end),
-                    fill=Palette.ROAD_MARKING,
-                    width=max(2, round(2 * self.camera_zoom)),
-                    tags=(STATIC_TAG, STOP_LINE_TAG),
-                )
+            if transition := width_transition(intersection):
+                deck, stripes = transition
+                outline = [q[0] for q in deck] + [deck[-1][3], deck[-1][2]] + [q[1] for q in reversed(deck)]
+                self.canvas.create_polygon(*self.world_points(*outline),fill=Palette.ROAD_SURFACE,
+                                           outline="",tags=STATIC_TAG)
+                for opposing, stripe in stripes:
+                    self.canvas.create_line(*self.world_points(*stripe),tags=STATIC_TAG,
+                        fill=Palette.ROAD_DIVIDER if opposing else Palette.ROAD_MARKING,
+                        dash=() if opposing else (4,6),width=max(1,.5*self.camera_zoom))
+            for bar, sign, _, _ in stop_approaches(intersection):
+                if intersection.show_markings:
+                    self.canvas.create_line(*self.world_points(*bar), fill=Palette.ROAD_MARKING,
+                        width=max(1, round(1.5*self.camera_zoom)), tags=(STATIC_TAG, STOP_LINE_TAG))
+                x, y = self.world_to_screen(sign)
+                r = max(2, 1.6*self.camera_zoom)
+                corners = [(x+r*cos((i+.5)*pi/4), y+r*sin((i+.5)*pi/4)) for i in range(8)]
+                self.canvas.create_polygon(*(v for p in corners for v in p), fill=Palette.STOP_RED,
+                                           outline=Palette.WHITE, width=1, tags=STATIC_TAG)
         for cul_de_sac in self.city_map.cul_de_sacs:
             if not self._circle_is_visible(cul_de_sac.position, cul_de_sac.radius):
                 continue

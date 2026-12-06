@@ -27,6 +27,7 @@ from vehicle import Vehicle
 from color_palette import Palette, panda_rgba
 from .scene_geometry import (
     DeckQuad, road_deck_quads, road_divider_runs, roundabout_deck_quads,
+    island_planting, junction_surface,
 )
 from .tree_primitives import TreeFeature, draw_tree
 from .car_primitives import (
@@ -39,6 +40,7 @@ SceneAdapter = Callable[[Any, NodePath], NodePath]
 
 def draw_parking_lot(lot: ParkingLot, parent: NodePath) -> NodePath:
     root = parent.attachNewNode('parking-lot:'+lot.id)
+    root.setZ(lot.elevation)
     surfaces = lot.driveway_surfaces+([lot.surface] if lot.surface else [])
     for index, surface in enumerate(surfaces):
         _, triangles = prism_geometry(surface, .04, .05)
@@ -46,13 +48,15 @@ def draw_parking_lot(lot: ParkingLot, parent: NodePath) -> NodePath:
         node.setColor(*panda_rgba('#606568'))
         node.setTwoSided(True)
     for space in lot.spaces:
+        if lot.inferred and ':home:' in space.id:
+            continue
         lines = LineSegs('parking-space:'+space.id)
         lines.setColor(*panda_rgba('#e9e2c7'))
         lines.setThickness(1)
         corners = space.corners
-        lines.moveTo(*corners[0], .08)
-        for point in corners[1:]+corners[:1]:
-            lines.drawTo(*point, .08)
+        for a, b in ((corners[0], corners[1]), (corners[3], corners[2])):
+            lines.moveTo(*a, .08)
+            lines.drawTo(*b, .08)
         root.attachNewNode(lines.create())
     return root
 
@@ -170,7 +174,7 @@ def draw_road(road: Road, parent: NodePath) -> NodePath:
             x = start[0] + fraction * (end[0] - start[0])
             y = start[1] + fraction * (end[1] - start[1])
             support = root.attachNewNode(f"support-{index}-{position_index}")
-            pillar = support.attachNewNode(quad_geom(_support_quads(x, y, height), "pillar"))
+            pillar = support.attachNewNode(quad_geom(_support_quads(x, y, height - 2), "pillar"))
             pillar.setColor(*panda_rgba(Palette.ROAD_EDGE))
             pillar.setTwoSided(True)
     return root
@@ -204,6 +208,13 @@ def draw_road_dividers(
 def draw_intersection(junction: Intersection, parent: NodePath) -> NodePath:
     """Draw a roundabout's drivable ring and raised landscaped center."""
     root = parent.attachNewNode(f"intersection:{junction.id}")
+    if junction.kind is IntersectionKind.STANDARD and junction.connected_roads:
+        deck = tuple((*point, junction.elevation + .03)
+                     for point in junction_surface(junction))
+        faces = [(deck[0], a, b) for a, b in zip(deck[1:], deck[2:])]
+        surface = root.attachNewNode(triangle_geom(faces, "intersection-road"))
+        surface.setColor(*panda_rgba(Palette.ROAD_SURFACE))
+        surface.setTwoSided(True)
     if junction.kind is not IntersectionKind.ROUNDABOUT:
         return root
     road_quads, outer_band_quads, island_quads = roundabout_deck_quads(junction)
@@ -211,11 +222,23 @@ def draw_intersection(junction: Intersection, parent: NodePath) -> NodePath:
     deck.setColor(*panda_rgba(Palette.ROAD_SURFACE))
     deck.setTwoSided(True)
     band = root.attachNewNode(quad_geom(outer_band_quads, "roundabout-outer-band"))
-    band.setColor(*panda_rgba(Palette.ROUNDABOUT_APRON))
+    band.setColor(*panda_rgba(Palette.ROAD_EDGE))
     band.setTwoSided(True)
     center = root.attachNewNode(quad_geom(island_quads, "roundabout-island"))
     center.setColor(*panda_rgba(Palette.ROUNDABOUT_ISLAND))
     center.setTwoSided(True)
+    from .scene_buffers import roundabout_trim_meshes
+    for color, quads in roundabout_trim_meshes(junction):
+        trim = root.attachNewNode(quad_geom(quads, "roundabout-trim"))
+        trim.setColor(*panda_rgba(color))
+        trim.setTwoSided(True)
+    foliage = {}
+    for shade, face in island_planting(junction):
+        foliage.setdefault(shade, []).append(face)
+    for shade, faces in foliage.items():
+        shrub = root.attachNewNode(triangle_geom(faces, "roundabout-planting"))
+        shrub.setColor(*panda_rgba(Palette.SHRUB_FOLIAGE[shade]))
+        shrub.setTwoSided(True)
     return root
 
 

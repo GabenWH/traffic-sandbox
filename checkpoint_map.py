@@ -53,12 +53,16 @@ def _roads(db, world):
         for pos, lane in enumerate(road["lanes"]):
             _insert(db, "map_lane", ident, pos, lane["direction"], lane["index"],
                     lane["name"], lane["following_gap"])
+            if lane.get("right_only"):
+                _insert(db, "map_right_only_lane", f"{ident}:{lane['direction']}:{lane['index']}")
 
     for ordinal, junction in enumerate(world["intersections"]):
         ident = junction["id"]
         _insert(db, "map_intersection", ident, ordinal, junction["kind"], *junction["position"],
                 junction["elevation"], junction["radius_override"], junction["roundabout_ring_radius"],
                 junction["roundabout_island_radius"], junction["roundabout_outer_band_width"], junction["signalized"])
+        if not junction.get("show_markings", True):
+            _insert(db, "map_hidden_intersection_markings", ident)
         for pos, road_id in enumerate(junction["road_ids"]):
             _insert(db, "map_intersection_road", ident, road_id, pos)
         for pos, connection in enumerate(junction["lane_connections"]):
@@ -97,6 +101,8 @@ def _sites(db, world):
         _insert(db, "map_parking_lot", ident, pos, lot["inferred"], hint if hint in road_ids else None,
                 None if hint in road_ids else hint,
                 _encode(lot["surface"]), _encode(lot["driveway"]))
+        if lot.get("elevation"):
+            _insert(db,"map_lot_elevation",ident,lot["elevation"])
         for ordinal, space in enumerate(lot["spaces"]):
             _insert(db, "map_parking_space", ident, space["id"], ordinal, *space["position"],
                     space["angle"], space["length"], space["width"])
@@ -180,8 +186,12 @@ def _read_network(db, states):
             "pedestrian_sides": json.loads(row["pedestrian_sides_v1"]),
             "buildable_state": states["road",ident], "lanes": [],
         }
+    right_only = set()
+    if db.execute("SELECT 1 FROM sqlite_schema WHERE name='map_right_only_lane'").fetchone():
+        right_only = {r[0] for r in db.execute("SELECT lane_id FROM map_right_only_lane")}
     for row in _rows(db, "map_lane", "road_id, ordinal"):
         roads[row["road_id"]]["lanes"].append({
+            **({"right_only":True} if row["id"] in right_only else {}),
             **_fields(row,"name","direction","following_gap"),"index":row["lane_index"]})
     junctions = {}
     for row in _rows(db,"map_intersection","ordinal"):
@@ -191,6 +201,9 @@ def _read_network(db, states):
             "position":[row["x"],row["y"]], "signalized":bool(row["signalized"]),
             "road_ids":[], "lane_connections":[],
         }
+    if db.execute("SELECT 1 FROM sqlite_schema WHERE name='map_hidden_intersection_markings'").fetchone():
+        for row in _rows(db, "map_hidden_intersection_markings"):
+            junctions[row["intersection_id"]]["show_markings"] = False
     for row in _rows(db,"map_intersection_road","intersection_id, ordinal"):
         junctions[row["intersection_id"]]["road_ids"].append(row["road_id"])
     for row in _rows(db,"map_lane_connection","intersection_id, ordinal"):
@@ -213,6 +226,9 @@ def _read_sites(db, states):
         lots[row["id"]] = {"id":row["id"], "road_id":row["road_id"] or row["retired_road_id"], "inferred":bool(row["inferred"]),
                            "surface":json.loads(row["surface_v1"]), "driveway":json.loads(row["driveway_v1"]),
                            "spaces":[]}
+    if db.execute("SELECT 1 FROM sqlite_schema WHERE name='map_lot_elevation'").fetchone():
+        for row in _rows(db,"map_lot_elevation"):
+            lots[row["lot_id"]]["elevation"] = row["elevation"]
     for row in _rows(db,"map_parking_space","lot_id,ordinal"):
         lots[row["lot_id"]]["spaces"].append({
             **_fields(row,"id","angle","length","width"), "position":[row["x"],row["y"]]})

@@ -39,14 +39,7 @@ def _lot_walk_point(lot):
 
 
 def ensure_curbside_parking(city, destinations):
-    """Infer small roadside bays only on empty, walkable local-road frontage.
-
-    Existing road widths contain moving lanes, with sidewalks just outside them.
-    Bays therefore sit beyond that protected deck and sidewalk, connected by a
-    short driveway at the row's end. We do not turn a moving lane or sidewalk into
-    parking. Geometry is explicitly inferred and uses the ordinary persistent
-    ParkingLot format. Existing bays are never moved or regenerated.
-    """
+    """Lay out continuous parallel-parking rows along unobstructed local blocks."""
     if not destinations:
         return
     # Match off-street inference: projected road geometry may extend beyond the
@@ -78,7 +71,6 @@ def ensure_curbside_parking(city, destinations):
         for polygon in lot.driveway_surfaces:
             obstacles.add('driveway', lot.id, polygon)
 
-    existing_lots = {lot.id: lot for lot in city.parking_lots}
     for lot in city.parking_lots:
         add_lot(lot)
     for road in sorted(city.roads, key=lambda r: r.id):
@@ -89,57 +81,67 @@ def ensure_curbside_parking(city, destinations):
                        ('motorway', 'motorway_link', 'trunk', 'trunk_link', 'primary', 'primary_link'))
                 or (road.speed_limit_mph is not None and road.speed_limit_mph > 35)):
             continue
-        sides = [side for side in ('left', 'right') if side in road.pedestrian_sides]
-        setback = road.width/2 + max(road.pedestrian_offset+1, 4) + 6
-        for segment, (a, b) in enumerate(zip(road.centerline, road.centerline[1:])):
-            length = dist(a, b)
-            if length < 104 or max(road.elevations[segment:segment+2]) > 1:
+        from models import offset_polyline, point_at_polyline_distance, polyline_length, slice_polyline
+        if max(road.elevations) > 1:
+            continue
+        for side in road.pedestrian_sides:
+            if side not in ('left','right'):
                 continue
-            ux, uy = (b[0]-a[0])/length, (b[1]-a[1])/length
-            angle = atan2(uy, ux)
-            for side in sides:
-                sign = 1 if side == 'left' else -1
-                vx, vy = -uy*sign, ux*sign
-                def point(along, offset=setback):
-                    return a[0]+ux*along+vx*offset, a[1]+uy*along+vy*offset
-                slot = 0
-                while (along := 52+24*slot) <= length-52:
-                    ident = f'{_CURB_PREFIX}{road.id}:{segment}:{side}:{slot}'
-                    existing = existing_lots.get(ident)
-                    if existing is not None:
-                        # Preserve the row and its access gap, but continue down
-                        # the road so a new destination can use other frontage.
-                        slot += existing.capacity+1
-                        continue
-                    if not near_destination(point(along)):
-                        slot += 1
-                        continue
-                    count = min(6, int((length-52-along)//24)+1)
-                    lot = None
-                    for size in range(count, 0, -1):
-                        span = (size-1)*24
-                        surface = oriented_rectangle(point(along+span/2-6), (ux, uy), span+36, 12)
-                        if any(x < left or y < top or x > right or y > bottom for x, y in surface):
-                            continue
-                        if not obstacles.clear(surface):
-                            continue
-                        start, end = point(along-18), point(along-18, 0)
-                        driveway = _ribbon(start, end, 10)
-                        if not obstacles.clear(driveway, driveway_road=road.id):
-                            continue
-                        spaces = [ParkingSpace(f'{ident}:{i}', point(along+24*i),
-                            angle=angle if side == 'left' else angle+pi, length=22, width=10)
-                            for i in range(size)]
-                        if any(polygons_overlap(driveway, space.corners) for space in spaces):
-                            continue
-                        lot = ParkingLot(ident, spaces, surface, [start, end], road.id)
-                        break
-                    if lot is None:
-                        slot += 1
-                        continue
-                    city.parking_lots.append(lot)
-                    add_lot(lot)
-                    slot += lot.capacity+1
+            sign = 1 if side == 'left' else -1
+            # The curb strip follows the road through intermediate shape points.
+            center = offset_polyline(road.centerline, sign*(road.width/2+5))
+            length = polyline_length(center)
+            slots = []
+            def flush():
+                if not slots:
+                    return
+                first, last = slots[0][0], slots[-1][0]
+                spine = slice_polyline(center, first-12, last+12)
+                outer = offset_polyline(spine, sign*5)
+                inner = offset_polyline(spine, -sign*5)
+                surface = outer + inner[::-1]
+                spaces = [space for _, space in slots]
+                # Use a real stall close to an actual destination as the walk
+                # access for a long block. Drivers route to their assigned stall.
+                def walk_distance(space):
+                    return min((dist(space.position,d) for cell in _cells_near(space.position,WALK_REACH)
+                                for d in anchors.get(cell,())), default=WALK_REACH)
+                access = min(spaces,key=walk_distance).position
+                from parking_layout import _projection
+                target = min((_projection(access, a,b) for a,b in
+                              zip(road.centerline,road.centerline[1:])),key=lambda p: dist(p,access))
+                ident = f'curb:lane:{road.id}:{side}:{round(first)}'
+                try:
+                    lot = ParkingLot(ident, spaces, surface, [access,target],road.id)
+                except ValueError:
+                    # A sharp bend can put a rectangular stall outside the strip.
+                    if len(slots)>1:
+                        other = slots[len(slots)//2:]
+                        del slots[len(slots)//2:]
+                        flush()
+                        slots.extend(other)
+                        flush()
+                    slots.clear()
+                    return
+                city.parking_lots.append(lot)
+                add_lot(lot)
+                slots.clear()
+            for along in range(42, int(length)-40, 24):
+                a = point_at_polyline_distance(center, along-11)
+                b = point_at_polyline_distance(center, along+11)
+                mid = point_at_polyline_distance(center, along)
+                angle = atan2(b[1]-a[1],b[0]-a[0])
+                if road.forward_lane_count == 0 or (road.reverse_lane_count and sign < 0):
+                    angle += pi
+                space = ParkingSpace(f'curb:{road.id}:{side}:s{along}', mid, angle, 22, 8)
+                # Exclude obstructions on both the stall and the curb strip between stalls.
+                cell = _ribbon(a,b,10,1)
+                if (not near_destination(mid) or not all(left<=x<=right and top<=y<=bottom for x,y in cell)
+                        or not obstacles.clear(cell, curb_road=road.id)):
+                    flush()
+                else:
+                    slots.append((along,space))
+            flush()
 
 
 class ParkingAccessIndex:

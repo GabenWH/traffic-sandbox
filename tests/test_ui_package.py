@@ -110,6 +110,8 @@ class UIPackageTests(unittest.TestCase):
             def create_oval(*_args: object, **_kwargs: object) -> None:
                 pass
 
+            create_polygon = create_oval
+
         class Host(RendererMixin):
             canvas = FakeCanvas()
             city_map = CityMap(terrain=Terrain(trees=[]))
@@ -185,6 +187,10 @@ class UIPackageTests(unittest.TestCase):
             def __init__(self) -> None:
                 self.lines: list[dict[str, object]] = []
                 self.ovals: list[dict[str, object]] = []
+                self.polygons = []
+
+            def create_polygon(self, *coords, **kwargs):
+                self.polygons.append(coords)
 
             def create_line(self, *_args: object, **kwargs: object) -> None:
                 self.lines.append(kwargs)
@@ -217,8 +223,15 @@ class UIPackageTests(unittest.TestCase):
         self.assertEqual(fills[8:], ["#f4c542"] * 4)
         self.assertEqual(
             [oval["fill"] for oval in host.canvas.ovals],
-            ["#c9cdd0"] * 4 + ["#4d535a"] * 5,
+            ["#c9cdd0"] * 4 + ["#4d535a"] * 4,
         )
+
+        radius = host.city_map.roads[0].width / 2
+        self.assertEqual(len(host.canvas.polygons), 1)
+        coords = host.canvas.polygons[0]
+        self.assertEqual(set(zip(coords[::2], coords[1::2])), {
+            (50 + x*radius, 50 + y*radius) for x in (-1, 1) for y in (-1, 1)
+        })
 
     def test_roundabout_outer_band_and_island_match_shared_geometry(self) -> None:
         from models import IntersectionKind
@@ -233,6 +246,8 @@ class UIPackageTests(unittest.TestCase):
             @staticmethod
             def create_line(*_args: object, **_kwargs: object) -> None:
                 pass
+
+            create_polygon = create_line
 
         class Host(RendererMixin):
             def __init__(self) -> None:
@@ -267,7 +282,7 @@ class UIPackageTests(unittest.TestCase):
             for args, options in host.canvas.ovals
             if args[0] < 50 < args[2] and args[1] < 50 < args[3]
         }
-        self.assertEqual((circles["#c6a96b"][2] - circles["#c6a96b"][0]) / 2, 63)
+        self.assertEqual((circles["#c9cdd0"][2] - circles["#c9cdd0"][0]) / 2, 63)
         self.assertEqual((circles["#4d535a"][2] - circles["#4d535a"][0]) / 2, 60)
         self.assertEqual((circles["#67884b"][2] - circles["#67884b"][0]) / 2, 30)
 
@@ -285,7 +300,7 @@ class UIPackageTests(unittest.TestCase):
             for args, options in host.canvas.ovals
             if args[0] < 50 < args[2] and args[1] < 50 < args[3]
         }
-        self.assertEqual((circles["#c6a96b"][2] - circles["#c6a96b"][0]) / 2, 65)
+        self.assertEqual((circles["#c9cdd0"][2] - circles["#c9cdd0"][0]) / 2, 65)
         self.assertEqual((circles["#4d535a"][2] - circles["#4d535a"][0]) / 2, 60)
         self.assertEqual((circles["#67884b"][2] - circles["#67884b"][0]) / 2, 25)
 

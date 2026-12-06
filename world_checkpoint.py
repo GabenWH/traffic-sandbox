@@ -11,7 +11,7 @@ from checkpoint_construction import write_construction, read_construction
 from checkpoint_transport import write_transport, read_transport
 
 APPLICATION_ID = int.from_bytes(b"TSWC", "big")
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 4
 SCHEMAS = ("gameplay_schema", "household_schema", "supply_schema", "schedule_schema",
            "riding_schema", "driver_schema", "freight_schema", "checkpoint_meta",
            "checkpoint_map", "checkpoint_city", "checkpoint_transport", "checkpoint_construction")
@@ -46,7 +46,15 @@ def _expected_schema():
 def _check(db):
     if db.execute("PRAGMA application_id").fetchone()[0] != APPLICATION_ID:
         raise ValueError("This SQLite file is not a playable Traffic Simulator world checkpoint.")
-    if db.execute("PRAGMA user_version").fetchone()[0] != SCHEMA_VERSION or _schema(db) != _expected_schema():
+    version = db.execute("PRAGMA user_version").fetchone()[0]
+    expected = _expected_schema()
+    if version < 4:
+        expected = tuple(row for row in expected if row[1] != "map_lot_elevation")
+    if version < 3:
+        expected = tuple(row for row in expected if row[1] != "map_right_only_lane")
+    if version == 1:
+        expected = tuple(row for row in expected if row[1] != "map_hidden_intersection_markings")
+    if version not in (1, 2, 3, SCHEMA_VERSION) or _schema(db) != expected:
         raise ValueError("Unsupported or modified world checkpoint schema.")
     if db.execute("PRAGMA quick_check").fetchone()[0] != "ok":
         raise ValueError("SQLite checkpoint integrity check failed.")

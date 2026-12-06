@@ -17,7 +17,10 @@ class Palette:
     ROAD_EDGE = "#c9cdd0"
     ROUNDABOUT_APRON = "#c6a96b"
     ROUNDABOUT_ISLAND = "#67884b"
+    SHRUB_FOLIAGE = ("#497344", "#517c48", "#5b874e", "#669153")
+    ROUNDABOUT_PAVERS = ("#afa696", "#b8ae9e", "#b3aa9a")
     ROUNDABOUT_ISLAND_OUTLINE = "#e6dfbe"
+    STOP_RED = "#bc302d"
     ROAD_MARKING = "#f7f7f2"
     LANE_MARKING = "#f4f0bd"
     LANE_LABEL = "#d9dde0"

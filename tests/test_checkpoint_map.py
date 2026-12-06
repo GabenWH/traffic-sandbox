@@ -84,6 +84,7 @@ class MapCheckpointTests(unittest.TestCase):
         lot = copy.deepcopy(world['parking_lots'][0])
         self.assertTrue(lot['spaces'])
         lot['id'] = 'second-lot'
+        lot['elevation'] = 43.5
         world['parking_lots'].append(lot)
         db = self.database()
         write_map(db, state)

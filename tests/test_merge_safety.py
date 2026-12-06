@@ -37,7 +37,7 @@ class MergeSafetyTests(unittest.TestCase):
         self.assertTrue(_gap_at_arrival(slow,0,6,.8))
         self.assertFalse(_gap_at_arrival(accelerating,0,6,.8))
 
-    def test_yield_line_is_inside_entry_but_clear_of_circulating_bodies(self):
+    def test_yield_line_is_set_back_on_the_approach_and_clear_of_circulating_bodies(self):
         import json,math
         from pathlib import Path
         from types import SimpleNamespace
@@ -51,7 +51,10 @@ class MergeSafetyTests(unittest.TestCase):
             traffic=TestTrafficSimulation()
             car=traffic.spawn_car(city,source,city.cul_de_sacs[(i+1)%4])
             entry=car.controlled_movements[0]
-            self.assertGreater(getattr(entry[2],'control_offset',0),2)
+            self.assertAlmostEqual(entry[2].control_offset, -6.0)
+            from roundabouts import yield_mark
+            car.distance = entry[0]; car.advance(0)
+            self.assertLess(math.dist(car.position, yield_mark(entry[2])[0]), .01)
             car.distance=entry[0]-car.length/2;car.advance(0)
             for step in range(360):
                 angle=math.radians(step)

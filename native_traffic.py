@@ -311,6 +311,11 @@ class NativeTrafficEngine:
         route_edges = getattr(getattr(car, 'route', None), 'edges', ())
         flags = (int(bool(route_edges and route_edges[-1].kind == 'route_endpoint'))
                  | (int(bool(route_edges and route_edges[0].kind == 'route_endpoint')) << 1))
+        nodes = getattr(getattr(car, 'route', None), 'nodes', ())
+        if nodes and isinstance(nodes[0],tuple) and nodes[0][:1] == ('curb',):
+            flags |= 4
+        if nodes and isinstance(nodes[-1],tuple) and nodes[-1][:1] == ('curb',):
+            flags |= 8
         # Compact value keys deduplicate separately materialized paths without
         # keeping their Python object graphs alive.
         signature = (point_signature, bytes(sections), bytes(movements), flags)

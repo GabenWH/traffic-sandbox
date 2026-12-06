@@ -434,6 +434,8 @@ class Lane:
     lane_index: int = 0
     speed_limit_mph: float | None = None
 
+    right_only: bool = False
+
     def __post_init__(self):
         from numpy_storage import packed_points
         self.points=packed_points(self.points)
@@ -714,6 +716,7 @@ class Road(Buildable):
                 "direction": lane.direction,
                 "index": lane.lane_index,
                 "following_gap": lane.following_gap,
+                "right_only": lane.right_only and lane.direction == "reverse",
             }
             for lane in self.lanes
         ])
@@ -736,7 +739,9 @@ class Road(Buildable):
                 self.active_work.scaled(second_fraction) if self.active_work is not None else None
             ),
         )
-        second.rebuild_lanes()
+        second.rebuild_lanes([{"direction": lane.direction, "index": lane.lane_index,
+                               "right_only": True} for lane in self.lanes
+                              if lane.right_only and lane.direction == "forward"])
         return first, second
 
     def inspection_properties(self) -> tuple[CityInspectionProperty, ...]:
@@ -812,6 +817,7 @@ class Road(Buildable):
                     name=str(details.get("name", default_name)),
                     points=points,
                     exit=points[-1],
+                    right_only=details.get("right_only", False),
                     following_gap=float(details.get("following_gap", 85.0)),
                     road_id=self.id,
                     direction=direction,
@@ -898,7 +904,7 @@ class LaneConnection(CityObject):
     # extra role for signals and a shared target lane for generic merge checks.
     roundabout_role: str = ""
     merge_target: tuple[str, str] | None = None
-    control_offset: float = 0.0  # Distance into the connector to its yield line.
+    control_offset: float = 0.0  # Signed distance from connector start to its yield line.
     # Derived when the vehicle layer is compiled. The shared token and index
     # identify movements from the same intersection/network generation.
     _conflict_group: object | None = field(default=None, init=False, repr=False, compare=False)
@@ -979,6 +985,7 @@ class Intersection(CityObject):
     validation_issues: tuple[str, ...] | None = field(default=None, init=False, repr=False, compare=False)
     _validation_key: tuple | None = field(default=None, init=False, repr=False, compare=False)
     _validate_in_city: WeakMethod | None = field(default=None, init=False, repr=False, compare=False)
+    show_markings: bool = True
 
     @property
     def inspection_title(self) -> str:

@@ -25,6 +25,7 @@ void check_finite(double x) { require(std::isfinite(x), "nonfinite native input"
 double clamp(double x, double lo, double hi) { return std::max(lo, std::min(hi, x)); }
 struct Route {
     bool terminal_flexible=false, start_flexible=false;
+    bool curb_departure=false, curb_arrival=false;
     bool private_lane_alternative=false;
     bool sections_ordered_by_start=true;
     std::vector<NTPoint> points;
@@ -416,6 +417,17 @@ public:
     double cruise(Car& c) {
         double mph=c.s.cap<0?speed:std::min(speed,c.s.cap), v=mph*22/15;
         auto& sections=route(c).sections;
+        const auto& r=route(c);
+        if (!sections.empty()) {
+            const double crawl=6*22.0/15;
+            if (r.curb_departure && c.s.distance < sections.front().end)
+                v=std::min(v,crawl);
+            if (r.curb_arrival) {
+                double ahead=std::max(0.,sections.back().start-c.s.distance);
+                v=std::min(v,std::sqrt(crawl*crawl+24*ahead));
+                v=std::min(v,std::sqrt(std::max(.25,20*(r.length-c.s.distance))));
+            }
+        }
         // Road limits share the canonical occupancy keys for all vehicle types.
         auto first=std::upper_bound(sections.begin(),sections.end(),c.s.distance,
             [](double distance,const NTSection& section){return distance<section.end;});
@@ -1194,10 +1206,24 @@ public:
                 where.first!=stopped->second.key || std::abs(where.second-stopped->second.position)>1e-6) return false;
             candidate.s.speed=0;
         }
+        if(routes[s.route].curb_departure) candidate.s.speed=0;
         if(!key_speeds.empty()) candidate.s.speed=std::min(candidate.s.speed,cruise(candidate));
         for(auto& pair:cars) if(overlaps(candidate,*pair.second)) return false;
         for(auto& pair:obstacles) if(pair.first!=id && overlaps(candidate,*pair.second.car)) return false;
         index_current();
+        if(routes[s.route].curb_departure) {
+            // A car is still at the curb at admission. Reserve a rear gap on
+            // the adjacent lane before it begins to move sideways into traffic.
+            auto [key,station]=occupancy(candidate);
+            auto stream=lanes.find(key);
+            if(stream!=lanes.end()) for(const auto& entry:stream->second) {
+                if(entry.position>station) break;
+                const auto& rear=*entry.car;
+                double clearance=station-entry.position-(rear.s.length+s.length)/2;
+                if(clearance < 8 + rear.s.speed*1.5 + rear.s.speed*rear.s.speed/32)
+                    return false;
+            }
+        }
         if(room_blocked(candidate,s.distance,22,22+s.length)) return false;
         insert(candidate.s,id);remove_obstacle(id);return true;
     }
@@ -1563,7 +1589,7 @@ int nt_restore_lane_change(void* p,const NTLaneChange* state){return guarded([&]
 }
 
 extern "C" {
-int nt_route_terminal(void* p,int route,int flexible){return guarded([&]{auto& r=engine(p).routes.at(route);r.terminal_flexible=(flexible&1)!=0;r.start_flexible=(flexible&2)!=0;return 0;});}
+int nt_route_terminal(void* p,int route,int flexible){return guarded([&]{auto& r=engine(p).routes.at(route);r.terminal_flexible=(flexible&1)!=0;r.start_flexible=(flexible&2)!=0;r.curb_departure=(flexible&4)!=0;r.curb_arrival=(flexible&8)!=0;return 0;});}
 int nt_lane_change_state(void* p,int h,NTLaneChange* out){return guarded([&]{auto& c=engine(p).shared_car(h);require(out,"missing lane state");
     *out={h,c.s.route,c.lane_source,c.lane_target,c.lane_source_distance,c.lane_elapsed,c.lane_duration,c.lane_cooldown,0,0};return 0;});}
 }

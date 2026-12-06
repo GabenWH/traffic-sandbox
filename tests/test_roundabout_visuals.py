@@ -7,6 +7,61 @@ from models import Intersection, IntersectionKind
 
 
 class RoundaboutVisualTests(unittest.TestCase):
+    def test_channelized_saves_route_every_arm_through_the_ring(self):
+        import json
+        from pathlib import Path
+        from persistence import world_from_dict
+        from traffic_testbed import TestTrafficSimulation
+
+        saves = Path(__file__).resolve().parents[1] / "saves"
+        for size in ("compact", "rural"):
+            city = world_from_dict(json.loads((saves / f"roundabout-{size}.json").read_text())).city_map
+            self.assertEqual(len(city.cul_de_sacs), 4)
+            for source in city.cul_de_sacs:
+                for destination in city.cul_de_sacs:
+                    if source is destination:
+                        continue
+                    with self.subTest(size=size, source=source.id, destination=destination.id):
+                        car = TestTrafficSimulation().spawn_car(city, source, destination)
+                        self.assertIsNotNone(car)
+                        movements = [conn for _, _, conn in car.controlled_movements
+                                     if conn.roundabout_role]
+                        self.assertEqual([conn.roundabout_role for conn in movements], ["entry", "exit"])
+                        self.assertTrue(movements[0].source_output.road.id.endswith("-entry"))
+                        self.assertTrue(movements[1].destination_input.road.id.endswith("-exit"))
+
+    def test_yield_teeth_cover_each_incoming_lane(self):
+        from city import CityMap, Terrain
+        from mobility import VEHICLE_LAYER
+        from roundabouts import entry_markings
+
+        city = CityMap(terrain=Terrain(trees=[]))
+        city.add_road([(0, 200), (400, 200)], forward_lane_count=2, reverse_lane_count=2)
+        city.add_road([(200, 0), (200, 400)])
+        junction = city.standard_intersections[0]
+        junction.kind = IntersectionKind.ROUNDABOUT
+        city.rebuild_mobility_network()
+        paint = list(entry_markings(junction, city.mobility.layers[VEHICLE_LAYER].graph))
+        teeth = [triangle for kind, triangle in paint if kind == "yield"]
+        self.assertEqual(len(teeth), 6 * 3)
+        self.assertTrue(all(len(triangle) == 3 for triangle in teeth))
+        self.assertEqual(sum(kind == "splitter" for kind, _ in paint), 4)
+
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+        from ui_tools.tools.inspect_tool import inspection_rows
+        host = SimpleNamespace(unit_system="imperial", redraw_world=Mock())
+        _, rows = inspection_rows(host, junction)
+        toggle = next(row for row in rows if row.label == "Intersection markings")
+        graph = city.mobility.layers[VEHICLE_LAYER].graph
+        controls = [c.control for c in junction.lane_connections]
+        toggle.apply("0")
+        self.assertEqual(list(entry_markings(junction, graph)), [])
+        toggle.apply("1")
+        self.assertEqual(list(entry_markings(junction, graph)), paint)
+        self.assertIs(graph, city.mobility.layers[VEHICLE_LAYER].graph)
+        self.assertEqual(controls, [c.control for c in junction.lane_connections])
+
     def test_custom_ring_radius_controls_every_circulating_arc(self) -> None:
         from city import CityMap, Terrain
         from mobility import VEHICLE_LAYER

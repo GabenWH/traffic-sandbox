@@ -163,6 +163,19 @@ class ParkingLayoutTests(unittest.TestCase):
         self.assertEqual(city.parking_lots[0].road_id,'motor')
         self.assertIsNotNone(parking_access(city,city.parking_lots[0]))
 
+    def test_surveyed_home_driveway_uses_frontage_elevation(self):
+        from parking_layout import ensure_parking, parking_access
+        city = CityMap(width=1000, height=800, terrain=Terrain(trees=[]))
+        city.add_road([(20,100),(950,100)], road_id='street', elevations=[40,60])
+        city.buildings.append(Building('Home', Parcel(200,170,40,40), residents=4))
+        ensure_parking(city, ground_road_ids={'street'})
+        lot, = city.parking_lots
+        self.assertEqual(lot.road_id, 'street')
+        self.assertAlmostEqual(lot.elevation, city.roads[0].elevation_at(lot.driveway[-1]))
+        self.assertIsNotNone(parking_access(city, lot))
+        self.assertEqual(len(lot.spaces), 2)
+        self.assertTrue(all(':home:' in space.id for space in lot.spaces))
+
     def test_ground_parking_does_not_claim_access_to_an_elevated_bridge(self):
         from parking_layout import ensure_parking,parking_access
         city = CityMap(width=1000,height=800,terrain=Terrain(trees=[]))
