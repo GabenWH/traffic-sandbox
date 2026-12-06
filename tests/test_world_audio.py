@@ -101,6 +101,36 @@ class WorldAudioTests(unittest.TestCase):
         self.assertIsNone(audio.prepare(None, True))
         audio.close()
 
+    def test_wide_expressway_adds_close_road_noise(self):
+        from ui.world_audio import Soundscape
+        road = SimpleNamespace(name="Road", speed_limit_mph=50, centerline=[(0,0),(500,0)],
+                               forward_lane_count=2, reverse_lane_count=2)
+        city = SimpleNamespace(roads=[road], terrain=SimpleNamespace(trees=[]))
+        arterial = Soundscape(city)
+        road.forward_lane_count = road.reverse_lane_count = 4
+        expressway = Soundscape(city)
+        self.assertGreater(expressway.levels(100, 30, 8, False)[1],
+                           arterial.levels(100, 30, 8, False)[1])
+        self.assertEqual(expressway.levels(100, 350, 8, False), arterial.levels(100, 350, 8, False))
+
+    def test_cycle_voices_follow_nearest_moving_riders_and_clear(self):
+        from unittest.mock import Mock
+        from ui.world_audio import Voice, WorldAudio
+        audio = WorldAudio(SimpleNamespace(sfxManagerList=[]))
+        audio.active = True
+        audio.listener = (0, 0, 4)
+        for i in range(2):
+            sound = Mock()
+            sound.length.return_value = 2
+            audio.cycles.append(Voice(sound))
+        audio.mix_cycles([(i, i*10, 0, 15) for i in range(9)])
+        self.assertEqual({v.key for v in audio.cycles}, {0, 1})
+        audio.listener = (80, 0, 4)
+        audio.mix_cycles([(i, i*10, 0, 15) for i in range(9)])
+        self.assertEqual({v.key for v in audio.cycles}, {7, 8})
+        audio.stop()
+        self.assertTrue(all(v.key is None for v in audio.cycles))
+
     def test_engine_load_at_equal_speed(self):
         from ui.world_audio import EngineVoice
         def approach(old):

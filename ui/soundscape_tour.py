@@ -11,7 +11,8 @@ def play_demo(game, state):
     from world_file import read_world_file
     track = state.get("soundscape_tour")
     if isinstance(track, dict) and "districts" in track:
-        if state == read_world_file(MAP.with_name("dense-city.json")):
+        name = "six-streets.json" if track.get("tour") == "six-streets" else "dense-city.json"
+        if state == read_world_file(MAP.with_name(name)):
             from .dense_city_tour import play_districts
             play_districts(game, track)
         return

@@ -38,3 +38,9 @@ The engine timbre, distant traffic and gusts are synthesized placeholders. Walke
 ## Automatic soundscape tour
 
 Run `./demos/play-soundscape` on GraceLinuxBox, or open `demos/soundscape-tour.json` using File → Load on this branch. The title bar names each shot. The 71-second tour follows a red car through three all-way stops and then cuts to distant highway traffic. Listen for the falling engine note on approach, idle at the line, and rising revs on departure. Later shots pull away from the same car and return. It visits open grass, a stand of trees, a moving pedestrian, and a highway before pulling up into the native map view. The open ground and trees use different levels of the same synthesized wind loop. Reopen the demo to replay it. Its camera sequence is stored under `soundscape_tour` in the map.
+
+## Six streets listening tour
+
+Run `demos/play-six-streets`. Each stop lasts twelve seconds at the same master volume. The FDR path stages ten walker and ten car arrivals beside an eight-lane roadway. The stronger road bed masks most heel strikes. Downtown Manhattan follows the first car past fifteen walkers and three scheduled cars. The Dutch junction stages eleven cyclists, two people crossing on foot and two motor vehicles. The park footpath isolates one walker near trees, the neighborhood stop sign isolates braking and pulling away, and the car-free cycleway sends riders past in small groups.
+
+The cyclists follow authored trajectories in these demos. Their mono tire/freewheel loops use at most two nearby positional voices. The other motor vehicles use the normal traffic simulation. The reference recordings informed the staging and mix. The audio assets and their origins are listed in `assets/world_audio/SOURCES.md`.

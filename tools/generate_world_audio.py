@@ -1,4 +1,4 @@
-"""Regenerate the three original mono placeholder loops. Requires NumPy."""
+"""Regenerate the original mono placeholder loops. Requires NumPy."""
 from pathlib import Path
 import wave
 
@@ -37,3 +37,6 @@ if __name__ == '__main__':
     phase = 37*t + .13*np.sin(2*t)
     engine = np.sin(phase) + .72*np.sin(2*phase) + .44*np.sin(4*phase)
     write('engine', engine + .24*noise(2, 65, 520) + .12*noise(2, 450, 1550))
+    # Quiet tire texture with the periodic ratchet of a coasting freewheel.
+    ratchet = (.5 + .5*np.cos(31*t))**9
+    write('bicycle', .42*noise(2, 450, 2900) + ratchet*.34*noise(2, 1600, 5400))

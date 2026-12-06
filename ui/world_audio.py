@@ -24,6 +24,7 @@ class Soundscape:
     def __init__(self, city):
         self.trees = {(floor(x/CELL), floor(y/CELL)) for x, y in city.terrain.trees}
         self.roads = set()
+        self.expressways = set()
         for road in city.roads:
             # A drivable road stays in the sound field until removed from the map.
             major = (road.forward_lane_count + road.reverse_lane_count >= 4
@@ -35,7 +36,10 @@ class Soundscape:
                     dx, dy = bx-x, by-y
                     count = max(1, ceil(hypot(dx,dy)/(CELL/2)))
                     for i in range(count+1):
-                        self.roads.add((floor((x+dx*i/count)/CELL), floor((y+dy*i/count)/CELL)))
+                        cell = (floor((x+dx*i/count)/CELL), floor((y+dy*i/count)/CELL))
+                        self.roads.add(cell)
+                        if road.forward_lane_count + road.reverse_lane_count >= 6:
+                            self.expressways.add(cell)
 
     @staticmethod
     def proximity(cells, x, y, radius):
@@ -54,7 +58,8 @@ class Soundscape:
         trees = self.proximity(self.trees, x, y, 150)
         scale = (.42 if overview else 1.) / (1 + max(0., height-30)/950)
         wind = .25 * (.17 + .16*(1-road) + .19*trees)
-        return wind*scale, .57*road*scale
+        expressway = self.proximity(self.expressways, x, y, 180) if self.expressways else 0.
+        return wind*scale, (.57*road + .36*expressway)*scale
 
 
 class Strides:
@@ -132,12 +137,17 @@ class WorldAudio:
     def __init__(self, base, asset_dir=ASSETS):
         from panda3d.core import Filename
 
+        self.asset_dir = asset_dir
         self.manager = base.sfxManagerList[0] if base.sfxManagerList else None
         self.available = bool(self.manager and self.manager.isValid()
                               and self.manager.getType().getName() != "NullAudioManager")
         self.beds = {}
         self.engines = []
         self.steps = []
+        self.cycles = []
+        self.listener = None
+        self.cycle_request = None
+        self.step_mask = 1.
         self.requests = []
         self.strides = Strides()
         self.map_key = self.field = None
@@ -157,6 +167,41 @@ class WorldAudio:
                     self.requests.append(base.loader.loadSfx(filenames, positional=name in ('engine','stone'),
                                                              callback=self._loaded, extraArgs=[name]))
 
+    def load_cycle_sound(self, base):
+        from panda3d.core import Filename
+        path = self.asset_dir / "bicycle.wav"
+        if self.available and self.cycle_request is None and path.is_file():
+            filename = str(Filename.fromOsSpecific(str(path)))
+            self.cycle_request = base.loader.loadSfx([filename]*2, positional=True,
+                                                      callback=self._loaded, extraArgs=["bicycle"])
+            self.requests.append(self.cycle_request)
+
+    def mix_cycles(self, riders):
+        # Only demo cyclists use these two pooled positional tire/freewheel loops.
+        nearest = []
+        if self.active and self.listener and self.cycles:
+            lx, ly, lz = self.listener
+            for key, x, y, speed in riders:
+                distance = sqrt((x-lx)**2 + (y-ly)**2 + (2-lz)**2)
+                if distance < 92:
+                    nearest.append((distance, key, x, y, speed))
+        selected = {row[1]: row for row in sorted(nearest)[:len(self.cycles)]}
+        for voice in self.cycles:
+            if voice.key not in selected and voice.key is not None:
+                voice.sound.stop()
+                voice.key = None
+        for distance, key, x, y, speed in selected.values():
+            voice = next((v for v in self.cycles if v.key == key), None)
+            if voice is None:
+                voice = next(v for v in self.cycles if v.key is None)
+            voice.sound.set3dAttributes(x, -y, 2, 0, 0, 0)
+            voice.sound.setVolume(.28 * clamp((92-distance)/70))
+            voice.sound.setPlayRate(.82 + speed/58)
+            if voice.key is None:
+                voice.sound.setTime((key%7)/7 * voice.sound.length())
+                voice.sound.play()
+                voice.key = key
+
     @property
     def volume(self):
         return self._volume
@@ -175,6 +220,9 @@ class WorldAudio:
             sound.setVolume(0)
             if name in ("wind", "traffic"):
                 self.beds[name] = Voice(sound)
+            elif name == "bicycle":
+                sound.set3dMinDistance(10)
+                self.cycles.append(Voice(sound))
             elif name == "engine":
                 sound.set3dMinDistance(24)
                 self.engines.append(EngineVoice(sound))
@@ -191,7 +239,7 @@ class WorldAudio:
 
     def stop(self):
         if self.active:
-            for v in (*self.beds.values(), *self.engines):
+            for v in (*self.beds.values(), *self.engines, *self.cycles):
                 v.sound.stop()
                 v.gain = v.target = 0.
                 v.key = None
@@ -199,13 +247,14 @@ class WorldAudio:
                 sound.stop()
         self.active = self.sampled = False
         self.next_sample = 0.
+        self.listener = None
         self.strides.retain(set())
         self.contacts.clear()
         self.last_walk_sample = None
 
     def prepare(self, view, running):
         """Set targets and optionally ask the upcoming native draw for nearby actors."""
-        if not (running and self.available and self.field and (self.beds or self.engines or self.steps)
+        if not (running and self.available and self.field and (self.beds or self.engines or self.steps or self.cycles)
                 and not self.muted and self.volume > 0
                 and view.frame.winfo_ismapped() and view.base.camera):
             if self.active:
@@ -235,12 +284,15 @@ class WorldAudio:
         for name, target in (("wind", wind), ("traffic", traffic)):
             if name in self.beds:
                 self.beds[name].target = target
-        if overview or orbit.distance > 520 or not (self.engines or self.steps):
+        self.step_mask = 1 - .72*clamp((traffic-.53)/.4)
+        self.listener = None
+        if overview or orbit.distance > 520 or not (self.engines or self.steps or self.cycles):
             return None
 
         # Virtual microphone partway up the orbit boom, facing with the camera.
         # Elevation and slant distance both separate the street from a high view.
         lx, ly, lz = tx+.42*(cx-tx), ty+.42*(cy-ty), tz+5+.48*(cz-tz)
+        self.listener = (lx, ly, lz)
         quat = view.base.camera.getQuat(view.base.render)
         self.manager.audio3dSetListenerAttributes(lx,-ly,lz, 0,0,0, *quat.getForward(), *quat.getUp())
         return AudioQuery(x=lx, y=ly, z=lz)
@@ -287,7 +339,7 @@ class WorldAudio:
             variation = (p.id * .381966 + contact * .754878) % 1
             distance = sqrt(p.distance2)
             gain = .63 * clamp((78-distance)/45) * (.93 + .07*variation)
-            gain *= (1., .71, .48, .34)[rank]
+            gain *= self.step_mask * (1., .71, .48, .34)[rank]
             pitch = .93 + .14*((p.id * .414214) % 1) + .04*(variation-.5)
             self.contacts.append((now + fraction*interval, p.id, p.x, p.y, p.z, gain, pitch))
         self.contacts.sort()
@@ -337,6 +389,7 @@ class WorldAudio:
             request.cancel()
         self.requests.clear()
         self.beds.clear()
+        self.cycles.clear()
         self.steps.clear()
         self.engines.clear()
         self.field = self.manager = None
