@@ -178,7 +178,8 @@ class CimDecisions:
         return self.model.propose(context)
 
     def decide(self, city, decision, participants, facts, actions, weighted, apply, *,
-               special=False, recovery=None, scores=None, legacy_options=None, trace=True, reject=None):
+               special=False, recovery=None, scores=None, legacy_options=None, trace=True, reject=None,
+               weighted_alternates=()):
         """Return True if a proposal is pending. Apply is called only on the sim thread."""
         key = 'cim_choice:' + decision + ':' + ','.join(map(str, participants))
         pending = getattr(city, '_cim_pending', {})
@@ -206,7 +207,15 @@ class CimDecisions:
                         chosen, source = proposed, 'local_llm'
                     else:
                         reason = 'stale_action'
-            committed = source == 'local_llm' or apply(primary)
+            committed = source == 'local_llm'
+            if not committed:
+                committed = apply(primary)
+                if not committed:
+                    for fallback in weighted_alternates:
+                        candidate = CimPlan(request.request_id, fallback).validate(request)
+                        if apply(candidate):
+                            chosen, committed = candidate, True
+                            break
             if not committed:
                 if reject is not None:
                     reject()

@@ -408,15 +408,11 @@ class CitySimulation(ServiceTown):
         weighted = actions[0].id
 
         def execute(plan):
-            action = plan[0]
-            if apply(action.target):
-                return True
-            if action.id == weighted and retries:
-                return any(apply(option.target) for option in actions[1:])
-            return False
+            return apply(plan[0].target)
 
         self._cim_policy.decide(self, decision, (person.id,), dict(origin=origin, **(facts or {})),
                                 actions, (weighted,), execute, recovery=recovery, special=special,
+                                weighted_alternates=tuple((option.id,) for option in actions[1:]) if retries else (),
                                 scores=[score if isfinite(score) else None for _, score in ranked],
                                 trace=self.cim_decisions is not None and not self.cim_decisions.replay_leisure)
         return True
