@@ -87,6 +87,16 @@ void main(){fragColor=tint;}
 std::vector<NVVertex> nv_model(const NVVisual& v){
     std::vector<NVVertex> out;
     if(v.shape==4){pawn(out);return out;}
+    if(v.shape==5) {
+        box(out,0,0,.54,.96,.97,.76,.74,.77,.78);
+        box(out,0,0,.47,.98,.97,.12,1,1,1,0);
+        for(float side:{-.485f,.485f}) {
+            for(int i=0;i<8;++i) box(out,side,(i-3.5f)*.114f,.68,.018,.076,.23,.12,.19,.24);
+        }
+        for(float end:{-.49f,.49f}) box(out,0,end,.66,.75,.016,.23,.12,.19,.24);
+        for(float y:{-.33f,.33f}) box(out,0,y,.13,.85,.17,.26,.16,.17,.18);
+        return out;
+    }
     if(v.shape==0){
         box(out,0,-.01,.40,.90,.98,.40,1,1,1,0);
         box(out,0,-.06,.80,.72,.46,.40,.10,.17,.22);
@@ -170,7 +180,7 @@ void ViewerScene::upload(std::map<std::array<int,6>,NVBatch>& groups,int kind){
 }
 
 void ViewerScene::count_geoms(){
-    stats.actor_geoms=static_cast<int>(parked_batches.size());
+    stats.actor_geoms=static_cast<int>(parked_batches.size()+rail_batches.size());
     for(const auto& entry:batches)
         if(!entry.second.instances.empty())++stats.actor_geoms;
 }

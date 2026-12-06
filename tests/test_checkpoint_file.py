@@ -62,6 +62,10 @@ class WorldCheckpointTests(unittest.TestCase):
                         if j.id == junction.id)
         self.assertFalse(loaded_junction().show_markings)
         with closing(sqlite3.connect(self.path)) as db:
+            rail_tables = db.execute("SELECT name FROM sqlite_schema WHERE type='table' AND "
+                                    "(name GLOB 'map_rail_*' OR name GLOB 'cp_rail_*')").fetchall()
+            for (name,) in rail_tables:
+                db.execute('DROP TABLE '+name)
             db.execute("DROP TABLE map_lot_elevation")
             db.execute("DROP TABLE map_right_only_lane")
             db.execute("DROP TABLE map_hidden_intersection_markings")

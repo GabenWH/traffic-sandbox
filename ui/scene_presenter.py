@@ -35,6 +35,7 @@ class ScenePresenter:
         self.parked = _ParkedPresentation(scene)
         self.road_key=None;self.roads={};self.height_cache=OrderedDict()
         self.route_revision=0
+        self.showing_trains=False
 
     def invalidate(self):
         self.metadata_key=self.road_key=None;self.height_cache.clear()
@@ -85,6 +86,10 @@ class ScenePresenter:
             self.scene.update_native(engine, simulation.elapsed_time)
         else:
             self.scene.update_native(engine, simulation.elapsed_time, audio_query)
+        rail = getattr(getattr(runtime,'transit',None),'rail',None)
+        if rail or self.showing_trains:
+            self.scene.update_trains(rail)
+            self.showing_trains = bool(rail)
 
 
 class _ParkedPresentation:

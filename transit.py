@@ -99,15 +99,18 @@ class TransitSimulation:
     network before service starts. Road edits invalidate this service; rebuilding
     routes and migrating active passengers is deliberately not implicit.
     """
-    def __init__(self, city, traffic=None):
+    def __init__(self, city, traffic=None, *, rail_service=None):
         self.city = city
-        self.traffic = traffic or RoadVehicleSimulation(update_mode='cpp', spawn_interval=10000)
+        self.traffic = traffic or RoadVehicleSimulation(update_mode='cpp', spawn_interval=10000,
+            elapsed_time=(getattr(city,'rail_network',None) or {}).get('start',0))
         self.traffic.sync_network(city)
         self.engine = self.traffic._native_backend(city).engine
         self.revision = city.mobility_revision
         self.time = self.traffic.elapsed_time
         self._riding = None
-        self._empty_service_records()
+        self._empty_service_records(rail_service)
+        if self.rail and rail_service is None:
+            self.rail.advance(self.time)
         self.events = EventHistory()
         self.walk_route_limit = 512
         self._next_geometry_trim = self.time+60
@@ -120,13 +123,17 @@ class TransitSimulation:
         # the first walker. Caches belong to this immutable network revision.
         if city.pedestrian_network.lanes:city.pedestrian_network.prepare()
 
-    def _empty_service_records(self):
+    def _empty_service_records(self, rail_service=None):
         self.stops, self.lines, self.buses, self.people = {}, {}, {}, {}
         self.legs, self.leg_lengths, self.queues = {}, {}, {}
         self.waiting_revision = getattr(self, 'waiting_revision', -1) + 1
         self.line_plans, self._next_departure = {}, {}
         self._walk_routes = OrderedDict()
         self._walk_cache = WalkingRouteCache()
+        self.rail = rail_service
+        if self.rail is None and getattr(self.city,'rail_network',None) and self.city.rail_network['trips']:
+            from native_rail import RailService
+            self.rail = RailService(self.city.rail_network,clock_origin=0)
 
     def bind_riding_store(self, shared):
         if self.people or self.buses:
@@ -273,7 +280,10 @@ class TransitSimulation:
             person.line_id,person.board_stop,person.alight_stop=legs[0]['line'],legs[0]['board'],legs[0]['alight']
         if previous is None:
             self._register_person(person)
-        self._start_walk(person, first, 'walking_to_stop' if legs else 'walking_direct')
+        rail_leg = next((pair for kind,pair in path.edges if kind=='rail'),None)
+        if rail_leg is not None:
+            self.rail.access[person.id] = rail_leg
+        self._start_walk(person, first, 'walking_to_rail' if rail_leg else 'walking_to_stop' if legs else 'walking_direct')
         return person
 
     def journey_path(self, origin, destination, *, allow_bus=True, require_bus=False):
@@ -323,9 +333,20 @@ class TransitSimulation:
                             transition.cost,transition.edge)
             graph=bus_graph;start=(start,False);goal=(goal,True)
         path=graph.find_path(start,goal)
+        if allow_bus and self.rail:
+            path = self.rail.journey(self,origin,destination,path)
         if path is None:
             raise ValueError('No walking or transit journey')
         return path
+
+    def _advance_rail(self):
+        for pid,when in self.rail.advance(self.time):
+            person = self.people[pid]
+            if when<0:
+                person.phase = 'rail_stranded'
+                self._event('rail_service_ended',person=pid)
+            else:
+                self._start_walk(person,person.final_walk,'walking_from_stop')
 
     def _start_walk(self, person, route, phase):
         person.phase = phase
@@ -374,7 +395,11 @@ class TransitSimulation:
         return waiting_person_poses(areas)
 
     def _finish_walk(self, person):
-        if person.phase == 'walking_to_stop':
+        if person.phase == 'walking_to_rail':
+            origin,destination = self.rail.access.pop(person.id)
+            self.rail.enter(person.id,self.time,origin,destination)
+            person.phase = 'on_rail'
+        elif person.phase == 'walking_to_stop':
             person.phase = 'waiting'
             self.queues[(person.line_id, person.board_stop)].append(person.id)
             self.waiting_revision += 1
@@ -538,11 +563,17 @@ class TransitSimulation:
                 # Service was just attempted. With no moving actors, a blocked
                 # berth/departure cannot change until another future event.
                 deadline = min((t for t in deadlines if t > self.time+1e-8), default=float('inf'))
+                if self.rail and self.rail.travelling:
+                    deadline = min(deadline,self.rail.next_event)
                 skip = min(remaining, deadline-self.time)
                 if skip > .05:
                     self.time += skip
                     self.traffic.elapsed_time = self.time
                     self.engine._call('nt_clock', self.time, 0.0, 0.0)
+                    if self.rail:
+                        self._advance_rail()
+                        if self.arrivals_listener and self.person_arrivals:
+                            self.arrivals_listener(self.time)
                     remaining -= skip
                     continue
             dt = min(.05, remaining)
@@ -552,6 +583,8 @@ class TransitSimulation:
             completed = {car.id for car in arrivals}
             self.vehicle_arrivals.extend(car for car in arrivals if car.id not in self.buses)
             self.time = self.traffic.elapsed_time
+            if self.rail:
+                self._advance_rail()
             for row in self.engine.completed_pedestrians():
                 if row.id in self.people:
                     self._finish_walk(self.people[row.id])

@@ -404,6 +404,9 @@ class CitySimulation(ServiceTown):
         self._once(f'return:{p.id}:{day}', end, 'return_person', p.id)
 
     def travel_seconds(self, origin, destination):
+        if self.transit.rail and getattr(self,'_rail_access_time',None)!=self.transit.time:
+            self._access_times.clear()
+            self._rail_access_time=self.transit.time
         key=(tuple(origin),tuple(destination))
         if key not in self._access_times:
             try:self._access_times[key]=self.transit.journey_path(origin,destination).cost

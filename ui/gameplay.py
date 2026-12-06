@@ -19,7 +19,8 @@ class CityGameplayMixin:
         from traffic_testbed import RoadVehicleSimulation
         from traffic_debugger import TrafficDebugger
         old=self.construction_simulation
-        traffic=RoadVehicleSimulation(update_mode='cpp',debugger=TrafficDebugger())
+        traffic=RoadVehicleSimulation(update_mode='cpp',debugger=TrafficDebugger(),
+            elapsed_time=(getattr(city,'rail_network',None) or {}).get('start',0))
         construction=ConstructionSimulation(old.resources,old.trucks,old.provider,road_vehicles=traffic)
         try:runtime=CitySimulation(city,traffic,construction)
         except Exception:
@@ -85,6 +86,9 @@ class CityGameplayMixin:
             return
         runtime=self.city_simulation
         self.canvas.delete('town-activity')
+        if getattr(runtime.transit, 'rail', None):
+            from .rail_layer import draw_trains
+            draw_trains(self,runtime.transit.rail,'town-activity')
         states=runtime.transit.engine.pedestrian_states()
         radius=max(1.5,2*self.camera_zoom)
         query = getattr(self, "map_audio_query", None)
@@ -104,15 +108,22 @@ class CityGameplayMixin:
             self.canvas.create_text(x,y-12,text=f'BUS · {waiting} waiting',fill='#634b09',tags='town-activity')
         self.canvas.create_text(12,42,anchor='nw',text=(f'Day {int(runtime.time//DAY)+1}  '
             f'{int(runtime.time%DAY//3600):02d}:{int(runtime.time%3600//60):02d}   '
-            f'{len(runtime.residents)} people · {len(runtime.households)} households'),
+            f'{len(runtime.residents)} people · {len(runtime.households)} households'+self._rail_counts(runtime)),
             fill='#243545',tags='town-activity')
+
+    def _rail_counts(self,runtime):
+        rail = getattr(runtime.transit,'rail',None)
+        if not rail:
+            return ''
+        stats = rail.stats()
+        return f" · Rail {stats['aboard']:,} aboard · {stats['waiting']:,} waiting"
 
     def draw_native_hud(self):
         runtime=self.city_simulation
         self.canvas.delete('town-activity')
         self.canvas.create_text(12,42,anchor='nw',text=(f'Day {int(runtime.time//DAY)+1}  '
             f'{int(runtime.time%DAY//3600):02d}:{int(runtime.time%3600//60):02d}   '
-            f'{len(runtime.residents)} people · {len(runtime.households)} households'),
+            f'{len(runtime.residents)} people · {len(runtime.households)} households'+self._rail_counts(runtime)),
             fill='#243545',tags='town-activity')
         self.draw_native_bus_labels()
 

@@ -2,6 +2,8 @@
 #include "spawning.h"
 #include "walking.h"
 #include "routing.h"
+#include "rail.h"
+#include "rail_trace.h"
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -1320,6 +1322,80 @@ Engine& engine(void* p) {require(p!=nullptr,"engine is closed");return *static_c
 template<class F> int guarded(F f) {try {error.clear();return f();}catch(const std::exception& e){error=e.what();return -1;}catch(...){error="native engine failure";return -1;}}
 }
 extern "C" {
+int nt_rail_trace(int nodes,const NTRouteEdge* edges,int m,const int* stops,int n,int* out,int capacity) {
+    return guarded([&]{
+        auto path=trace_rail_waypoints(nodes,edges,m,stops,n);
+        if(out && int(path.size())<=capacity) std::copy(path.begin(),path.end(),out);
+        return int(path.size());
+    });
+}
+int nt_rail_clip(const NTPoint* points,int count,const NTPoint* stops,int n,NTPoint* out,int capacity) {
+    return guarded([&]{
+        require(stops && n>=2 && out && capacity>=count+2,"invalid rail clipping buffers");
+        rail::Shape shape(points,count);
+        double first=shape.project(stops[0],0),last=first;
+        for(int i=1;i<n;++i) last=shape.project(stops[i],last);
+        if(last<=first) return 0;
+        int size=0;
+        rail::Pose pose{};
+        shape.pose(first,pose);out[size++]={pose.x,pose.y};
+        for(size_t i=1;i<shape.points.size();++i)
+            if(shape.ends[i]>first && shape.ends[i]<last) out[size++]=shape.points[i];
+        shape.pose(last,pose);out[size++]={pose.x,pose.y};
+        return size;
+    });
+}
+rail::Service* nt_rail_create(int n) {
+    try {require(n>=0,"invalid rail station count");return new rail::Service(n);}
+    catch(const std::exception& ex) {error=ex.what();return nullptr;}
+}
+void nt_rail_destroy(rail::Service* s) {delete s;}
+int nt_rail_shape(rail::Service* s,const NTPoint* p,int n) {
+    return guarded([&]{s->add_shape(p,n);return 0;});
+}
+int nt_rail_pattern(rail::Service* s,int shape,int color,const int* stops,const NTPoint* p,int n) {
+    return guarded([&]{s->add_pattern(shape,color,stops,p,n);return 0;});
+}
+int nt_rail_schedule(rail::Service* s,const rail::Timing* times,int n) {
+    return guarded([&]{s->add_schedule(times,n);return 0;});
+}
+int nt_rail_trip(rail::Service* s,int pattern,int schedule,int start,int capacity) {
+    return guarded([&]{s->add_trip(pattern,schedule,start,capacity);return 0;});
+}
+int nt_rail_demand(rail::Service* s,int from,int to,int time,int count) {
+    return guarded([&]{s->add_demand(from,to,time,count);return 0;});
+}
+int nt_rail_hour(rail::Service* s,int from,int to,int start,int count,int seed) {
+    return guarded([&]{s->add_hour(from,to,start,count,seed);return 0;});
+}
+double nt_rail_next(const rail::Service* s) {return s->next_time();}
+int nt_rail_finish(rail::Service* s,const rail::Transfer* links,int n) {
+    return guarded([&]{s->finish(links,n);return 0;});
+}
+int nt_rail_quote(rail::Service* s,int from,int to,double ready) {
+    return guarded([&]{return s->quote(from,to,ready)+1;});
+}
+int nt_rail_journey(rail::Service* s,const rail::Access* starts,int n,const rail::Access* ends,int m,
+                    double now,double ceiling,rail::Journey* out) {
+    return guarded([&]{require(out,"missing rail journey output");*out=s->journey(starts,n,ends,m,now,ceiling);return 0;});
+}
+int nt_rail_enter(rail::Service* s,int from,int to,int id,double ready) {
+    return guarded([&]{s->enter(from,to,id,ready);return 0;});
+}
+int nt_rail_advance(rail::Service* s,double until) {
+    return guarded([&]{s->advance(until);return 0;});
+}
+int nt_rail_results(rail::Service* s,rail::Service::Result* out,int n) {
+    return guarded([&]{
+        int count=int(s->results.size());
+        if(out && n>=count) {std::copy(s->results.begin(),s->results.end(),out);s->results.clear();}
+        return count;
+    });
+}
+void nt_rail_stats(const rail::Service* s,rail::Stats* out) {*out=s->stats;}
+int nt_rail_poses(const rail::Service* s,int consist,rail::Pose* out,int n) {
+    return guarded([&]{return s->poses(consist!=0,out,n);});
+}
 void* nt_routing_graph(int nodes,const NTRouteEdge* edges,int count) {
     try {error.clear();return new RoutingGraphOwner(std::make_shared<RoutingGraph>(nodes,edges,count));}
     catch(const std::exception& ex) {error=ex.what();return nullptr;}

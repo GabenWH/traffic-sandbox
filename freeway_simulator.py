@@ -18,13 +18,13 @@ def parse_args(argv=None):
     world = parser.add_mutually_exclusive_group()
     world.add_argument('--open-map', type=Path, metavar='PATH',
                        help='Open a saved SQLite or JSON map at startup')
-    world.add_argument('--scenario', choices=('arcata', 'owned'),
-                       help='Generate an Arcata or owned-car workday and display it')
+    world.add_argument('--scenario', choices=('arcata', 'owned', 'manhattan'),
+                       help='Open the Arcata, owned-car or Manhattan scenario')
     parser.add_argument('--households', type=int, metavar='N',
                         help='Number of households in a generated scenario (default: 16000)')
     options = parser.parse_args(argv)
-    if options.households is not None and (not options.scenario or options.households < 1):
-        parser.error('--households requires --scenario and a positive count')
+    if options.households is not None and (options.scenario not in ('arcata','owned') or options.households < 1):
+        parser.error('--households requires the arcata or owned scenario and a positive count')
     if options.households is None:
         options.households = 16000
     return options
@@ -73,6 +73,9 @@ def main(argv=None):
     try:
         if options.open_map is not None:
             game.load_state(options.open_map)
+        elif options.scenario == 'manhattan':
+            from tools.import_rail_map import manhattan_map
+            game.load_state(manhattan_map())
         elif options.scenario is not None:
             install_scenario(game, options.scenario, options.households)
     except (ValueError, OSError, RuntimeError) as error:

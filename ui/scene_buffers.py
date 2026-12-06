@@ -326,6 +326,12 @@ def compile_city(city):
         buf.line([(x+12,y-14,34),(x+12,y+14,34)],'#ffd166')
         buf.line([(x-18,y,1),(x+5,y,1),(x-3,y-8,1)],'#ffd166')
         buf.line([(x+5,y,1),(x-3,y+8,1)],'#ffd166')
+    if getattr(city,'rail_network',None):
+        from .rail_layer import tracks
+        for points,color,_ in tracks(city):
+            buf.stroke([(x,y,1.5) for x,y in points],color,width=7)
+        for _,_,x,y in city.rail_network['stations']:
+            buf.disc(x,y,1.8,15,'#f8fafc')
     return buf.arrays()
 
 

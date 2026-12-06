@@ -25,7 +25,7 @@ COLUMNS = {
     'park_unmet':'time destination reason wait_seconds ?recoverable',
 }
 COLUMNS = {k:[(f.lstrip('@?'), f[0]) for f in v.split()] for k,v in COLUMNS.items()}
-TRANSPORT = 'time actors walkers people buses stops lines line_plans queues next_departure claims arrivals rng sources source_times spawned spawn_interval max_cars vehicle_arrivals person_arrivals'
+TRANSPORT = 'rail time actors walkers people buses stops lines line_plans queues next_departure claims arrivals rng sources source_times spawned spawn_interval max_cars vehicle_arrivals person_arrivals'
 PARKING = 'plans waits counts last_unmet serial preferences'
 RESUME = ('suspended_walkers','resuming_vehicles','resuming_buses')
 # Smaller bound for fixed-format RNG. Larger plots/route coordinates are single
@@ -280,6 +280,12 @@ def write_transport(db,state):
         _record(db,'settings',scalar,meta={'singleton':1})
         _geometry(db,state,t)
         _write_service(db,t)
+        if 'rail' in t:
+            for name,table in [('access','access'),('history','entry')]:
+                for i,row in enumerate(t['rail'][name]):
+                    _insert(db,'cp_rail_'+table,dict(zip(
+                        ('seq','person','origin','destination') if name=='access' else
+                        ('seq','time','person','origin','destination'),(i,*row),strict=True)))
         _write_motion(db,t,_construction_links(state.get('construction',{}).get('trips',[])))
     if 'parking' in game.get('commutes',{}):
         _write_parking(db,game['commutes']['parking'])
@@ -404,7 +410,11 @@ def read_transport(db,state):
     if header is None and db.execute("SELECT 1 FROM cp_transport_shape WHERE section='transport'").fetchone():
         raise ValueError('Missing transport checkpoint settings')
     if header is not None:
-        t = _project(db,'transport',dict(**_decode('settings',header),**_read_service(db),**_read_motion(db)))
+        rail = {}
+        if 'rail' in state['world']:
+            rail = {name:[list(r[1:]) for r in db.execute('SELECT * FROM cp_rail_'+table+' ORDER BY seq')]
+                    for name,table in [('access','access'),('history','entry')]}
+        t = _project(db,'transport',dict(rail=rail,**_decode('settings',header),**_read_service(db),**_read_motion(db)))
         if t is None:
             raise ValueError('Missing transport checkpoint header')
         saved_riders(t)

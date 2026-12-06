@@ -139,7 +139,7 @@ def dump_transport(transit, managed=None):
         data['origin'], data['destination'] = tuple(p.origin), tuple(p.destination)
         data['bus_id'] = riding.get(p.id)
         data['final_walk']=_walk_dump(p.final_walk);people.append(data)
-    return dict(time=transit.time,actors=actors,walkers=walkers,people=people,buses=buses,
+    return dict(**({'rail':transit.rail.snapshot()} if transit.rail else {}),time=transit.time,actors=actors,walkers=walkers,people=people,buses=buses,
         stops=[dict(id=s.id,lane=s.road_position.lane.id,distance=s.road_position.distance,walk_point=tuple(s.walk_point))
                for s in transit.stops.values()],lines=[asdict(l) for l in transit.lines.values()],
         line_plans=[asdict(l) for l in transit.line_plans.values()],
@@ -183,6 +183,8 @@ def _restore_transport(transit,data):
     traffic = transit.traffic
     index=_links(transit.city);lanes,connections,ports,_=index
     transit.time=traffic.elapsed_time=float(data['time'])
+    if transit.rail:
+        transit.rail.restore(data.get('rail',{}),transit.time)
     for stop in data['stops']:
         transit.add_stop(BusStop(stop['id'],lane_position_at_distance(lanes[stop['lane']],stop['distance']),tuple(stop['walk_point'])))
     for line in data.get('line_plans',data['lines']):
@@ -461,7 +463,7 @@ def rebind_transport(city):
     if city.construction is not None:
         city.construction.clear_trips(preserve_deconstruction=True)
     traffic.clear_vehicles();traffic.sync_network(city.city)
-    city.transit=TransitSimulation(city.city,traffic)
+    city.transit=TransitSimulation(city.city,traffic,rail_service=old.rail)
     city.transit._riding = old.riding
     city.transit.time=city.time;traffic.elapsed_time=city.time
     city.transit.engine._call('nt_clock',city.time,0.0,0.0)
@@ -501,9 +503,11 @@ def rebind_transport(city):
         values['itinerary'] = deepcopy(info.get('itinerary', []))
         values.pop('bus_id', None)
         person=Passenger(**values)
-        if person.phase in ('riding', 'arrived'):
+        if person.phase in ('riding', 'arrived', 'on_rail', 'rail_stranded'):
             city.transit._register_person(person)
             continue
+        if old.rail:
+            old.rail.access.pop(person.id,None)
         origin=walkers.get(person.id,{}).get('position')
         if origin is None:
             stop=old.stops.get(person.board_stop);origin=stop.walk_point if stop else person.origin

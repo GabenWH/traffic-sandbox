@@ -64,14 +64,20 @@ def parse_boundary(path: Path) -> tuple[list[list[tuple[float, float]]], list[li
         way.attrib["id"]: [nd.attrib["ref"] for nd in way.findall("nd")]
         for way in root.findall("way")
     }
-    relation = None
+    boundaries = []
     for candidate in root.findall("relation"):
         tags = {tag.attrib["k"]: tag.attrib["v"] for tag in candidate.findall("tag")}
-        if tags.get("name") == "Arcata" and tags.get("boundary") == "administrative":
-            relation = candidate
-            break
-    if relation is None:
-        raise RuntimeError("Arcata administrative boundary relation is missing from its OSM XML")
+        if tags.get("boundary") == "administrative":
+            boundaries.append((tags.get("name"), candidate))
+    if not boundaries:
+        raise RuntimeError("Administrative boundary relation is missing from its OSM XML")
+    if len(boundaries) == 1:
+        relation = boundaries[0][1]
+    else:
+        arcs = [candidate for name, candidate in boundaries if name == "Arcata"]
+        if len(arcs) != 1:
+            raise ValueError("Boundary file must identify one administrative region")
+        relation = arcs[0]
     tags = {tag.attrib["k"]: tag.attrib["v"] for tag in relation.findall("tag")}
     members: dict[str, list[list[str]]] = {"outer": [], "inner": []}
     for member in relation.findall("member"):
@@ -115,7 +121,7 @@ def parse_boundary(path: Path) -> tuple[list[list[tuple[float, float]]], list[li
                     part.reverse()
                     chain = part[:-1] + chain
             if chain[0] != chain[-1]:
-                raise RuntimeError("Could not stitch a closed ring in Arcata's OSM boundary")
+                raise RuntimeError("Could not stitch a closed ring in the map boundary")
             rings.append(chain)
         return rings
 
@@ -195,7 +201,7 @@ def clip_segment_to_city(
     return intervals
 
 
-def load_osm(paths: list[Path]):
+def load_osm(paths: list[Path], rail_relations=None):
     from tools.osm_elements import read_osm
     nodes: dict[str, tuple[float, float]] = {}
     ways: dict[str, dict[str, object]] = {}
@@ -208,6 +214,8 @@ def load_osm(paths: list[Path]):
             if element["type"] == "node":
                 nodes.setdefault(str(element["id"]), (float(element["lon"]), float(element["lat"])))
                 node_tags.setdefault(str(element['id']), {}).update(element.get('tags', {}))
+            elif rail_relations is not None and element["type"]=="relation" and element.get("tags",{}).get("type")=="route":
+                rail_relations[str(element["id"])]=element
             elif element["type"] == "way":
                 ways[str(element["id"])] = {
                     "nodes": [str(item) for item in element.get("nodes", [])],
@@ -232,8 +240,14 @@ def road_lanes(tags: dict[str, str]) -> tuple[int, int]:
     return forward, reverse
 
 
+def map_projection(lon0, lat0):
+    xscale = 111_320.0 * math.cos(math.radians(lat0)) * 3.28084
+    yscale = 111_132.0 * 3.28084
+    return lambda point: ((point[0]-lon0)*xscale, (point[1]-lat0)*yscale)
+
+
 def build_city(paths: list[Path], boundary_path: Path, *, building_paths=(),
-               residents_per_building: int = 4, building_progress=None) -> tuple[CityMap, list[str], dict[str, object]]:
+               residents_per_building: int = 4, building_progress=None, gtfs=None, rail_options=None, regional_feeds=()) -> tuple[CityMap, list[str], dict[str, object]]:
     from tools.osm_junctions import roundabout_components, apply_controls
     paths = list(paths)
     bundled_roads = DATA_DIR / 'arcata-roads-2026-06-01.json'
@@ -242,7 +256,8 @@ def build_city(paths: list[Path], boundary_path: Path, *, building_paths=(),
         # Geometry stays at the original snapshot coordinates, even when a
         # control node has moved since then. Apply the supplement tags last.
         paths.append(controls)
-    nodes, ways, osm_metadata, node_tags = load_osm(paths)
+    rail_relations = {}
+    nodes, ways, osm_metadata, node_tags = load_osm(paths,rail_relations)
     outer, inner, boundary_metadata = parse_boundary(boundary_path)
     boundary_points = [point for ring in outer for point in ring[:-1]]
     lat0 = sum(point[1] for point in boundary_points) / len(boundary_points)
@@ -272,11 +287,7 @@ def build_city(paths: list[Path], boundary_path: Path, *, building_paths=(),
                        if tags.get('highway') == 'mini_roundabout' or
                        tags.get('highway') == 'traffic_signals' and tags.get('crossing'))
 
-    def to_feet(point: tuple[float, float]) -> tuple[float, float]:
-        return (
-            (point[0] - lon0) * 111_320.0 * math.cos(math.radians(lat0)) * 3.28084,
-            (point[1] - lat0) * 111_132.0 * 3.28084,
-        )
+    to_feet = map_projection(lon0,lat0)
 
     collapsed, ring_ways, incomplete_rings = roundabout_components(
         selected, nodes, to_feet, in_boundary,
@@ -469,6 +480,19 @@ def build_city(paths: list[Path], boundary_path: Path, *, building_paths=(),
         metadata.setdefault('imported_homes', 0)
         metadata['building_osm_file_names'] = [Path(path).name for path in building_paths]
         metadata['residents_per_imported_home'] = residents_per_building
+    if gtfs is not None:
+        from tools.gtfs_rail import compile_feed
+        options = rail_options or {}
+        city.rail_network = compile_feed(gtfs,project=to_feet,inside=in_boundary,**options)
+        if regional_feeds:
+            from tools.gtfs_rail import append_feed
+            for agency,path,hubs in regional_feeds:
+                other = compile_feed(path,options['day'],to_feet,gateway_stations=hubs,
+                                     capacity=city.rail_network['capacity'],start=city.rail_network['start'])
+                append_feed(city.rail_network,other,agency)
+    else:
+        from tools.osm_rail import osm_service
+        city.rail_network = osm_service(nodes,ways,rail_relations,node_tags,to_feet,in_boundary)
     return city, portal_ids, metadata
 
 

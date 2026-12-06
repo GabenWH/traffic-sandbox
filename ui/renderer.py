@@ -80,10 +80,13 @@ class RendererMixin:
         self._draw_parking_lots()
         self.draw_city_roads()
         self._draw_parking_lots(curbside=True)
+        if getattr(self.city_map,'rail_network',None):
+            from .rail_layer import draw_tracks
+            draw_tracks(self,STATIC_TAG)
         self._draw_regional_land_ports()
         self._draw_buildings()
         if self.blank_map:
-            if not any(
+            if not getattr(self.city_map,"rail_network",None) and not any(
                 road.name != LAND_PORT_CONNECTOR_NAME
                 for road in self.city_map.roads
             ):

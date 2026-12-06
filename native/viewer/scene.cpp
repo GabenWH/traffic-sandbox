@@ -37,6 +37,22 @@ ViewerScene::ViewerScene(const NodePath &parent,const NodePath &cam):root(parent
     parked_root=world.attach_new_node("parked");
 }
 ViewerScene::~ViewerScene(){world.remove_node();}
+void ViewerScene::trains(const NTRailPose* rows,int count) {
+    if(count<0 || (count && !rows)) throw std::invalid_argument("Invalid train snapshot");
+    for(auto& group:rail_batches) group.second.instances.clear();
+    NVVisual model{};model.shape=5;
+    for(int i=0;i<count;++i) {
+        const auto& p=rows[i];
+        if(!visible(p.x,p.y,2)) continue;
+        NVInstance in{};
+        in.pose[0]=p.x;in.pose[1]=p.y;in.pose[2]=2;in.pose[3]=p.hx;
+        in.heading_size[0]=p.hy;in.heading_size[1]=60;in.heading_size[2]=10;in.heading_size[3]=11;
+        for(int channel=0;channel<3;++channel) in.color[channel]=((p.color>>(16-8*channel))&255)/255.f;
+        in.color[3]=1;
+        batch(rail_batches,model,dynamic_root).instances.push_back(in);
+    }
+    upload(rail_batches);
+}
 void ViewerScene::set_camera(const NodePath& cam){camera=cam;}
 void ViewerScene::set_bounds(double l,double t,double r,double b){
     bounded=std::isfinite(l)&&std::isfinite(t)&&std::isfinite(r)&&std::isfinite(b);
