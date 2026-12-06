@@ -41,13 +41,14 @@ int nv_bounds(void* p,double l,double t,double r,double b){return checked([&]{ge
 int nv_update(void* p,const NTState* rows,int n,double elapsed){return checked([&]{get(p).update(rows,n,elapsed);});}
 int nv_pawn_surfaces(void* p,const double* rows,int n){return checked([&]{get(p).set_pawn_surfaces(rows,n);});}
 int nv_pedestrians(void* p,const NTPedestrianState* rows,int n){return checked([&]{get(p).pedestrians(rows,n);});}
-int nv_native_update(void* p,void* engine,std::uintptr_t vehicles,std::uintptr_t pedestrians,double elapsed){
+int nv_native_update(void* p,void* engine,std::uintptr_t vehicles,std::uintptr_t pedestrians,double elapsed,NVAudioQuery* audio){
     return checked([&]{
         if(!engine||!vehicles||!pedestrians)throw std::invalid_argument("Missing native traffic binding");
         using Vehicles=const NTState*(*)(void*,int*);using Pedestrians=const NTPedestrianState*(*)(void*,int*);
-        int n=0;auto states=reinterpret_cast<Vehicles>(vehicles)(engine,&n);get(p).update(states,n,elapsed);
+        if(audio)audio->counts[0]=audio->counts[1]=0;
+        int n=0;auto states=reinterpret_cast<Vehicles>(vehicles)(engine,&n);get(p).update(states,n,elapsed,audio);
         // Consume the vehicle buffer before the next engine operation.
-        n=0;auto people=reinterpret_cast<Pedestrians>(pedestrians)(engine,&n);get(p).pedestrians(people,n);
+        n=0;auto people=reinterpret_cast<Pedestrians>(pedestrians)(engine,&n);get(p).pedestrians(people,n,audio);
     });
 }
 int nv_stats(void* p,NVStats* out){return checked([&]{if(!out)throw std::invalid_argument("Missing stats output");*out=get(p).stats;});}

@@ -13,6 +13,15 @@ struct NVVertex { float x,y,z,r,g,b,a; };
 struct NVVisual { int handle,shape,cargo,workers; float length,width,height,r,g,b,load; };
 struct NVParked { NVVisual visual; double x,y,z,hx,hy; };
 struct NVPose { int handle,kind; double x,y,z,hx,hy; };
+// Caller-owned scratch space, present only on acoustic sampling frames.
+struct NVEmitter { int id; double x,y,z,speed,distance2; };
+constexpr int audio_candidates=8;
+struct NVAudioQuery {
+    double x,y,z;
+    int counts[2];
+    NVEmitter nearest[2][audio_candidates];
+    void consider(int kind,int id,double px,double py,double pz,double speed);
+};
 struct NVText { float x,y,size,r,g,b,a,wrap; int align; const char* text; };
 struct NVStats {
     int static_geoms,static_triangles,static_lines,active_vehicles,visible_vehicles;
@@ -35,9 +44,9 @@ public:
     void clear_metadata();
     void replace_parked(const NVParked*,int);
     void patch_parked(const NVParked*, int, const int*, int);
-    void update(const NTState*,int,double);
+    void update(const NTState*,int,double,NVAudioQuery* = nullptr);
     void set_pawn_surfaces(const double*,int);
-    void pedestrians(const NTPedestrianState*,int);
+    void pedestrians(const NTPedestrianState*,int,NVAudioQuery* = nullptr);
     void set_camera(const NodePath&);
     void set_bounds(double,double,double,double);
     NodePath root,world,static_root,dynamic_root,parked_root,camera,text_root;

@@ -202,6 +202,9 @@ class FileActionsMixin:
         self.select_lane(self.simulation.lanes[0])
         self.redraw_world()
         self.restore_3d_camera(loaded.camera_3d)
+        if "soundscape_tour" in state:
+            from .soundscape_tour import play_demo
+            play_demo(self, state)
 
     def exit_app(self) -> None:
         if messagebox.askyesno("Exit simulator", "Exit the freeway simulator?"):

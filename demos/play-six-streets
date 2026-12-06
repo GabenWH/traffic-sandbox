@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/.."
+export PANDA3D_INCLUDE_DIR=/home/Grace/Coding/lanesimulator/build/panda-sdk/usr/include/panda3d
+export EIGEN3_INCLUDE_DIR=/home/Grace/Coding/lanesimulator/build/panda-sdk/eigen-3.4.0
+exec /home/Grace/Coding/lanesimulator/.venv/bin/python freeway_simulator.py --viewer panda --open-map demos/six-streets.json

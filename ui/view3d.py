@@ -12,7 +12,14 @@ from .scene_buffers import compile_city,GeometryBuffer
 from .scene_presenter import ScenePresenter
 from .sky import SkyDome
 from .camera3d import OrbitCamera,map_to_panda,panda_to_map,ray_to_height
+from .world_audio import WorldAudio
 from .viewport import Viewport,MIN_ZOOM,MAX_ZOOM,ZOOM_STEP
+
+
+class _SilentBase(ShowBase):
+    def createBaseAudioManagers(self):
+        # Offscreen rendering never opens an audio device.
+        pass
 
 
 class _OffscreenFrame:
@@ -31,10 +38,11 @@ class PandaWorldView:
     def __init__(self,parent=None,*,mode='perspective',offscreen=False,width=960,height=640):
         self.frame=_OffscreenFrame(width,height) if offscreen else tk.Frame(
             parent, width=width, height=height, bg=Palette.ROAD_SURFACE)
-        loadPrcFileData('','audio-library-name null')
         if offscreen:
             loadPrcFileData('',f'load-display p3headlessgl\nwin-size {width} {height}\nsync-video false')
-        self.base=ShowBase(windowType='offscreen' if offscreen else 'none')
+        base_class = _SilentBase if offscreen else ShowBase
+        self.base=base_class(windowType='offscreen' if offscreen else 'none')
+        self.audio=WorldAudio(self.base)
         self.base.disableMouse();self.base.setBackgroundColor(*panda_rgba(Palette.TERRAIN_GRASS))
         self.orbit=OrbitCamera((2500,1750,0));self.map_view=Viewport(0,0,1)
         self.mode=mode;self.city=None;self.overlay_canvas=None
@@ -161,13 +169,17 @@ class PandaWorldView:
 
     def show_city(self,city):
         if self.city is not city:self.orbit.target=(*land_port_focus_point(city),0)
+        self.audio.set_city(city)
         triangles,lines=compile_city(city)
         self.native_scene.replace_static(triangles,lines)
         self.city=city;self.presenter.invalidate()
         self.base.setBackgroundColor(*panda_rgba(city.terrain.grass_color));self._apply_camera()
 
-    def update_road_vehicles(self,simulation):
-        if not getattr(self,'_closed',False) and self.city is not None:self.presenter.update(self.city,simulation)
+    def update_road_vehicles(self,simulation,running=True):
+        if not getattr(self,'_closed',False) and self.city is not None:
+            query = self.audio.prepare(self, running)
+            self.presenter.update(self.city, simulation, query)
+            self.audio.mix(query)
 
     def set_mode(self,mode):
         if mode not in ('map','perspective'):raise ValueError('Unknown Panda camera mode')
@@ -243,6 +255,7 @@ class PandaWorldView:
     def close(self):
         if getattr(self,'_closed',False):return
         self._closed=True
+        self.audio.close()
         self.base.taskMgr.remove(self._presentation_task_name)
         self.native_scene.close();self.overlay_scene.close();self.preview_scene.close()
         if self.sky is not None:self.sky.close()
