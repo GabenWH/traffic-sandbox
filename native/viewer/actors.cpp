@@ -92,8 +92,9 @@ std::vector<NVVertex> nv_model(const NVVisual& v){
         box(out,0,-.06,.80,.72,.46,.40,.10,.17,.22);
         for(float x:{-.44f,.44f})for(float y:{-.30f,.30f})box(out,x,y,.16,.12,.13,.32,.08,.09,.10);
         box(out,0,.49,.43,.56,.02,.12,1,1,1,3);
-        box(out,-.38,.49,.43,.12,.02,.12,1,1,1,4);
-        box(out,.38,.49,.43,.12,.02,.12,1,1,1,5);
+        // World map Y increases downward, so positive model X is the driver's left.
+        box(out,-.38,.49,.43,.12,.02,.12,1,1,1,5);
+        box(out,.38,.49,.43,.12,.02,.12,1,1,1,4);
     }else{
         box(out,0,-.01,.25,.86,.88,.22,.20,.23,.25);
         for(float x:{-.48f,.48f})for(float y:{-.30f,.29f})box(out,x,y,.14,.13,.19,.28,.08,.09,.10);
@@ -114,8 +115,8 @@ std::vector<NVVertex> nv_model(const NVVisual& v){
         box(out,0,.28,.58,.84,.36,.58,1,1,1,0);
         box(out,0,.465,.61,.62,.025,.25,.10,.17,.22);
         for(float x:{-.29f,.29f})box(out,x,.48,.42,.16,.025,.10,1,1,1,3);
-        box(out,-.50,.48,.42,.08,.025,.10,1,1,1,4);
-        box(out,.50,.48,.42,.08,.025,.10,1,1,1,5);
+        box(out,-.50,.48,.42,.08,.025,.10,1,1,1,5);
+        box(out,.50,.48,.42,.08,.025,.10,1,1,1,4);
     }
     return out;
 }

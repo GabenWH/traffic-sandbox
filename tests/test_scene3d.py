@@ -10,6 +10,23 @@ from models import Road
 
 @unittest.skipUnless(importlib.util.find_spec("panda3d"), "Panda3D is required")
 class Scene3DTests(unittest.TestCase):
+    def test_car_signals_use_driver_sides(self):
+        from panda3d.core import NodePath
+        from ui.car_primitives import CarFeature, draw_car, update_car_lights
+        from color_palette import Palette, panda_rgba
+
+        car = draw_car(CarFeature(), NodePath('root'))
+        left, right = car.find('blinker-left'), car.find('blinker-right')
+        self.assertGreater(left.getX(), 0)
+        self.assertLess(right.getX(), 0)
+        for signal, active, inactive in (('left', left, right), ('right', right, left)):
+            with self.subTest(signal=signal):
+                update_car_lights(car, .25, turn_signal=signal)
+                for actual, expected in ((active, Palette.SIGNAL_AMBER),
+                                         (inactive, Palette.SIGNAL_OUTLINE)):
+                    for component, target in zip(actual.getColor(), panda_rgba(expected)):
+                        self.assertAlmostEqual(component, target, delta=.005)
+
     def test_native_facade_daylight_is_independent_of_footprint_winding(self):
         from city import Building, Parcel
         from models import BuildablePhase

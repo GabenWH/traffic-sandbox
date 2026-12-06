@@ -95,7 +95,8 @@ def draw_car(car: CarFeature, parent: NodePath) -> NodePath:
         "headlights", (0, 0.49, 0.43), (0.56, 0.02, 0.12),
         Palette.HEADLIGHT,
     )
-    for side, x in (("left", -0.38), ("right", 0.38)):
+    # Map Y increases downward, making positive local X the driver's left.
+    for side, x in (("left", 0.38), ("right", -0.38)):
         part(
             f"blinker-{side}", (x, 0.49, 0.43), (0.12, 0.02, 0.12),
             Palette.SIGNAL_AMBER,

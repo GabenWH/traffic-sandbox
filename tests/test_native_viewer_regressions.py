@@ -223,7 +223,8 @@ class NativeViewerRegressionTests(unittest.TestCase):
         from native_traffic import NativeVehicleView
         from vehicle import VehicleAppearance
         from panda3d.core import NodePath,GeomVertexReader
-        for appearance in (VehicleAppearance(kind='material_truck',shape='material_truck'),
+        for appearance in (VehicleAppearance(kind='car'),
+                           VehicleAppearance(kind='material_truck',shape='material_truck'),
                            VehicleAppearance(kind='crew_truck',shape='crew_truck'),VehicleAppearance(kind='bus')):
             with self.subTest(kind=appearance.kind):
                 root=NodePath('lamps');scene=NativeScene(root)
@@ -236,8 +237,19 @@ class NativeViewerRegressionTests(unittest.TestCase):
                     colors=GeomVertexReader(data,'color');roles=set()
                     while not colors.isAtEnd():roles.add(round(colors.getData4()[3]))
                     self.assertTrue({4,5}.issubset(roles))
+                    vertices=GeomVertexReader(data,'vertex');colors=GeomVertexReader(data,'color')
+                    lamp_x={4:[],5:[]}
+                    while not vertices.isAtEnd():
+                        x=vertices.getData3()[0];role=round(colors.getData4()[3])
+                        if role in lamp_x:lamp_x[role].append(x)
+                    # The shader's positive local X points to the driver's left on the map.
+                    self.assertGreater(min(lamp_x[4]),0)
+                    self.assertLess(max(lamp_x[5]),0)
                     lamps=GeomVertexReader(data,'instance_lamps').getData4()
                     self.assertEqual((lamps[1],lamps[2]),(1,0))
+                    rows[0].signal=2;scene.update_states(rows,1,.25)
+                    lamps=GeomVertexReader(data,'instance_lamps').getData4()
+                    self.assertEqual((lamps[1],lamps[2]),(0,1))
                     scene.update_states(rows,1,.75)
                     self.assertEqual(GeomVertexReader(data,'instance_lamps').getData4()[1],0)
                 finally:scene.close()
