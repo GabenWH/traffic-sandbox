@@ -190,7 +190,7 @@ def _before_signal_boundary(elapsed: float, boundary: float) -> bool:
 
 
 def default_signal_controller(junction, movements):
-    """Serve one incoming road at a time; timings are simulation defaults.
+    """Serve one incoming lane at a time; timings are simulation defaults.
 
     OSM indicates the presence of signals, not their real timing program.
     Keeping conflicting approaches in separate phases gives every movement
@@ -198,8 +198,10 @@ def default_signal_controller(junction, movements):
     """
     approaches = {}
     for connection in movements:
-        if (connection.control.kind is ControlType.SIGNAL
-                and connection.control.controller_id == junction.id):
+        # World loading restores the road-port policy after deriving lane paths.
+        policy = getattr(connection, "_policy_source", connection)
+        if (policy.control.kind is ControlType.SIGNAL
+                and policy.control.controller_id == junction.id):
             approaches.setdefault(connection.source_output.id, set()).add(connection.id)
     if not approaches:
         return None
