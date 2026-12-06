@@ -81,6 +81,37 @@ class Voice:
     target: float = 0.
 
 
+@dataclass
+class EngineVoice(Voice):
+    previous_speed: float = 0.
+    observed: float = -1.
+    load: float = 0.
+    pitch: float = 1.
+    target_pitch: float = 1.
+
+    def observe(self, car, now):
+        # Track only this voice's incumbent. Camera cuts and pool reuse start neutral.
+        dt = now - self.observed
+        continuous = self.key == car.id and self.observed >= 0 and 0 < dt < .6
+        speed = clamp(car.speed/85)
+        if continuous:
+            acceleration = (car.speed-self.previous_speed)/dt
+            demand = min(1., max(-1., acceleration/10)) if abs(acceleration)>1 else 0.
+            self.load += (demand-self.load)*(1-exp(-dt/.22))
+        else:
+            self.load = 0.
+        self.previous_speed, self.observed = car.speed, now
+        # Loaded engine rises through a short gear and drops revs on the shift.
+        # Closed throttle reduces both revs and level; steady cruising stays even.
+        gear_rise = min(car.speed, 75) % 20 / 20
+        cruise = .86 + .64*speed + (car.id%5)*.012
+        self.target_pitch = cruise + max(self.load,0)*(.30+.55*gear_rise) + min(self.load,0)*.22
+        if not continuous:
+            self.pitch = self.target_pitch
+        gain = min(1., (.48 + .52*speed)*(1+.40*self.load))
+        self.target = gain*clamp((200-sqrt(car.distance2))/40)
+
+
 class WorldAudio:
     def __init__(self, base, asset_dir=ASSETS):
         from panda3d.core import Filename
@@ -128,7 +159,7 @@ class WorldAudio:
                 self.beds[name] = Voice(sound)
             elif name == "engine":
                 sound.set3dMinDistance(24)
-                self.engines.append(Voice(sound))
+                self.engines.append(EngineVoice(sound))
             else:
                 sound.set3dMinDistance(16)
                 self.steps.append(sound)
@@ -211,9 +242,7 @@ class WorldAudio:
             if voice is None:
                 continue  # a departing engine is fading before the slot can be reused
             voice.sound.set3dAttributes(car.x, -car.y, car.z, 0, 0, 0)
-            speed = clamp(car.speed/85)
-            voice.target = (.48 + .52*speed)*clamp((200-sqrt(car.distance2))/40)
-            voice.sound.setPlayRate(.86 + .64*speed + (car.id%5)*.012)
+            voice.observe(car, self.last_frame)
             if voice.key is None:
                 voice.sound.setVolume(0)
                 voice.sound.setTime((car.id%17)/17 * voice.sound.length())
@@ -246,6 +275,8 @@ class WorldAudio:
                 v.sound.play()
         for v in self.engines:
             if v.key is not None:
+                v.pitch += (v.target_pitch-v.pitch)*(1-exp(-self.dt/.07))
+                v.sound.setPlayRate(v.pitch)
                 v.gain += (v.target-v.gain)*(1-exp(-self.dt/.09))
                 v.sound.setVolume(v.gain)
                 if v.target == 0 and v.gain < .004:

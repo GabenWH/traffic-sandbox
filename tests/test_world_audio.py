@@ -59,3 +59,21 @@ class WorldAudioTests(unittest.TestCase):
         self.assertFalse(audio.available)
         self.assertIsNone(audio.prepare(None, True))
         audio.close()
+
+    def test_engine_load_at_equal_speed(self):
+        from ui.world_audio import EngineVoice
+        def approach(old):
+            v = EngineVoice(None)
+            car = SimpleNamespace(id=1, speed=old, distance2=100.)
+            v.observe(car, 0.)
+            v.key = car.id
+            car.speed = 18.
+            v.observe(car, .125)
+            return v
+        up, steady, down = map(approach, (15., 18., 21.))
+        self.assertGreater(up.target_pitch, steady.target_pitch)
+        self.assertLess(down.target_pitch, steady.target_pitch)
+        self.assertGreater(up.target, steady.target)
+        self.assertLess(down.target, steady.target)
+        up.observe(SimpleNamespace(id=2, speed=18., distance2=100.), .25)
+        self.assertEqual(up.load, 0.)

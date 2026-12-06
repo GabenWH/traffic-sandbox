@@ -1,4 +1,5 @@
 """Play the authored camera track in the bundled sound demonstration."""
+from math import dist
 from pathlib import Path
 from time import monotonic
 
@@ -18,10 +19,11 @@ def play_demo(game, state):
         game.root.geometry(f"{width}x{height}")
     city = game.city_map
     roads = {road.id: road for road in city.roads}
-    lane = roads[track["car_road"]].lanes[0]
+    start, end = (min(city.cul_de_sacs, key=lambda junction: dist(junction.position, point))
+                  for point in track["drive_endpoints"])
     traffic = game.road_vehicles
     engine = traffic._native_backend(city).engine
-    car = traffic.admit_route(city.find_vehicle_route(lane, lane), vehicle_id="demo-car",
+    car = traffic.admit_route(city.find_vehicle_route_between(start, end), vehicle_id="demo-car",
                               source_id="demo-start", destination_id="demo-end",
                               speed_cap_mph=32, color="#ff593d")
     path = roads[track["walk_path"]].centerline
