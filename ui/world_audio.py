@@ -53,7 +53,8 @@ class Soundscape:
         road = self.proximity(self.roads, x, y, 400)
         trees = self.proximity(self.trees, x, y, 150)
         scale = (.42 if overview else 1.) / (1 + max(0., height-30)/950)
-        return (.17 + .16*(1-road) + .19*trees)*scale, .57*road*scale
+        wind = .25 * (.17 + .16*(1-road) + .19*trees)
+        return wind*scale, .57*road*scale
 
 
 class Strides:
@@ -211,7 +212,7 @@ class WorldAudio:
                 continue  # a departing engine is fading before the slot can be reused
             voice.sound.set3dAttributes(car.x, -car.y, car.z, 0, 0, 0)
             speed = clamp(car.speed/85)
-            voice.target = (.24 + .27*speed)*clamp((200-sqrt(car.distance2))/40)
+            voice.target = (.48 + .52*speed)*clamp((200-sqrt(car.distance2))/40)
             voice.sound.setPlayRate(.86 + .64*speed + (car.id%5)*.012)
             if voice.key is None:
                 voice.sound.setVolume(0)
