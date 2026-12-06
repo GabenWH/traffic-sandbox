@@ -26,7 +26,7 @@ Copy `cim_decision_weights.json` and point `CIM_DECISION_WEIGHTS` at your copy. 
 For example, raising `parking_experience_minutes` raises the estimated cost of driving after a recent parking problem up to `parking_experience_cap_minutes`. Increasing `commute_bus_minutes` makes walking or driving win more often. During Wednesday runs the exact weights used appear in `summary.json`.
 
 Set CIM_PLANNER to hybrid to enable special-trip planning while ordinary
-decisions start with weights. Model requests default to a 1.5-second
+decisions start with weights. Model requests default to an eight-second
 timeout and 24 calls per city per simulated day.
 ```sh
 llama-server --model /path/to/qwen2.5-1.5b-instruct-q4_k_m.gguf \
@@ -82,5 +82,5 @@ points.
 
 The Wednesday tool accepts --planner model-all for a synchronous,
 reproducible model exercise. Its default leisure-replay preserves the
-published one-letter Arcata experiment. Embedded gameplay uses
-background requests.
+published one-letter Arcata experiment and its 1.5-second timeout.
+Embedded gameplay uses background requests and requests direct model replies.

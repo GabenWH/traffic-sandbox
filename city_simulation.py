@@ -392,7 +392,8 @@ class CitySimulation(ServiceTown):
     def _cim_policy(self):
         return self.cim_decisions or _WEIGHTED_CIM_PLANNER
 
-    def _choose_site(self, decision, person, origin, ranked, apply, *, recovery, facts=None, retries=False):
+    def _choose_site(self, decision, person, origin, ranked, apply, *, recovery, facts=None,
+                     retries=False, special=False):
         """Give both planners the same ranked, engine-authored destinations."""
         ranked = tuple(ranked)
         if not ranked:
@@ -415,7 +416,7 @@ class CitySimulation(ServiceTown):
             return False
 
         self._cim_policy.decide(self, decision, (person.id,), dict(origin=origin, **(facts or {})),
-                                actions, (weighted,), execute, recovery=recovery,
+                                actions, (weighted,), execute, recovery=recovery, special=special,
                                 scores=[score if isfinite(score) else None for _, score in ranked],
                                 trace=self.cim_decisions is not None and not self.cim_decisions.replay_leisure)
         return True
@@ -449,7 +450,8 @@ class CitySimulation(ServiceTown):
 
         return self._choose_site('job', person, home, ((sid, cost) for sid, cost in ranked if isfinite(cost)),
                                  apply, recovery=['cim_job_retry', person.id], retries=True,
-                                 facts=dict(goal='Find paid work'))
+                                 special=previous is not None,
+                                 facts=dict(goal='Find paid work', previous_workplace=previous))
 
     def _schedule_shift(self, p, *, previous_workplace=None, workplace=_CURRENT_WORKPLACE, workday=None):
         if workplace is _CURRENT_WORKPLACE:

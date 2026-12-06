@@ -137,13 +137,45 @@ class ItineraryTests(unittest.TestCase):
             self.assertTrue(city.cim_itineraries.request(members, stops, 2000, consent=members))
         self.assertTrue(started.wait(2))
         self.assertEqual(model.calls, 1)
+        city.update(30)
+        self.assertEqual(city.time, 30)
+        self.assertTrue(city._cim_pending)
         jobs = list(city._cim_pending.values())
         release.set()
         jobs[0].future.result(timeout=2)
-        city.update(2000)
+        city.update(1970)
         self.assertEqual(len(self.events(city, 'cim_itinerary_completed')), 1)
         decisions = [event for event in self.events(city, 'cim_decision') if event['decision'] == 'itinerary']
         self.assertEqual([(event['source'], event['reason']) for event in decisions], [('rule', 'ValueError')])
+
+    def test_model_all_chooses_a_job_and_hybrid_reviews_a_closed_workplace(self):
+        city, home, *_ = neighborhood()
+        self.addCleanup(city.close)
+
+        class LastOption:
+            requests = []
+
+            def propose(self, context):
+                self.requests.append(context)
+                return CimPlan(context.request_id, (context.actions[-1].id,))
+
+        model = LastOption()
+        city.cim_decisions = CimDecisions(model, mode='model-all', background=False)
+        household = city.invite_household(home.id, 1)
+        person = city.residents[household.members[0]]
+        first = model.requests[-1]
+        self.assertEqual(first.decision, 'job')
+        self.assertGreater(len(first.actions), 1)
+        self.assertEqual(person.workplace, first.actions[-1].target)
+        self.assertNotEqual(person.workplace, first.actions[0].target)
+        city.cim_decisions = CimDecisions(model, mode='hybrid', background=False)
+        closed = person.workplace
+        city.sites[closed]['building'].phase = BuildablePhase.UNDER_CONSTRUCTION
+        city.sync_buildings()
+        review = model.requests[-1]
+        self.assertTrue(review.special)
+        self.assertEqual(review.facts['previous_workplace'], closed)
+        self.assertNotEqual(person.workplace, closed)
 
     def test_repeated_parking_triggers_one_durable_review(self):
         city, home, plaza, _, members = self.world()

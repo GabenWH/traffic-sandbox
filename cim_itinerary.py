@@ -39,6 +39,9 @@ class CimItineraries:
 
     def request(self, participants, stops, deadline, *, consent=(), car_consent=(), kind='routine'):
         city = self.city
+        participants = tuple(participants)
+        if any(type(pid) is not int or pid < 0 for pid in participants):
+            raise ValueError('CIM itinerary participants need resident IDs')
         participants = tuple(sorted(participants))
         stops = tuple(stops)
         if (not participants or len(participants) != len(set(participants))
@@ -55,23 +58,28 @@ class CimItineraries:
         starts = [self._idle_site(person) for person in people]
         if any(site is None for site in starts):
             return False
-        for person in people:
-            if not person.worker or person.workplace not in city._workplaces:
-                continue
-            depart = city.work_start + city.commute_policy.offset(person.id, person.workplace)
-            today = int(city.time // DAY)
-            shift = today * DAY + depart
-            end = today * DAY + city._shift_end(person)
-            if city.time < end and city._events.last_shift_day(person.id) < today:
-                if deadline > max(city.time, shift):
-                    return False
-            elif deadline > shift + DAY:
-                return False
+        if any(not self._fits_work(person, stops[-1].site, deadline) for person in people):
+            return False
         state = dict(id=f'{city._sequence}', participants=list(participants), starts=starts,
                      stops=[asdict(stop) for stop in stops], deadline=deadline, kind=kind,
                      car_consent=sorted(set(participants).intersection(car_consent)),
                      next=0, phase='new', completed=[], incidents=[], modes=[])
         return self._offer(state)
+
+    def _fits_work(self, person, finish, deadline):
+        city = self.city
+        if not person.worker or person.workplace not in city._workplaces:
+            return True
+        depart = city.work_start + city.commute_policy.offset(person.id, person.workplace)
+        today = int(city.time // DAY)
+        shift = today * DAY + depart
+        end = today * DAY + city._shift_end(person)
+        if city.time < end and city._events.last_shift_day(person.id) < today:
+            if deadline > max(city.time, shift):
+                return False
+        elif deadline > shift + DAY:
+            return False
+        return person.home == finish
 
     def _idle_site(self, person):
         city = self.city
@@ -169,7 +177,7 @@ class CimItineraries:
                                 {'bus': 120, 'car': 240}.get(mode, 0), mode)) if modes is None else (modes[step],)
             result = None
             for mode in candidates:
-                if mode not in available:
+                if mode not in available or (step == 0 and mode == state.get('excluded_mode')):
                     continue
                 arrival = now + available[mode]
                 departure = arrival + stop['stay_seconds']
@@ -216,6 +224,9 @@ class CimItineraries:
                     return False
             elif [self._idle_site(p) for p in people] != state['starts']:
                 return False
+            if any(not self._fits_work(p, state['stops'][-1]['site'], state['deadline'])
+                   for p in people):
+                return False
             modes = [action.kind for action in plan]
             if not self._evaluate(state, modes)[1]:
                 return False
@@ -234,12 +245,17 @@ class CimItineraries:
                                             p.id, home=p.home, workplace=p.workplace, day=int(city.time // DAY))) if p.workplace else 0)
                                    for p in people],
                      car_consent=state['car_consent'])
+        def reject():
+            if repair:
+                self._finish(state, 'stale')
+            else:
+                city._note('cim_itinerary_unmet', itinerary=state['id'], reason='stale',
+                           participants=state['participants'])
+
         pending = city._cim_policy.decide(city, 'itinerary_replan' if repair else 'itinerary',
                                          state['participants'], facts, actions, weighted, apply,
                                          special=repair or state['kind'] != 'routine' or len(people) > 1,
-                                         recovery=['cim_itinerary_retry', state])
-        if repair and not (accepted or pending):
-            self._finish(state, 'stale')
+                                         recovery=['cim_itinerary_retry', state], reject=reject)
         return pending or accepted
 
     def _queue(self, state, when):
@@ -265,8 +281,9 @@ class CimItineraries:
         feasible = {name: cost for name, cost in available.items() if city.time + cost <= limit}
         if feasible:
             alternative = min(feasible, key=feasible.__getitem__)
-            if feasible[alternative] <= CHEAP_DELAY:
-                state['modes'][0] = alternative
+            modes = [alternative, *state['modes'][1:]]
+            if feasible[alternative] <= CHEAP_DELAY and self._evaluate(state, modes)[1]:
+                state['modes'] = modes
                 state['phase'] = 'depart'
                 city._note('cim_itinerary_ride_changed', itinerary=state['id'], mode=alternative, reason=reason)
                 self._queue(state, city.time)
@@ -276,6 +293,7 @@ class CimItineraries:
             self._finish(state, reason)
             return
         state['incidents'].append(incident)
+        state['excluded_mode'] = mode
         city._note('cim_itinerary_interrupted', itinerary=state['id'], step=incident, reason=reason)
         self._offer(state, repair=True)
 
@@ -292,6 +310,7 @@ class CimItineraries:
             state['completed'].append(stop['site'])
             state['next'] += 1
             state['modes'].pop(0)
+            state.pop('excluded_mode', None)
             state['phase'] = 'depart'
             self._queue(state, city.time)
         elif state['phase'] == 'travel':
@@ -311,7 +330,7 @@ class CimItineraries:
         if mode == 'car':
             vehicle = self._vehicle(state)
             if not city.fleet.dispatch(vehicle.id, target):
-                if (city.fleet.last_dispatch_status in ('planning', 'blocked', 'budget')
+                if (city.fleet.last_dispatch_status in ('planning', 'blocked', 'limited')
                         and city.time + LEG_CHECK + available[mode] <= self._deadline(state, stop)):
                     self._queue(state, city.time + LEG_CHECK)
                     return

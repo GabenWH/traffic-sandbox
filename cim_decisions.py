@@ -61,6 +61,9 @@ class LocalModel:
         return letters.index(letter)
 
     def _request(self, body):
+        # A constrained CIM reply belongs in message.content, independent of a
+        # model template's default reasoning mode.
+        body.update(chat_template_kwargs={'enable_thinking': False}, reasoning_effort='none')
         request = Request(self.url, data=dumps(body).encode(), headers={'Content-Type': 'application/json'})
         with self.opener.open(request, timeout=self.timeout) as response:
             message = loads(response.read(64 * 1024))['choices'][0]['message']
@@ -159,7 +162,7 @@ class CimDecisions:
         path = environ.get('CIM_DECISION_WEIGHTS')
         mode = environ.get('CIM_PLANNER')
         if url or path or mode:
-            model = LocalModel(url, timeout=float(environ.get('CIM_LLM_TIMEOUT', '1.5'))) if url else None
+            model = LocalModel(url, timeout=float(environ.get('CIM_LLM_TIMEOUT', '8'))) if url else None
             return cls(model, mode=mode or PlannerMode.HYBRID,
                        daily_calls=int(environ.get('CIM_LLM_DAILY_CALLS', '24')),
                        weights=DecisionWeights.load(path))
@@ -175,7 +178,7 @@ class CimDecisions:
         return self.model.propose(context)
 
     def decide(self, city, decision, participants, facts, actions, weighted, apply, *,
-               special=False, recovery=None, scores=None, legacy_options=None, trace=True):
+               special=False, recovery=None, scores=None, legacy_options=None, trace=True, reject=None):
         """Return True if a proposal is pending. Apply is called only on the sim thread."""
         key = 'cim_choice:' + decision + ':' + ','.join(map(str, participants))
         pending = getattr(city, '_cim_pending', {})
@@ -204,9 +207,11 @@ class CimDecisions:
                     else:
                         reason = 'stale_action'
             committed = source == 'local_llm' or apply(primary)
-            if (not committed and elapsed is not None and self.background and recovery is not None
-                    and not decision.startswith('itinerary')):
-                city._recover_cim_choice(key, recovery)
+            if not committed:
+                if reject is not None:
+                    reject()
+                elif elapsed is not None and self.background and recovery is not None:
+                    city._recover_cim_choice(key, recovery)
             if trace:
                 city.counters['cim_llm_choices' if source == 'local_llm' else 'cim_rule_choices'] += 1
                 indices = {option.id: index for index, option in enumerate(actions)}
