@@ -458,6 +458,15 @@ class PersistentFleet:
             # New departures always reserve through dispatch().
         self.rebuild_indexes()
 
+    def site_lane_positions(self, site):
+        authored = self.sites[site]['road_position']
+        if authored is None:
+            return []
+        road = next((r for r in self.transit.city.roads if r.id == authored.lane.road_id), None)
+        if road is None:
+            return []
+        return [nearest_lane_position(lane, authored.point)[0] for lane in road.lanes]
+
     def _curb_movement(self, site, space_id, departing):
         """Join the reserved stall and its adjacent travel lane with a smooth sweep."""
         from mobility import LaneTraversal, MobilityLink
@@ -544,15 +553,7 @@ class PersistentFleet:
                (stopped.lane.id, stopped.distance) if stopped is not None else None,
                (v.length, v.width) if roadside else None)
         if key not in self.routes or self.routing is not None:
-            def accesses(site):
-                authored = self.sites[site]['road_position']
-                if authored is None:
-                    return []
-                road = next((r for r in self.transit.city.roads if r.id == authored.lane.road_id), None)
-                if road is None:
-                    return []
-                return [nearest_lane_position(lane, authored.point)[0] for lane in road.lanes]
-            origins = [stopped] if stopped is not None else accesses(v.site)
+            origins = [stopped] if stopped is not None else self.site_lane_positions(v.site)
             if origin_point is not None and stopped is None:
                 positions = [(nearest_lane_position(lane, origin_point), road) for road in self.transit.city.roads for lane in road.lanes]
                 if not positions:
@@ -561,7 +562,7 @@ class PersistentFleet:
                 origins = [nearest_lane_position(lane,origin_point)[0] for lane in nearest.lanes]
             if departure:
                 origins = [departure[0]]
-            targets = [arrival[0]] if arrival else accesses(destination)
+            targets = [arrival[0]] if arrival else self.site_lane_positions(destination)
             if roadside:
                 from truck_stops import loading_position
                 targets = [p for position in targets if (p := loading_position(position, v.length)) is not None]

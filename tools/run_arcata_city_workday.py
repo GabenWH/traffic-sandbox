@@ -87,7 +87,8 @@ def parse_args(argv=None):
     return args
 
 
-def build_scenario(city, *, cars=1000, seed=42, start_hour=6, population=None,commute_policy=None):
+def build_scenario(city, *, cars=1000, seed=42, start_hour=6, population=None, commute_policy=None,
+                   day=0, cim_decisions=None):
     homes=sorted((b for b in city.buildings if b.residents),key=lambda b:b.id)
     workplaces=sorted((b for b in city.buildings if b.category!=ZoneType.RESIDENTIAL),key=lambda b:b.id)
     if not homes or not workplaces:
@@ -107,8 +108,8 @@ def build_scenario(city, *, cars=1000, seed=42, start_hour=6, population=None,co
     # parking geometry is preserved; adding jobs does not enlarge the lots.
     for b in workplaces:b.jobs=math.ceil(workers/len(workplaces))
     for b in homes:b.inventory.amounts['food']=sum(sizes[b.id])*3
-    runtime=CitySimulation(city,commute_policy=commute_policy)
-    start=start_hour*3600
+    runtime=CitySimulation(city,commute_policy=commute_policy,cim_decisions=cim_decisions)
+    start=day*86400+start_hour*3600
     runtime.time=runtime.transit.time=runtime.transit.traffic.elapsed_time=start
     runtime.transit.engine._call('nt_clock',start,0.,0.)
     runtime._last_economy=runtime._last_construction=runtime._last_construction_work=start

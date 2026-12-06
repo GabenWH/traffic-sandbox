@@ -1,0 +1,23 @@
+{
+  "commute_travel": 1.0,
+  "commute_car_minutes": 4.0,
+  "commute_bus_minutes": 2.0,
+  "commute_mode_change_minutes": 0.0,
+  "parking_experience_minutes": 4.0,
+  "parking_experience_cap_minutes": 8.0,
+  "planned_walk_limit_minutes": 45.0,
+  "leisure_minutes": 1.0,
+  "leisure_travel": 1.0,
+  "public_leisure_bonus": 29.0,
+  "job_travel": 1.0,
+  "job_quality_bonus": 0.0,
+  "shopping_fill_fraction": 0.5,
+  "market_travel": 1.0,
+  "market_stock_bonus": 0.0,
+  "service_travel": 1.0,
+  "service_staff_bonus": 0.0,
+  "housing_quality": 0.15,
+  "housing_food_access": 0.4,
+  "housing_work_access": 0.3,
+  "housing_care_access": 0.15
+}

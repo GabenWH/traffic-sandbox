@@ -9,6 +9,8 @@ from types import MappingProxyType
 from math import exp, isfinite, dist,ceil
 
 from building_operations import operation_for
+from cim_decisions import CimDecisions, arrive_at_relaxation, finish_relaxation, schedule_off_time
+from cim_policy import DecisionWeights
 from construction import building_access_points
 from households import DAY, MONTH, Household, HousingMemory
 from mobility import nearest_lane_position
@@ -32,6 +34,7 @@ from supply_store import (bind_building_inventories, check_building_inventories,
 
 
 _CURRENT_WORKPLACE = object()
+_DEFAULT_DECISION_WEIGHTS = DecisionWeights()
 
 
 class CitySimulation(ServiceTown):
@@ -40,7 +43,12 @@ class CitySimulation(ServiceTown):
     _sequence = CityScheduleValue('sequence')
     commute_policy = CityCommutePolicy()
 
-    def __init__(self, city, traffic=None, construction=None, *, commute_policy=None):
+    @property
+    def decision_weights(self):
+        return self.cim_decisions.weights if self.cim_decisions is not None else _DEFAULT_DECISION_WEIGHTS
+
+    def __init__(self, city, traffic=None, construction=None, *, commute_policy=None, cim_decisions=None):
+        self.cim_decisions = cim_decisions if cim_decisions is not None else CimDecisions.from_environment()
         self.relationship_store = GameplayStore()
         self._closed = False
         try:
@@ -106,6 +114,8 @@ class CitySimulation(ServiceTown):
         state = city.gameplay_state
         if state:
             self._restore(state)
+            if self.cim_decisions is not None:
+                schedule_off_time(self)
         self.household_store.drivers.bind_city(self)
         city.gameplay = self
         self.transit.traffic._before_native_discard = self.capture_transport
@@ -216,6 +226,11 @@ class CitySimulation(ServiceTown):
             if visit['site'] not in closed:continue
             visit['cancelled']=True
             p=self.residents[pid]
+            if p.state == 'relaxing' and visit['purpose'] == 'relaxation':
+                self.cancel_event(f'cim_relaxation_end:{pid}')
+                self._note('leisure_interrupted', person=pid, reason='venue_closed', site=visit['site'])
+                self._leave_service(pid)
+                continue
             if p.state in ('waiting_meal','waiting_care','service_return_pending'):
                 for queue in self.meal_queues.values():
                     if pid in queue:queue.remove(pid)
@@ -352,7 +367,12 @@ class CitySimulation(ServiceTown):
             if workplace is None:
                 origin = self.sites[home]['walk_point']
                 options = [sid for sid in self._workplaces if assigned[sid] < self._workplaces[sid]]
-                options.sort(key=lambda sid: self.travel_seconds(origin, self.sites[sid]['walk_point']))
+                weights = self.decision_weights
+                if weights.job_quality_bonus:
+                    options.sort(key=lambda sid: self._site_cost(origin, sid, weights.job_travel,
+                        weights.job_quality_bonus * operation_for(self.sites[sid]['building'])['quality']))
+                else:
+                    options.sort(key=lambda sid: self._site_cost(origin, sid, weights.job_travel))
                 if options and isfinite(self.travel_seconds(origin, self.sites[options[0]]['walk_point'])):
                     workplace = options[0]
                     assigned[workplace] += 1
@@ -365,6 +385,8 @@ class CitySimulation(ServiceTown):
             day=int(self.time//DAY);lunch=day*DAY+12*3600+(p.id%4)*900
             if lunch<=self.time:lunch+=DAY;day+=1
             self._once(f'meal:{p.id}:{day}',lunch,'choose_meal',p.id)
+        if self.cim_decisions is not None:
+            schedule_off_time(self)
         if self.residents:self._once('jobs',self.time+DAY,'jobs')
 
     def _schedule_shift(self, p, *, previous_workplace=None, workplace=_CURRENT_WORKPLACE, workday=None):
@@ -410,6 +432,10 @@ class CitySimulation(ServiceTown):
             except ValueError:self._access_times[key]=float('inf')
         return self._access_times[key]
 
+    def _site_cost(self, origin, site, travel_weight, bonus=0):
+        seconds = self.travel_seconds(origin, self.sites[site]['walk_point'])
+        return seconds / 60 * travel_weight - bonus if isfinite(seconds) else float('inf')
+
     def desirability(self, household, home):
         site=self.sites[home];point=site['walk_point'];b=site['building']
         def access(targets):
@@ -421,7 +447,7 @@ class CitySimulation(ServiceTown):
                  and self.staff[sid]>0 and self.sites[sid]['building'].inventory.amounts.get('medicine',0)>0]
         workplaces=[self.residents[pid].workplace for pid in household.members if self.residents[pid].workplace in self.businesses]
         commute=sum(access([sid]) for sid in workplaces)/len(workplaces) if workplaces else 40
-        return .15*operation_for(b)['quality']+.4*access(food)+.3*commute+.15*access(clinics)
+        return self.decision_weights.housing_score(operation_for(b)['quality'], access(food), commute, access(clinics))
 
     def assess_household(self,hid):
         h=self.households[hid];self.counters['housing']+=1
@@ -539,6 +565,9 @@ class CitySimulation(ServiceTown):
         if p.state=='visiting' and self.visits.get(p.id,{}).get('cancelled') and self.visits[p.id]['purpose']!='shopping':
             self._leave_service(p.id)
             return
+        if p.state == 'visiting' and self.visits.get(p.id, {}).get('purpose') == 'relaxation':
+            arrive_at_relaxation(self, p, self.visits[p.id])
+            return
         super()._arrive_person(p)
         if p.state=='home' and p.worker and p.workplace in self._workplaces:
             self._schedule_shift(p)
@@ -558,9 +587,24 @@ class CitySimulation(ServiceTown):
                 p.state='returning' if returning else 'commuting'
                 return True
             return False
+        if self.cim_decisions is not None and not returning and p.mode == 'bus' and p.id not in self.visits:
+            source = self.sites[p.home]['walk_point']
+            target = self.sites[p.workplace]['walk_point']
+            try:
+                self.transit.request_trip(p.id, source, target, require_bus=True)
+            except ValueError:
+                # A departure may be admitted after service changes. Replan with walking available.
+                pass
+            else:
+                p.state = 'commuting'
+                return True
         return super()._depart(p,returning)
 
     def _travel_person(self,person,source,destination):
+        if self.visits.get(person.id, {}).get('purpose') == 'relaxation':
+            self.transit.request_trip(person.id, self.sites[source]['walk_point'],
+                                      self.sites[destination]['walk_point'], allow_bus=False)
+            return True
         if person.mode=='car' and person.car_id in self.fleet.vehicles:
             self.fleet.last_dispatch_status=None
             return self.parking_trips.start(person,source,destination)
@@ -734,20 +778,23 @@ class CitySimulation(ServiceTown):
                    and self.sites[sid]['building'].inventory.amounts.get('food', 0) > 0]
         if not markets:
             return
+        weights = self.decision_weights
+        market_stock = {sid: self.sites[sid]['building'].inventory.amounts['food'] for sid in markets}
         supplied_homes = set()
         for _, home, members in self.household_store.households_at_home():
             if home in supplied_homes:
                 continue
             target = self._resident_count(home) * 3
             stock = self.sites[home]['building'].inventory
-            if stock.amounts.get('food', 0) + self.incoming(home, 'food') >= target * .5:
+            if stock.amounts.get('food', 0) + self.incoming(home, 'food') >= target * weights.shopping_fill_fraction:
                 supplied_homes.add(home)
                 continue
             shopper = next((pid for pid in members if self.residents[pid].state == 'home'), None)
             if shopper is None:
                 continue
             origin = self.sites[home]['walk_point']
-            for sid in sorted(markets, key=lambda market: self.travel_seconds(origin, self.sites[market]['walk_point'])):
+            for sid in sorted(markets, key=lambda market: self._site_cost(origin, market, weights.market_travel,
+                                                     weights.market_stock_bonus * market_stock[market])):
                 try:
                     if self.request_shopping(shopper, sid, 'food', target):
                         break
@@ -805,6 +852,8 @@ class CitySimulation(ServiceTown):
             if (p.state == 'home' and self.time % DAY < self._shift_end(p)
                     and self._events.last_shift_day(p.id) < self._departure_service_day(p)):
                 p.return_due = False
+                if kind == 'leave' and self.cim_decisions is not None:
+                    self.cim_decisions.choose_commute(self, p)
                 self._safe_depart(p)
         elif kind=='retry_site_return':
             p=self.residents[value]
@@ -813,6 +862,11 @@ class CitySimulation(ServiceTown):
             p=self.residents[value];p.return_due=True
             if p.state=='work':self._safe_depart(p,True)
         elif kind=='move_person':self._move_person(value)
+        elif kind == 'cim_off_time' and self.cim_decisions is not None:
+            pid, day = value
+            self.cim_decisions.off_time(self, self.residents[pid], day)
+        elif kind == 'cim_relaxation_end':
+            finish_relaxation(self, *value)
         elif kind=='resume':self._resume_transport()
         elif kind=='service_return':self._leave_service(value)
         elif kind=='parking_resume':self.parking_trips.resume(value)
@@ -880,7 +934,10 @@ class CitySimulation(ServiceTown):
         if not options:return
         if p.state=='work':options=[sid for sid in options if sid!=p.workplace or self.staff[sid]>1]
         if not options:return
-        target=min(options,key=lambda sid:self.travel_seconds(self.sites[origin]['walk_point'],self.sites[sid]['walk_point']))
+        weights = self.decision_weights
+        point = self.sites[origin]['walk_point']
+        target = min(options, key=lambda sid: self._site_cost(point, sid, weights.service_travel,
+                                                             weights.service_staff_bonus * self.staff[sid]))
         try:self.request_visit(pid,target,purpose)
         except (ValueError,RuntimeError):pass
 
