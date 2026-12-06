@@ -8,6 +8,10 @@ def write_rail(db, network):
     for key, table in [('stations','station'),('usage','usage'),('transfers','transfer')]:
         for i,row in enumerate(network[key]):
             _insert(db,'map_rail_'+table,i,*row)
+    db.executemany('INSERT INTO map_rail_opening VALUES(?,?,?)',network.get('openings',()))
+    if 'walks' in network:db.execute('INSERT INTO map_rail_walk_mode VALUES(1)')
+    for i,(station,points,first,last) in enumerate(network.get('walks',())):
+        _insert(db,'map_rail_walk',i,station,_encode(points),first,last)
     for key, table in [('shapes','shape'),('schedules','schedule')]:
         for i,row in enumerate(network[key]):
             _insert(db,'map_rail_'+table,i,_encode(row))
@@ -32,4 +36,10 @@ def read_rail(db):
     for pattern,_,station,x,y in db.execute('SELECT * FROM map_rail_call ORDER BY pattern,seq'):
         data['patterns'][pattern][3].append(station)
         data['patterns'][pattern][4].append([x,y])
+    if db.execute("SELECT 1 FROM sqlite_master WHERE name='map_rail_walk'").fetchone():
+        walks=[[s,json.loads(p),a,b] for s,p,a,b in db.execute(
+            'SELECT station,points,inbound,outbound FROM map_rail_walk ORDER BY seq')]
+        if db.execute('SELECT 1 FROM map_rail_walk_mode').fetchone():data['walks']=walks
+        openings=[list(r) for r in db.execute('SELECT * FROM map_rail_opening ORDER BY first')]
+        if openings:data['openings']=openings
     return data

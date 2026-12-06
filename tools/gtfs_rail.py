@@ -49,7 +49,7 @@ def timed_calls(rows, stops, project):
 
 
 def compile_feed(path, day, project, *, inside=lambda p: True, complexes=(), usage=(),
-                 capacity=1000, start=0, usage_start=28800, gateway_stations=(), complex_borough=None):
+                 capacity=1000, start=0, usage_start=28800, gateway_stations=(), complex_borough=None, station_heights=None):
     """Times stay in agency-local service-day seconds, including post-midnight trips."""
     day = date.fromisoformat(day)
     stamp = day.strftime('%Y%m%d')
@@ -110,11 +110,15 @@ def compile_feed(path, day, project, *, inside=lambda p: True, complexes=(), usa
         return index[key]
     from native_rail import clip_shape
     @lru_cache(maxsize=None)
-    def shape_index(shape, locations):
+    def shape_index(shape, locations, elevations):
         track = geometry.get(shape)
         points = clip_shape(track,locations) if track else list(locations)
         if len(points)<2 or all(p==points[0] for p in points):
             return None
+        if elevations:
+            from native_rail import station_offsets
+            from tools.rail_elevation import profile
+            points=profile(points,station_offsets(points,locations),elevations)
         return intern(shape_ids,shapes,tuple(map(tuple,points)),lambda:points)
     for tid, trip in trips.items():
         calls = timed_calls(times.get(tid, ()), stops, project)
@@ -147,7 +151,9 @@ def compile_feed(path, day, project, *, inside=lambda p: True, complexes=(), usa
         for part, run in enumerate(runs):
             locations = tuple(c[2] for c in run)
             shape = trip.get('shape_id')
-            si = shape_index(shape,locations)
+            elevations=tuple(station_heights.get(stops[c[1]].get('parent_station') or c[1],0.)
+                             for c in run) if station_heights else ()
+            si = shape_index(shape,locations,elevations)
             if si is None:
                 continue
             ids = tuple(c[0] for c in run)

@@ -35,6 +35,11 @@
       },
       "source_sha256": "dd3c7163c148f70afb4d004cfbfa0dae221d9b854962973da5ce7e595eb675ca",
       "url": "https://www2.census.gov/geo/tiger/TIGER2025/ROADS/tl_2025_36061_roads.zip"
+    },
+    {
+      "file": "station-structures.csv",
+      "sha256": "45f367a253630ad1177fdfca3bada3c01208e9505348e3c4410d39a40418ff28",
+      "url": "https://data.ny.gov/resource/39hk-dx4f.csv?$select=gtfs_stop_id,structure&$order=gtfs_stop_id&$limit=1000"
     }
   ]
 }

@@ -109,6 +109,8 @@ class TransitSimulation:
         self.time = self.traffic.elapsed_time
         self._riding = None
         self._empty_service_records(rail_service)
+        if self.rail:
+            self.rail.bind_streets(self.engine)
         if self.rail and rail_service is None:
             self.rail.advance(self.time)
         self.events = EventHistory()
@@ -133,7 +135,11 @@ class TransitSimulation:
         self.rail = rail_service
         if self.rail is None and getattr(self.city,'rail_network',None) and self.city.rail_network['trips']:
             from native_rail import RailService
-            self.rail = RailService(self.city.rail_network,clock_origin=0)
+            network=self.city.rail_network
+            if network['usage'] and self.city.roads and 'walks' not in network:
+                from tools.rail_access import station_walks
+                network['walks']=station_walks(self.city)
+            self.rail = RailService(network,clock_origin=0)
 
     def bind_riding_store(self, shared):
         if self.people or self.buses:
@@ -251,7 +257,7 @@ class TransitSimulation:
         previous.origin=previous.destination=tuple(destination)
         previous.arrived_at=self.time
 
-    def request_trip(self, person_id, origin, destination, *, allow_bus=True, require_bus=False):
+    def request_trip(self, person_id, origin, destination, *, allow_bus=True, require_bus=False, allow_rail=None):
         self._check_network()
         if isinstance(person_id, bool) or not isinstance(person_id, int) or person_id < 0 or person_id > 2147483647:
             raise ValueError('Passenger ID must be a nonnegative native integer')
@@ -260,8 +266,10 @@ class TransitSimulation:
             raise ValueError('An existing passenger must finish before departing from that destination')
         if any(len(p) != 2 or not all(isfinite(v) for v in p) for p in (origin, destination)):
             raise ValueError('Trip points must be finite 2D positions')
-        path = (self.journey_path(origin, destination, allow_bus=allow_bus, require_bus=True)
-                if require_bus else self.journey_path(origin, destination, allow_bus=allow_bus))
+        options={'allow_bus':allow_bus}
+        if require_bus:options['require_bus']=True
+        if allow_rail is not None:options['allow_rail']=allow_rail
+        path=self.journey_path(origin,destination,**options)
         legs=[];first=last=None;boarding=None
         for kind,value in path.edges:
             if kind in ('first','direct'):first=value
@@ -286,7 +294,7 @@ class TransitSimulation:
         self._start_walk(person, first, 'walking_to_rail' if rail_leg else 'walking_to_stop' if legs else 'walking_direct')
         return person
 
-    def journey_path(self, origin, destination, *, allow_bus=True, require_bus=False):
+    def journey_path(self, origin, destination, *, allow_bus=True, require_bus=False, allow_rail=None):
         from pathfinding import DirectedGraph
         if require_bus and not allow_bus:
             raise ValueError('A bus journey requires bus travel to be enabled')
@@ -333,11 +341,27 @@ class TransitSimulation:
                             transition.cost,transition.edge)
             graph=bus_graph;start=(start,False);goal=(goal,True)
         path=graph.find_path(start,goal)
-        if allow_bus and self.rail:
+        if self.rail and (allow_bus if allow_rail is None else allow_rail):
             path = self.rail.journey(self,origin,destination,path)
         if path is None:
             raise ValueError('No walking or transit journey')
         return path
+
+    def build_rail_line(self,name,stations,headway=300):
+        """Publish only after the replacement service has restored its live passengers."""
+        from tools.author_rail_line import add_line
+        from native_rail import RailService
+        from math import floor
+        old=self.city.rail_network
+        # Existing map rows are immutable. Copy only the lists being extended.
+        network={k:list(v) if isinstance(v,list) else v for k,v in old.items()} if old else None
+        network=add_line(network,name,stations,headway=headway,start=int(self.time),opening=floor(self.time)+1)
+        candidate=RailService(network,clock_origin=0)
+        if self.rail:candidate.restore(self.rail.snapshot(),self.time)
+        else:candidate.advance(self.time)
+        candidate.bind_streets(self.engine)
+        self.city.rail_network=network
+        self.rail=candidate
 
     def _advance_rail(self):
         for pid,when in self.rail.advance(self.time):

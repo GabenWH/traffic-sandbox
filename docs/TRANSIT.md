@@ -87,3 +87,9 @@ python tools/import_rail_map.py --osm extract.json --boundary boundary.osm --out
 ```
 
 Open the exported SQLite file with the simulator's map loader. OSM-only maps retain physical railway ways. Directed passenger route relations with connected track and mapped stops can operate an estimated service. Defaults are 25 mph, 20 seconds of dwell, 600 places, and departures every ten minutes from 06:00 until midnight. A numeric OSM interval overrides the headway. Freight tracks and disconnected or unmapped routes supply no passenger departures. GTFS describes an agency-local service day and may continue past midnight. Import a new service date to replay a different published schedule.
+
+### Placing a passenger railway
+
+In the map editor choose **Build → Build passenger rail**, choose the elevation and headway, then click two or more station locations in travel order. Choose **Open line** to start bidirectional service. Place entrances near connected sidewalks so residents can reach both ends. Eligible residents compare the walk and rail travel times when departing. The 3D viewer shows elevated decks, piers and tunnel portals. Press **U** for a cutaway.
+
+The Manhattan scenario imports scheduled services and station-to-station demand. Access and egress use the native pedestrian engine. The current crossing model checks a representative crossing per walking leg. See the [benchmarks and reproduction commands](../benchmarks/rail-walking/README.md).

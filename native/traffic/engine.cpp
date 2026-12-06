@@ -846,11 +846,13 @@ public:
         auto a=lane.points[p.segment],b=lane.points[p.segment+1];
         p.position={a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t};
     }
-    void advance_pedestrians(double dt) {
+    void advance_pedestrians(double dt,const Engine* streets=nullptr,
+                             std::set<std::pair<int,int>>* history=nullptr,int second=0,bool replay=false) {
+        const Engine& traffic=streets?*streets:*this;
         if(pedestrians.empty()) return;
         constexpr double cell=100.0,radius=60.0;
         std::unordered_map<uint64_t,std::vector<NTPoint>> traffic_grid;
-        for(const auto& pair:cars) {
+        for(const auto& pair:traffic.cars) {
             NTPoint position=pair.second->position;
             traffic_grid[cell_key(int(std::floor(position.x/cell)),int(std::floor(position.y/cell)))].push_back(position);
         }
@@ -870,9 +872,13 @@ public:
                         for(auto v:found->second) if(std::hypot(v.x-lane.crossing_point.x,v.y-lane.crossing_point.y)<=radius) {blocked=true;break;}
                     }
                     for(int dx=-1;dx<=1 && !blocked;++dx) for(int dy=-1;dy<=1 && !blocked;++dy) {
-                        auto found=obstacle_cells.find(cell_key(cx+dx,cy+dy));if(found==obstacle_cells.end()) continue;
+                        auto found=traffic.obstacle_cells.find(cell_key(cx+dx,cy+dy));if(found==traffic.obstacle_cells.end()) continue;
                         for(auto body:found->second) if(std::hypot(body->position.x-lane.crossing_point.x,
                             body->position.y-lane.crossing_point.y)<=radius) {blocked=true;break;}
+                    }
+                    if(history) {
+                        if(replay) blocked=history->count({second,p.lane})!=0;
+                        else if(blocked) history->emplace(second,p.lane);
                     }
                     cached=blocked?1:0;
                 }
@@ -1321,13 +1327,85 @@ public:
 Engine& engine(void* p) {require(p!=nullptr,"engine is closed");return *static_cast<Engine*>(p);}
 template<class F> int guarded(F f) {try {error.clear();return f();}catch(const std::exception& e){error=e.what();return -1;}catch(...){error="native engine failure";return -1;}}
 }
+namespace {
+class RailFootTraffic final : public rail::FootTraffic {
+    Engine walkers{1};
+    struct Path {int in,out,seconds;};
+    std::vector<std::vector<Path>> paths;
+    const Path* pick(int station,int who) const {
+        const auto& choices=paths.at(station);
+        if(choices.empty()) return nullptr;
+        return &choices[(uint32_t(who/2)*2654435761u+uint32_t(station))%choices.size()];
+    }
+public:
+    Engine* streets=nullptr;
+    std::set<std::pair<int,int>> history;
+    int replay_until=-1;
+    explicit RailFootTraffic(int n):paths(n) {}
+    void add(int station,const NTPoint* xy,int n,double in_cross,double out_cross) {
+        int in=nt_pedestrian_lane(&walkers,xy,n,in_cross);
+        require(in>=0,"invalid station access path");
+        std::vector<NTPoint> reverse(xy,xy+n);
+        std::reverse(reverse.begin(),reverse.end());
+        int out=nt_pedestrian_lane(&walkers,reverse.data(),n,out_cross);
+        require(out>=0,"invalid station egress path");
+        paths.at(station).push_back({in,out,int(std::ceil(walkers.pedestrian_lanes[in].length/4.4))});
+    }
+    int duration(int station,int who,bool) const override {
+        auto path=pick(station,who);return path?path->seconds:0;
+    }
+    void spawn(int station,int who,bool outbound) override {
+        auto path=pick(station,who);
+        require(path && nt_pedestrian_spawn(&walkers,who,outbound?path->out:path->in,4.4)==0,
+                "could not admit station pedestrian");
+    }
+    int active() const override {return int(walkers.pedestrians.size());}
+    void step(int second,std::vector<int>& done) override {
+        walkers.pedestrian_completed.clear();
+        walkers.advance_pedestrians(1,streets,&history,second,second<=replay_until);
+        for(auto& p:walkers.pedestrian_completed) done.push_back(p.id);
+    }
+    const NTPedestrianState* poses(int* count) {return nt_pedestrian_states(&walkers,count);}
+};
+RailFootTraffic& feet(rail::Service* s) {return static_cast<RailFootTraffic&>(*s->feet);}
+}
 extern "C" {
+int nt_rail_walk_init(rail::Service* s,int n) {
+    return guarded([&]{require(!s->feet && n>0,"invalid walking station count");s->feet=std::make_unique<RailFootTraffic>(n);return 0;});
+}
+int nt_rail_walk_path(rail::Service* s,int station,const NTPoint* xy,int n,double in_cross,double out_cross) {
+    return guarded([&]{feet(s).add(station,xy,n,in_cross,out_cross);return 0;});
+}
+void nt_rail_walk_streets(rail::Service* s,void* p) {if(s->feet)feet(s).streets=static_cast<Engine*>(p);}
+const NTPedestrianState* nt_rail_walk_poses(rail::Service* s,int* count) {
+    *count=0;return s->feet?feet(s).poses(count):nullptr;
+}
+void nt_rail_walk_stats(rail::Service* s,int* out) {
+    out[0]=s->started_walks;out[1]=s->walking_in;out[2]=s->walking_out;out[3]=s->door_arrivals;
+}
+int nt_rail_walk_history(rail::Service* s,int* rows,int size) {
+    if(!s->feet)return 0;
+    auto& history=feet(s).history;
+    if(size>=int(history.size()) && rows) for(auto [t,l]:history){*rows++=t;*rows++=l;}
+    return int(history.size());
+}
+int nt_rail_walk_restore(rail::Service* s,const int* rows,int size,int until) {
+    return guarded([&]{if(s->feet){
+        auto& f=feet(s);f.replay_until=until;
+        for(int i=0;i<size;++i)f.history.emplace(rows[2*i],rows[2*i+1]);
+    }return 0;});
+}
 int nt_rail_trace(int nodes,const NTRouteEdge* edges,int m,const int* stops,int n,int* out,int capacity) {
     return guarded([&]{
         auto path=trace_rail_waypoints(nodes,edges,m,stops,n);
         if(out && int(path.size())<=capacity) std::copy(path.begin(),path.end(),out);
         return int(path.size());
     });
+}
+int nt_rail_offsets(const NTPoint* points,int n,const NTPoint* calls,int m,double* out) {
+    return guarded([&]{rail::Shape track(points,n);double offset=0;
+        for(int i=0;i<m;++i) out[i]=offset=track.project(calls[i],offset);
+        return 0;});
 }
 int nt_rail_clip(const NTPoint* points,int count,const NTPoint* stops,int n,NTPoint* out,int capacity) {
     return guarded([&]{
@@ -1350,8 +1428,8 @@ rail::Service* nt_rail_create(int n) {
     catch(const std::exception& ex) {error=ex.what();return nullptr;}
 }
 void nt_rail_destroy(rail::Service* s) {delete s;}
-int nt_rail_shape(rail::Service* s,const NTPoint* p,int n) {
-    return guarded([&]{s->add_shape(p,n);return 0;});
+int nt_rail_shape(rail::Service* s,const NTPoint* p,int n,const double* z) {
+    return guarded([&]{s->add_shape(p,n,z);return 0;});
 }
 int nt_rail_pattern(rail::Service* s,int shape,int color,const int* stops,const NTPoint* p,int n) {
     return guarded([&]{s->add_pattern(shape,color,stops,p,n);return 0;});
@@ -1364,6 +1442,9 @@ int nt_rail_trip(rail::Service* s,int pattern,int schedule,int start,int capacit
 }
 int nt_rail_demand(rail::Service* s,int from,int to,int time,int count) {
     return guarded([&]{s->add_demand(from,to,time,count);return 0;});
+}
+int nt_rail_open(rail::Service* s,int first,int end,int when) {
+    return guarded([&]{s->publish(first,end,when);return 0;});
 }
 int nt_rail_hour(rail::Service* s,int from,int to,int start,int count,int seed) {
     return guarded([&]{s->add_hour(from,to,start,count,seed);return 0;});

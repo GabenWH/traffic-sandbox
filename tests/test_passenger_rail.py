@@ -131,3 +131,77 @@ class PassengerRailTests(unittest.TestCase):
         rail.advance(200)
         scene.update_trains(rail)
         self.assertTrue(batch.is_hidden())
+
+    def test_crowd_walks_both_legs_and_restores_passenger_identity(self):
+        data=fixture()
+        data.update(trips=[['train',0,0,4000]],capacity=16,usage=[[0,1,4]],usage_start=50,
+                    walks=[[0,[[-88,0],[0,0]],-1,-1],[1,[[1088,1000],[1000,1000]],-1,-1]])
+        service=RailService(data)
+        service.advance(39)
+        self.assertEqual(service.stats()['walking_to_station'],1)
+        self.assertEqual(service.stats()['entered'],0)
+        rows,n=service.walkers()
+        self.assertEqual(n,1)
+        self.assertGreater(rows[0].x,-88)
+        service.advance(4024)
+        self.assertEqual(service.stats()['completed'],4)
+        self.assertEqual(service.stats()['walking_from_station'],4)
+        restored=RailService(data)
+        restored.restore(service.snapshot(),4024)
+        self.assertEqual(restored.stats(),service.stats())
+        for s in (service,restored):
+            s.advance(4040)
+            self.assertEqual(s.stats()['door_arrivals'],4)
+            self.assertEqual(s.walkers()[1],0)
+
+    def test_live_line_opening_preserves_walks_and_restores_elevation(self):
+        from transit import TransitSimulation
+        from checkpoint_rail import read_rail,write_rail
+        from world_checkpoint import _install_schema
+        import sqlite3
+        city=CityMap(terrain=Terrain(trees=[]))
+        city.add_road([(0,0),(3900,0)])
+        t=TransitSimulation(city)
+        t.build_rail_line('Test',[('West',100,20,-30),('East',3700,20,24)],headway=60)
+        self.assertEqual(t.rail.quote(0,1,0),float('inf'))
+        t.update(1)
+        self.assertLess(t.rail.quote(0,1,1),200)
+        t.request_trip(7,(70,20),(3740,20))
+        t.update(40)
+        pose=t.rail.poses()[0]
+        self.assertNotEqual(pose.z,0)
+        self.assertNotEqual(pose.grade,0)
+        t.build_rail_line('Second',[('A',100,20,-30),('B',2400,20,-30)])
+        self.assertEqual(t.rail.stats()['aboard'],1)
+        t.update(200)
+        self.assertEqual(t.people[7].phase,'arrived')
+        with sqlite3.connect(':memory:') as db:
+            db.row_factory=sqlite3.Row
+            _install_schema(db);write_rail(db,city.rail_network)
+            saved=read_rail(db)
+        self.assertEqual(saved['openings'],city.rail_network['openings'])
+        self.assertEqual(saved['shapes'][0][0][2],-30)
+
+    def test_station_walk_waits_for_live_road_obstacle_and_replays_its_delay(self):
+        from mobility import nearest_lane_position
+        from transit import TransitSimulation
+        data = fixture()
+        data.update(trips=[['train',0,0,100]], usage=[[0,1,1]], usage_start=50,
+                    walks=[[0,[[-88,0],[0,0]],.5,-1],[1,[[1088,1000],[1000,1000]],-1,-1]])
+        city = CityMap(terrain=Terrain(trees=[]))
+        road = city.add_road([(-300,0),(2000,0)])
+        city.rail_network = data
+        transit = TransitSimulation(city)
+        position = nearest_lane_position(road.lanes[0],(-44,0))[0]
+        transit.traffic.set_lane_obstacle('block',position,length=20,width=8)
+        transit.update(55)
+        self.assertEqual(transit.rail.stats()['entered'],0)
+        self.assertEqual(transit.rail.walkers()[1],1)
+        restored = RailService(data)
+        restored.restore(transit.rail.snapshot(),55)
+        self.assertEqual(restored.stats(),transit.rail.stats())
+        transit.traffic.remove_lane_obstacle('block')
+        transit.update(20)
+        restored.advance(75)
+        self.assertEqual(transit.rail.stats()['entered'],1)
+        self.assertEqual(restored.stats(),transit.rail.stats())

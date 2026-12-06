@@ -10,13 +10,13 @@ def tracks(city):
         seen = set()
         def append_run(run, color):
             if run:
-                x,y = zip(*run)
+                x,y,_ = zip(*run)
                 layer.append((run,color,(min(x),min(y),max(x),max(y))))
         for i,points in enumerate(network['shapes']):
             color = colors.get(i,'#6b7280')
             run = []
             for a,b in zip(points,points[1:]):
-                a,b = tuple(a),tuple(b)
+                a,b = tuple(a) if len(a)==3 else (*a,0.),tuple(b) if len(b)==3 else (*b,0.)
                 key = (color,min(a,b),max(a,b))
                 if key in seen:
                     append_run(run,color)
@@ -35,7 +35,8 @@ def draw_tracks(view, tag):
     left,top,right,bottom = view.visible_world_bounds()
     for line,color,(x0,y0,x1,y1) in tracks(view.city_map):
         if x0<=right and x1>=left and y0<=bottom and y1>=top:
-            view.canvas.create_line(*view.world_points(*line),fill=color,width=3,tags=tag)
+            style={'dash':(4,3)} if all(p[2]<-14 for p in line) else {}
+            view.canvas.create_line(*view.world_points(*(p[:2] for p in line)),fill=color,width=3,tags=tag,**style)
     for _,name,x,y in view.city_map.rail_network['stations']:
         if left<=x<=right and top<=y<=bottom:
             sx,sy = view.world_to_screen((x,y))

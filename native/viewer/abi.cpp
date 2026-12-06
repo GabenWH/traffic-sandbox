@@ -41,6 +41,7 @@ int nv_bounds(void* p,double l,double t,double r,double b){return checked([&]{ge
 int nv_update(void* p,const NTState* rows,int n,double elapsed){return checked([&]{get(p).update(rows,n,elapsed);});}
 int nv_pawn_surfaces(void* p,const double* rows,int n){return checked([&]{get(p).set_pawn_surfaces(rows,n);});}
 int nv_trains(void* p,const NTRailPose* rows,int n){return checked([&]{get(p).trains(rows,n);});}
+int nv_rail_walkers(void* p,const NTPedestrianState* rows,int n){return checked([&]{get(p).pedestrians(rows,n,nullptr,true);});}
 int nv_pedestrians(void* p,const NTPedestrianState* rows,int n){return checked([&]{get(p).pedestrians(rows,n);});}
 int nv_native_update(void* p,void* engine,std::uintptr_t vehicles,std::uintptr_t pedestrians,double elapsed,NVAudioQuery* audio){
     return checked([&]{

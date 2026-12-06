@@ -5,7 +5,7 @@ from math import floor, isfinite
 from weakref import finalize
 
 import numpy as np
-from native_traffic import _library as traffic_library
+from native_traffic import NativePedestrianState, _library as traffic_library
 
 
 class _Access(C.Structure):
@@ -17,7 +17,7 @@ class _Journey(C.Structure):
 
 
 class Pose(C.Structure):
-    _fields_ = [(k,C.c_int) for k in ('trip','load','color','car')] + [(k, C.c_double) for k in ('x','y','hx','hy')]
+    _fields_ = [(k,C.c_int) for k in ('trip','load','color','car')] + [(k, C.c_double) for k in ('x','y','hx','hy','z','grade')]
 
 
 class Stats(C.Structure):
@@ -28,7 +28,7 @@ class Stats(C.Structure):
 def _library():
     lib = traffic_library()
     ptr, integer, double = C.c_void_p,C.c_int,C.c_double
-    signatures = dict(trace=(integer,[integer,ptr,integer,ptr,integer,ptr,integer]),clip=(integer,[ptr,integer,ptr,integer,ptr,integer]),create=(ptr,[integer]), destroy=(None,[ptr]), shape=(integer,[ptr,ptr,integer]),
+    signatures = dict(trace=(integer,[integer,ptr,integer,ptr,integer,ptr,integer]),clip=(integer,[ptr,integer,ptr,integer,ptr,integer]),create=(ptr,[integer]), destroy=(None,[ptr]), shape=(integer,[ptr,ptr,integer,ptr]),
         pattern=(integer,[ptr,integer,integer,ptr,ptr,integer]), schedule=(integer,[ptr,ptr,integer]),
         trip=(integer,[ptr,integer,integer,integer,integer]),
         hour=(integer,[ptr]+[integer]*5),finish=(integer,[ptr,ptr,integer]),
@@ -36,6 +36,10 @@ def _library():
         quote=(integer,[ptr,integer,integer,double]), enter=(integer,[ptr,integer,integer,integer,double]),
         advance=(integer,[ptr,double]),stats=(None,[ptr,C.POINTER(Stats)]),next=(double,[ptr]),
         poses=(integer,[ptr,integer,ptr,integer]),results=(integer,[ptr,ptr,integer]))
+    signatures.update(open=(integer,[ptr,integer,integer,integer]),offsets=(integer,[ptr,integer,ptr,integer,ptr]),walk_init=(integer,[ptr,integer]),walk_path=(integer,[ptr,integer,ptr,integer,double,double]),
+        walk_streets=(None,[ptr,ptr]),walk_poses=(C.POINTER(NativePedestrianState),[ptr,C.POINTER(integer)]),
+        walk_stats=(None,[ptr,ptr]),walk_history=(integer,[ptr,ptr,integer]),
+        walk_restore=(integer,[ptr,ptr,integer,integer]))
     for name,(result,args) in signatures.items():
         fn = getattr(lib,'nt_rail_'+name)
         fn.argtypes,fn.restype = args,result
@@ -64,6 +68,16 @@ def trace_waypoints(points, edges, stops):
         result = (C.c_int*n)()
 
 
+def station_offsets(points, stops):
+    track=_matrix(points,2,np.float64)
+    calls=_matrix(stops,2,np.float64)
+    out=np.empty(len(calls))
+    lib=_library()
+    if lib.nt_rail_offsets(track.ctypes.data,len(track),calls.ctypes.data,len(calls),out.ctypes.data)<0:
+        raise ValueError(lib.nt_error().decode())
+    return out
+
+
 def clip_shape(points, stops):
     track = _matrix(points,2,np.float64)
     calls = _matrix(stops,2,np.float64)
@@ -84,8 +98,12 @@ class RailService:
             raise ValueError(self.lib.nt_error().decode())
         self._release = finalize(self,self.lib.nt_rail_destroy,self.ptr)
         for points in data['shapes']:
-            a = _matrix(points,2,np.float64)
-            self.call('shape',a.ctypes.data,len(a))
+            a = np.asarray(points,dtype=np.float64)
+            if a.ndim != 2 or a.shape[1] not in (2,3):
+                raise ValueError('Rail shape needs XY or XYZ points')
+            xy = np.ascontiguousarray(a[:,:2])
+            z = np.ascontiguousarray(a[:,2]) if a.shape[1]==3 else None
+            self.call('shape',xy.ctypes.data,len(xy),z.ctypes.data if z is not None else None)
         for shape,_,color,stops,points in data['patterns']:
             a = _matrix(points,2,np.float64)
             if len(a)!=len(stops):
@@ -99,6 +117,14 @@ class RailService:
             self.call('schedule',times.ctypes.data,len(times))
         for _,pattern,schedule,start in data['trips']:
             self.call('trip',pattern,schedule,start,data['capacity'])
+        for first,end,when in data.get('openings',()):
+            self.call('open',first,end,when)
+        self.has_walks = 'walks' in data
+        if self.has_walks:
+            self.call('walk_init',len(data['stations']))
+            for station,points,first,last in data['walks']:
+                xy=_matrix(points,2,np.float64)
+                self.call('walk_path',station,xy.ctypes.data,len(xy),first,last)
         total = 0.
         for seed,(origin,destination,weight) in enumerate(data['usage']):
             if not isfinite(weight) or weight<0:
@@ -113,6 +139,8 @@ class RailService:
         self.next_event = -1.
         self._poses = (Pose*64)()
         self._pose_clock = None
+        self._walk_clock = None
+        self._street_engine = None
         self.access = {}
         self.history = []
         self.travelling = set()
@@ -166,6 +194,8 @@ class RailService:
         self.travelling.add(pid)
 
     def advance(self,when):
+        if self._street_engine is not None and not self._street_engine._ptr:
+            self.bind_streets(None)
         if when != self.clock:
             if when<self.clock:
                 raise ValueError('Rail clock moved backwards')
@@ -186,9 +216,30 @@ class RailService:
         return result
 
     def snapshot(self):
-        return dict(history=self.history.copy(),access=[[pid,*pair] for pid,pair in self.access.items()])
+        state=dict(history=self.history.copy(),access=[[pid,*pair] for pid,pair in self.access.items()])
+        n=self.call('walk_history',None,0)
+        if n:
+            rows=np.empty((n,2),dtype=np.int32)
+            self.call('walk_history',rows.ctypes.data,n)
+            state['crossings']=rows.tolist()
+        return state
+
+    def bind_streets(self,engine):
+        self._street_engine=engine
+        self.lib.nt_rail_walk_streets(self.ptr,engine._ptr if engine is not None else None)
+
+    def walkers(self):
+        second = floor(self.clock + self.start)
+        if second != self._walk_clock:
+            count = C.c_int()
+            rows = self.lib.nt_rail_walk_poses(self.ptr,C.byref(count))
+            self._visible_walkers = rows,count.value
+            self._walk_clock = second
+        return self._visible_walkers
 
     def restore(self,state,when):
+        crossings=np.ascontiguousarray(state.get('crossings',()),dtype=np.int32).reshape((-1,2))
+        self.call('walk_restore',crossings.ctypes.data,len(crossings),int(when+self.start))
         for t,pid,origin,dest in state.get('history',()):
             self.advance(t)
             self.enter(pid,t,origin,dest)
@@ -213,4 +264,9 @@ class RailService:
     def stats(self):
         out = Stats()
         self.lib.nt_rail_stats(self.ptr,C.byref(out))
-        return {name:getattr(out,name) for name,_ in out._fields_}
+        values={name:getattr(out,name) for name,_ in out._fields_}
+        if self.has_walks:
+            walks=(C.c_int*4)()
+            self.lib.nt_rail_walk_stats(self.ptr,walks)
+            values.update(zip(('walks_started','walking_to_station','walking_from_station','door_arrivals'),walks))
+        return values

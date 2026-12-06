@@ -98,6 +98,18 @@ class CityGameplayMixin:
             x,y=self.world_to_screen((p.x,p.y))
             self.canvas.create_oval(x-radius,y-radius,x+radius,y+radius,
                 fill='#e5a833' if p.waiting else '#8c31bc',outline='',tags='town-activity')
+        rail=getattr(runtime.transit,'rail',None)
+        if rail and rail.has_walks:
+            import numpy as np
+            rows,n=rail.walkers()
+            if n:
+                poses=np.ctypeslib.as_array(rows,shape=(n,))
+                left,top,right,bottom=self.visible_world_bounds()
+                visible=poses[(poses['x']>=left)&(poses['x']<=right)&(poses['y']>=top)&(poses['y']<=bottom)]
+                for p in visible:
+                    x,y=self.world_to_screen((p['x'],p['y']))
+                    self.canvas.create_oval(x-radius,y-radius,x+radius,y+radius,
+                        fill='#e5a833' if p['waiting'] else '#8c31bc',outline='',tags='town-activity')
         for person in runtime.transit.waiting_people():
             x,y=self.world_to_screen(person.position)
             self.canvas.create_oval(x-radius,y-radius,x+radius,y+radius,

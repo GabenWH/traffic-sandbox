@@ -488,7 +488,9 @@ def build_city(paths: list[Path], boundary_path: Path, *, building_paths=(),
             from tools.gtfs_rail import append_feed
             for agency,path,hubs in regional_feeds:
                 other = compile_feed(path,options['day'],to_feet,gateway_stations=hubs,
-                                     capacity=city.rail_network['capacity'],start=city.rail_network['start'])
+                                     capacity=city.rail_network['capacity'],start=city.rail_network['start'],
+                                     station_heights=({'237':-30,'349':-80} if agency=='LIRR' else
+                                                      {'1':-30,'4':24,'11':24} if agency=='MNR' else None))
                 append_feed(city.rail_network,other,agency)
     else:
         from tools.osm_rail import osm_service

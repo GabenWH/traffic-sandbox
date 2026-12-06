@@ -281,6 +281,7 @@ def write_transport(db,state):
         _geometry(db,state,t)
         _write_service(db,t)
         if 'rail' in t:
+            db.executemany('INSERT INTO cp_rail_crossing VALUES(?,?)',t['rail'].get('crossings',()))
             for name,table in [('access','access'),('history','entry')]:
                 for i,row in enumerate(t['rail'][name]):
                     _insert(db,'cp_rail_'+table,dict(zip(
@@ -414,6 +415,9 @@ def read_transport(db,state):
         if 'rail' in state['world']:
             rail = {name:[list(r[1:]) for r in db.execute('SELECT * FROM cp_rail_'+table+' ORDER BY seq')]
                     for name,table in [('access','access'),('history','entry')]}
+        if rail and db.execute("SELECT 1 FROM sqlite_master WHERE name='cp_rail_crossing'").fetchone():
+            blocks=[list(r) for r in db.execute('SELECT time,lane FROM cp_rail_crossing ORDER BY time,lane')]
+            if blocks:rail['crossings']=blocks
         t = _project(db,'transport',dict(rail=rail,**_decode('settings',header),**_read_service(db),**_read_motion(db)))
         if t is None:
             raise ValueError('Missing transport checkpoint header')

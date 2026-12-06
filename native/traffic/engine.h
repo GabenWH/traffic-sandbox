@@ -8,7 +8,7 @@ struct NTConnection {
     int intersection, control, maneuver, role, target;
     double hx, hy, px, py;
 };
-struct NTRailPose { int trip, load, color, car; double x, y, hx, hy; };
+struct NTRailPose { int trip, load, color, car; double x, y, hx, hy, z, grade; };
 struct NTPoint { double x, y; };
 // Pedestrian-only paths and active walkers share the same native clock as cars.
 struct NTPedestrianState { int id, lane, waiting; double distance, x, y, hx, hy; };

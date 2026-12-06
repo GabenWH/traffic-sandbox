@@ -16,12 +16,30 @@ def osm_service(nodes, ways, relations, tags, project, inside):
     on_map = lru_cache(None)(lambda i: i in nodes and inside(nodes[i]))
     net = dict(date='OSM typical service day',start=28800,capacity=600,usage_start=28800,
                stations=[],shapes=[],patterns=[],schedules=[],trips=[],transfers=[],usage=[])
+    from tools.rail_elevation import profile,way_height
+    from itertools import accumulate
+    heights={};incident={}
+    for way in track.values():
+        z=way_height(way['tags'])
+        for a,b in zip(way['nodes'],way['nodes'][1:]):
+            heights[a,b]=heights[b,a]=z
+            incident.setdefault(a,set()).add(z);incident.setdefault(b,set()).add(z)
+    def track_points(refs):
+        xy=[point(i) for i in refs]
+        edges=[heights[a,b] for a,b in zip(refs,refs[1:])]
+        if not any(edges) and not any(any(incident[i]) for i in refs):return xy
+        distances=list(accumulate((dist(a,b) for a,b in zip(xy,xy[1:])),initial=0.))
+        mids=[(a+b)/2 for a,b in zip(distances,distances[1:])]
+        def joint(i):
+            levels=incident[i]
+            return (max(levels)+min(levels))/2
+        return profile(xy,[0.,*mids,distances[-1]],[joint(refs[0]),*edges,joint(refs[-1])])
     for way in track.values():
         for keep,refs in groupby(way['nodes'],key=on_map):
             if keep:
-                xy = [point(i) for i in refs]
-                if len(set(xy))>=2:
-                    net['shapes'].append(xy)
+                refs=list(refs)
+                if len(set(point(i) for i in refs))>=2:
+                    net['shapes'].append(track_points(refs))
     if not net['shapes']:
         return None
     from native_rail import trace_waypoints
@@ -79,7 +97,9 @@ def osm_service(nodes, ways, relations, tags, project, inside):
             run = list(run)
             if not present or len(run)<2:
                 continue
-            path = trace_waypoints(points,sorted(edges),[c[2] for c in run])
+            node_ids=list(local)
+            refs=trace_waypoints(node_ids,sorted(edges),[c[2] for c in run])
+            path=[point(i) for i in refs]
             if len(path)<2:
                 continue
             # Traced paths contain every ordered stop node. Measure each leg on
@@ -103,7 +123,7 @@ def osm_service(nodes, ways, relations, tags, project, inside):
             if not re.fullmatch('[0-9a-fA-F]{6}',color):
                 color='475569'
             net['patterns'].append([len(net['shapes']),route.get('ref') or route.get('name') or rid,color,stops,positions])
-            net['shapes'].append(path)
+            net['shapes'].append(track_points(refs))
             net['schedules'].append(offsets)
             interval=route.get('interval','')
             minutes=float(interval) if re.fullmatch(r'\d+(\.\d+)?',interval) else 10.

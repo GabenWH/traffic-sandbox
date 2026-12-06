@@ -246,6 +246,7 @@ def _restore_transport(transit,data):
     traffic.spawn_interval=data.get('spawn_interval',10000);traffic.max_cars=data.get('max_cars',12)
     controller=traffic._native_backend(transit.city)
     transit.engine=controller.engine
+    if transit.rail:transit.rail.bind_streets(transit.engine)
     if not controller.shared:
         # A restored lateral merge starts between lanes. Mirror the native pose
         # immediately instead of displaying the target-lane centre for a frame.

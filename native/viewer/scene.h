@@ -47,12 +47,12 @@ public:
     void update(const NTState*,int,double,NVAudioQuery* = nullptr);
     void set_pawn_surfaces(const double*,int);
     void trains(const NTRailPose*,int);
-    void pedestrians(const NTPedestrianState*,int,NVAudioQuery* = nullptr);
+    void pedestrians(const NTPedestrianState*,int,NVAudioQuery* = nullptr,bool crowd=false);
     void set_camera(const NodePath&);
     void set_bounds(double,double,double,double);
     NodePath root,world,static_root,dynamic_root,parked_root,camera,text_root;
     std::map<int,NVActor> actors;
-    std::map<std::array<int,6>,NVBatch> batches,parked_batches,rail_batches;
+    std::map<std::array<int,6>,NVBatch> batches,parked_batches,rail_batches,crowd_batches;
     std::vector<NVPose> poses;
     NVStats stats{};
 private:

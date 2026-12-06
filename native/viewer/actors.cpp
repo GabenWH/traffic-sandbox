@@ -66,6 +66,7 @@ void main(){
     vec3 p=p3d_Vertex.xyz*vec3(instance_size.z,instance_size.y,instance_size.w);
     vec2 forward=vec2(instance_pose.w,instance_size.x);
     vec2 right=vec2(forward.y,-forward.x);
+    p.z+=p.y*instance_lamps.w;
     p.xy=instance_pose.xy+right*p.x+forward*p.y;
     p.z+=instance_pose.z;
     gl_Position=p3d_ModelViewProjectionMatrix*vec4(p,1.0);
@@ -93,8 +94,36 @@ std::vector<NVVertex> nv_model(const NVVisual& v){
         for(float side:{-.485f,.485f}) {
             for(int i=0;i<8;++i) box(out,side,(i-3.5f)*.114f,.68,.018,.076,.23,.12,.19,.24);
         }
-        for(float end:{-.49f,.49f}) box(out,0,end,.66,.75,.016,.23,.12,.19,.24);
+        for(float side:{-.50f,.50f}) for(float y:{-.31f,0.f,.31f}) {
+            for(float leaf:{-.023f,.023f}) {
+                box(out,side,y+leaf,.50,.012,.043,.58,.55,.60,.62);
+                box(out,side*1.014f,y+leaf,.63,.010,.032,.18,.10,.19,.23);
+            }
+        }
+        for(float end:{-.49f,.49f}) {
+            box(out,0,end,.66,.75,.016,.23,.12,.19,.24);
+            for(float x:{-.36f,.36f})box(out,x,end*1.014f,.45,.09,.012,.07,.99,.89,.59);
+            box(out,0,end*1.013f,.83,.42,.012,.10,1,1,1,0);
+            box(out,0,end*1.022f,.14,.22,.035,.08,.22,.24,.24);
+        }
+        for(float y:{-.27f,.27f})box(out,0,y,.97,.61,.22,.10,.53,.58,.60);
         for(float y:{-.33f,.33f}) box(out,0,y,.13,.85,.17,.26,.16,.17,.18);
+        // Eight flanged wheel faces, baked into the shared car mesh.
+        constexpr float pi=3.14159265f;
+        for(float x:{-.44f,.44f})for(float y:{-.38f,-.28f,.28f,.38f})
+            for(int i=0;i<12;++i){
+                float a=2*pi*i/12,b=2*pi*(i+1)/12;
+                out.push_back({x,y,.14f,.30f,.32f,.34f,1});
+                out.push_back({x,y+.025f*std::cos(a),.14f+.135f*std::sin(a),.16f,.18f,.20f,1});
+                out.push_back({x,y+.025f*std::cos(b),.14f+.135f*std::sin(b),.16f,.18f,.20f,1});
+            }
+        for(size_t i=0;i<out.size();i+=3){
+            auto a=out[i],b=out[i+1],c=out[i+2];
+            float up=(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
+            float side=(b.y-a.y)*(c.z-a.z)-(b.z-a.z)*(c.y-a.y);
+            float shade=up>0?1.f:up<0?.61f:side>0?.89f:side<0?.76f:.81f;
+            for(size_t j=i;j<i+3;++j){out[j].r*=shade;out[j].g*=shade;out[j].b*=shade;}
+        }
         return out;
     }
     if(v.shape==0){

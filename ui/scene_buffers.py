@@ -194,17 +194,29 @@ def _stop_sign(buf, position, right, z):
                         point(w-nx,h-ny,.065), point(u-nx,v-ny,.065))], Palette.WHITE)
 
 
-def compile_city(city):
+def compile_city(city, *, rail_cutaway=False):
     """Return owned contiguous triangle/line buffers, each row XYZ + RGBA."""
     buf=GeometryBuffer()
+    if rail_cutaway and getattr(city,'rail_network',None):
+        from .rail_structures import build_rail
+        build_rail(buf,city,cutaway=True)
+        return buf.arrays()
     left, bottom, right, top = 0., 0., city.width, city.height
     for road in city.roads:
         margin = max(road.width, 64)
         for x, y in road.centerline:
             left, bottom = min(left, x-margin), min(bottom, y-margin)
             right, top = max(right, x+margin), max(top, y+margin)
-    buf.quads([((left,bottom,-.5),(right,bottom,-.5),(right,top,-.5),(left,top,-.5))],
-              city.terrain.grass_color)
+    if getattr(city,'rail_network',None):
+        from .rail_layer import tracks
+        from .rail_structures import ground_with_approaches
+        for _,_,(x0,y0,x1,y1) in tracks(city):
+            left,bottom=min(left,x0-80),min(bottom,y0-80)
+            right,top=max(right,x1+80),max(top,y1+80)
+        ground_with_approaches(buf,city,(left,bottom,right,top))
+    else:
+        buf.quads([((left,bottom,-.5),(right,bottom,-.5),(right,top,-.5),(left,top,-.5))],
+                  city.terrain.grass_color)
     junctions_by_road = {}
     roundabouts_by_road = {}
     for junction in city.intersections:
@@ -327,11 +339,8 @@ def compile_city(city):
         buf.line([(x-18,y,1),(x+5,y,1),(x-3,y-8,1)],'#ffd166')
         buf.line([(x+5,y,1),(x-3,y+8,1)],'#ffd166')
     if getattr(city,'rail_network',None):
-        from .rail_layer import tracks
-        for points,color,_ in tracks(city):
-            buf.stroke([(x,y,1.5) for x,y in points],color,width=7)
-        for _,_,x,y in city.rail_network['stations']:
-            buf.disc(x,y,1.8,15,'#f8fafc')
+        from .rail_structures import build_rail
+        build_rail(buf,city)
     return buf.arrays()
 
 

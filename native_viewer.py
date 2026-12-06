@@ -168,7 +168,7 @@ def _library():
         'nv_texts':(I,[P,C.POINTER(_Text),I]),
         'nv_camera':(I,[P,P]),'nv_bounds':(I,[P,D,D,D,D]),
         'nv_update':(I,[P,C.POINTER(NativeVehicleView),I,D]),
-        'nv_trains':(I,[P,P,I]),
+        'nv_trains':(I,[P,P,I]),'nv_rail_walkers':(I,[P,P,I]),
         'nv_pawn_surfaces':(I,[P,P,I]),
         'nv_pedestrians':(I,[P,C.POINTER(NativePedestrianState),I]),
         'nv_native_update':(I,[P,P,C.c_size_t,C.c_size_t,D,C.POINTER(AudioQuery)]),
@@ -242,6 +242,8 @@ class NativeScene:
     def update_trains(self, rail):
         rows,n = rail.pose_buffer() if rail else (None,0)
         self._call('nv_trains',rows,n)
+        walkers,count=rail.walkers() if rail and rail.has_walks else (None,0)
+        self._call('nv_rail_walkers',walkers,count)
 
     def update_native(self,engine,elapsed,audio_query=None):
         if not engine._ptr:raise RuntimeError('Native traffic engine is closed')

@@ -5,6 +5,7 @@
 #include <deque>
 #include <limits>
 #include <list>
+#include <memory>
 #include <map>
 #include <tuple>
 #include <stdexcept>
@@ -26,8 +27,8 @@ using Pose=NTRailPose;
 struct Stats { int64_t entered=0, waiting=0, aboard=0, completed=0, unserved=0, boards=0, transfers=0, builds=0; };
 struct Shape {
     std::vector<NTPoint> points;
-    std::vector<double> ends;
-    Shape(const NTPoint* input, int n) {
+    std::vector<double> ends, heights;
+    Shape(const NTPoint* input, int n,const double* z=nullptr) {
         check(input && n>=2, "rail shape needs two points");
         for (int i=0;i<n;++i) {
             auto p=input[i];
@@ -36,6 +37,8 @@ struct Shape {
             if (length || points.empty()) {
                 ends.push_back((ends.empty()?0:ends.back())+length);
                 points.push_back(p);
+                check(!z || std::isfinite(z[i]),"invalid rail elevation");
+                heights.push_back(z?z[i]:0.);
             }
         }
         check(points.size()>=2,"zero-length rail shape");
@@ -61,19 +64,30 @@ struct Shape {
         result.hx=(b.x-a.x)/len;result.hy=(b.y-a.y)/len;
         result.x=a.x+(distance-ends[i-1])*result.hx;
         result.y=a.y+(distance-ends[i-1])*result.hy;
+        result.grade=(heights[i]-heights[i-1])/len;
+        result.z=heights[i-1]+(distance-ends[i-1])*result.grade;
     }
 };
 struct Pattern { int shape, color; std::vector<double> offsets; std::vector<int> stations; };
-struct Trip { int pattern, schedule, start, capacity; };
+struct Trip { int pattern, schedule, start, capacity,published=-1; };
 struct Leg { int time, arrival, trip, board, exit; };
 using Profile=std::vector<std::vector<Leg>>;
 struct Rider { int destination, count, id; };
 struct Booking { Rider rider; int exit; };
 struct Event {
     int time,kind,trip,index;
-    bool operator<(const Event& b) const {return std::make_tuple(time,kind!=1,trip,index,kind)<std::make_tuple(b.time,b.kind!=1,b.trip,b.index,b.kind);}
+    bool operator<(const Event& b) const {return std::make_tuple(time,kind==-1?0:kind==1?1:2,trip,index,kind)<std::make_tuple(b.time,b.kind==-1?0:b.kind==1?1:2,b.trip,b.index,b.kind);}
 };
 
+// The road engine supplies the same pedestrian lane movement and crossing checks
+// used for resident trips. Timetable replay owns only the lifecycle transitions.
+struct FootTraffic {
+    virtual ~FootTraffic()=default;
+    virtual int duration(int station,int person,bool outbound) const=0;
+    virtual void spawn(int station,int person,bool outbound)=0;
+    virtual void step(int second,std::vector<int>& completed)=0;
+    virtual int active() const=0;
+};
 class Service {
     enum {arrival, entry, departure};
     struct Load {
@@ -83,6 +97,20 @@ class Service {
     std::vector<std::vector<Transfer>> transfers;
     std::vector<Event> events, connections;
     std::vector<std::pair<int,Rider>> demand;
+    int walked_second=-1;
+    std::vector<int> finished_walks;
+    void finish_walks(int second) {
+        finished_walks.clear();
+        feet->step(second,finished_walks);
+        for(int who:finished_walks) {
+            int i=who/2;
+            if(who%2) {++door_arrivals;--walking_out;}
+            else {
+                auto [station,rider]=demand.at(i);
+                --walking_in;++stats.entered;book(station,second,rider,false);
+            }
+        }
+    }
     std::map<std::pair<int,int>,std::deque<Booking>> queues;
     std::map<int,Load> active;
     std::list<std::pair<int,Profile>> profiles;
@@ -90,6 +118,7 @@ class Service {
     std::unordered_map<int,Iterator> cached;
     size_t cursor=0;
     bool sealed=false;
+    int edition=-1;
     double clock=-1;
     static constexpr int never=std::numeric_limits<int>::max();
     static const Leg* next(const std::vector<Leg>& legs,double ready) {
@@ -111,6 +140,7 @@ class Service {
         for(auto it=connections.rbegin();it!=connections.rend();++it) {
             int t=it->trip,i=it->index;
             const auto& trip=trips[t];
+            if(trip.published>edition)continue;
             auto a=call(trip,i), b=call(trip,i+1);
             if(b.dropoff) {
                 int value=b.station==destination?b.arrival:never;
@@ -167,6 +197,10 @@ class Service {
             if(station==rider.destination) {
                 stats.completed+=rider.count;
                 if(rider.id>=0) results.push_back({rider.id,e.time});
+                else if(feet && rider.id<=-2) {
+                    int who=(-2-rider.id)*2+1;
+                    feet->spawn(station,who,true);++walking_out;
+                }
             } else {
                 stats.transfers+=rider.count;
                 book(station,e.time,rider,true);
@@ -197,6 +231,8 @@ class Service {
     }
 public:
     Stats stats;
+    std::unique_ptr<FootTraffic> feet;
+    int walking_in=0,walking_out=0,door_arrivals=0,started_walks=0;
     std::vector<Shape> shapes;
     std::vector<Pattern> patterns;
     std::vector<Trip> trips;
@@ -204,8 +240,8 @@ public:
     struct Result {int id,time;};
     std::vector<Result> results;
     explicit Service(int n):transfers(n) {}
-    void add_shape(const NTPoint* points,int n) {
-        check(!sealed,"rail timetable already compiled");shapes.emplace_back(points,n);
+    void add_shape(const NTPoint* points,int n,const double* z=nullptr) {
+        check(!sealed,"rail timetable already compiled");shapes.emplace_back(points,n,z);
     }
     void add_pattern(int shape,int color,const int* stations,const NTPoint* points,int n) {
         check(!sealed && stations && points && n>=2,"invalid rail pattern");
@@ -239,11 +275,27 @@ public:
             if(i+1<int(times.size())) connections.push_back(events.back());
         }
     }
+    void publish(int first,int end,int when) {
+        check(!sealed && first>=0 && first<end && end<=int(trips.size()) && when>=0,
+              "invalid rail service opening");
+        for(int i=first;i<end;++i) {
+            check(trips[i].start>=when,"train precedes service opening");
+            trips[i].published=when;
+        }
+        events.push_back({when,-1,-1,0});
+    }
     void add_demand(int from,int to,int time,int count) {
         check(!sealed && time>=0 && count>0 && from!=to,"invalid rail demand");
         valid_station(from);valid_station(to);
-        events.push_back({time,entry,int(demand.size()),0});
-        demand.push_back({from,{to,count,-1}});
+        int i=int(demand.size());
+        if(feet) {
+            check(count==1 && i<(never-2)/2,"individual walking demand required");
+            int access=feet->duration(from,2*i,false);
+            if(access<=0 || feet->duration(to,2*i+1,true)<=0) {++stats.unserved;return;}
+            time=std::max(0,time-access);
+        }
+        events.push_back({time,entry,i,0});
+        demand.push_back({from,{to,count,feet?-2-i:-1}});
     }
     void add_hour(int from,int to,int start,int count,int seed) {
         check(count>=0 && start>=0 && start<never-3600,"invalid rail usage hour");
@@ -252,7 +304,10 @@ public:
         for(int i=0;i<count;++i)
             add_demand(from,to,start+int(3600.*(i+phase)/count),1);
     }
-    double next_time() const {return cursor<events.size()?events[cursor].time:INFINITY;}
+    double next_time() const {
+        double event=cursor<events.size()?double(events[cursor].time):INFINITY;
+        return feet && feet->active()?std::min(event,double(walked_second+1)):event;
+    }
     void finish(const Transfer* links,int n) {
         check(!sealed && n>=0 && (!n || links),"invalid rail transfers");
         for(int i=0;i<n;++i) {
@@ -298,12 +353,21 @@ public:
     }
     void advance(double until) {
         check(sealed && std::isfinite(until) && until>=clock,"rail clock moved backwards");
-        while(cursor<events.size() && events[cursor].time<=until) {
+        while(next_time()<=until) {
+            int second=int(next_time());
+            if(feet && second>walked_second) {
+                if(feet->active()) finish_walks(second);
+                walked_second=second;
+            }
+            if(cursor>=events.size() || events[cursor].time!=second) continue;
             auto e=events[cursor++];
-            if(e.kind==arrival) arrive(e);
+            if(e.kind==-1) {edition=e.time;cached.clear();profiles.clear();}
+            else if(e.kind==arrival) arrive(e);
             else if(e.kind==departure) depart(e);
             else {
-                auto [station,rider]=demand[e.trip];stats.entered+=rider.count;
+                auto [station,rider]=demand[e.trip];
+                if(feet) {feet->spawn(station,2*e.trip,false);++walking_in;++started_walks;continue;}
+                stats.entered+=rider.count;
                 book(station,e.time,rider,false);
             }
         }
@@ -326,7 +390,7 @@ public:
                 if(center<0) break;
                 if(count<capacity) {
                     auto& p=out[count];
-                    p={id,load.count,pattern.color,car,0,0,0,0};
+                    p={id,load.count,pattern.color,car,0,0,0,0,0,0};
                     track.pose(center,p);
                 }
                 ++count;
