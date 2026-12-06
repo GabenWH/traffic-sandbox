@@ -36,6 +36,25 @@ class AudioQuery(C.Structure):
         ("counts", C.c_int*2), ("nearest", (Emitter*8)*2)]
 
 
+    def consider(self, kind, key, x, y, z, speed):
+        """Tk counterpart to NVAudioQuery::consider, fed by its existing draw loops."""
+        distance = (x-self.x)**2 + (y-self.y)**2 + (z-self.z)**2
+        if distance >= (200 if kind == 0 else 78)**2:
+            return
+        rows = self.nearest[kind]
+        count = self.counts[kind]
+        if count == len(rows) and distance >= rows[count-1].distance2:
+            return
+        if any(rows[i].id == key for i in range(count)):
+            return
+        index = min(count, len(rows)-1)
+        while index and rows[index-1].distance2 > distance:
+            rows[index] = rows[index-1]
+            index -= 1
+        rows[index] = Emitter(key, x, y, z, speed, distance)
+        self.counts[kind] = min(count+1, len(rows))
+
+
 class _Text(C.Structure):
     _fields_=[(n,C.c_float) for n in ('x','y','size','r','g','b','a','wrap')]+[('align',C.c_int),('text',C.c_char_p)]
 

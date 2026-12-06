@@ -87,7 +87,10 @@ class CityGameplayMixin:
         self.canvas.delete('town-activity')
         states=runtime.transit.engine.pedestrian_states()
         radius=max(1.5,2*self.camera_zoom)
+        query = getattr(self, "map_audio_query", None)
         for p in states:
+            if query is not None and not p.waiting:
+                query.consider(1, p.id, p.x, p.y, 0., 0.)
             x,y=self.world_to_screen((p.x,p.y))
             self.canvas.create_oval(x-radius,y-radius,x+radius,y+radius,
                 fill='#e5a833' if p.waiting else '#8c31bc',outline='',tags='town-activity')

@@ -136,6 +136,8 @@ class FreewaySimulator(
             highlightthickness=0, bg="#e83ccb",
         )
         self.canvas.pack(fill="both", expand=True)
+        self.tk_audio = None
+        self.map_audio_query = None
         if self.native_view_active:
             from .view3d import PandaWorldView
             from .native_canvas import NativeCanvas
@@ -151,6 +153,13 @@ class FreewaySimulator(
             self.view3d.frame.pack(side='left',fill='both',expand=True)
             self.canvas = NativeCanvas(self._tk_canvas,self.view3d)
             self.view3d.overlay_canvas = self.canvas
+        else:
+            try:
+                from .tk_audio import TkMapAudio
+            except ImportError:
+                pass  # The Tk renderer also supports installations without Panda.
+            else:
+                self.tk_audio = TkMapAudio(self.canvas, self.viewport)
         self._bind_canvas_events()
         self.root.after_idle(self.draw_scene)
         self.create_debug_window()
@@ -256,7 +265,7 @@ class FreewaySimulator(
                     parent=self.root,
                 )
                 return
-            self.view3d = PandaWorldView(self.viewport_shell)
+            self.view3d = PandaWorldView(self.viewport_shell, audio=self.tk_audio.audio if self.tk_audio else None)
             self.view3d.set_callbacks(
                 on_click=self._handle_3d_click,
                 on_right_click=self._handle_native_right_click,
@@ -469,7 +478,15 @@ class FreewaySimulator(
                     car.item = self.create_car_details(car)
                 self.draw_road_vehicle(car)
                 self.canvas.tag_raise(SPEED_LIMIT_TAG)
+        tk_audio = getattr(self, "tk_audio", None)
+        if tk_audio is not None:
+            tk_audio.update_backend()
+            if not self.view3d_active:
+                self.map_audio_query = tk_audio.prepare(self.city_map, self.running)
         self._update_construction(dt)
+        if tk_audio is not None and not self.view3d_active:
+            tk_audio.audio.mix(self.map_audio_query)
+            self.map_audio_query = None
         if self.running:
             for car in self.construction_simulation.completed_road_vehicles:
                 if car.item is not None:

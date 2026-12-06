@@ -18,7 +18,7 @@ from .viewport import Viewport,MIN_ZOOM,MAX_ZOOM,ZOOM_STEP
 
 class _SilentBase(ShowBase):
     def createBaseAudioManagers(self):
-        # Offscreen rendering never opens an audio device.
+        # Offscreen views and views sharing the Tk mixer need no new audio device.
         pass
 
 
@@ -35,14 +35,15 @@ class _OffscreenFrame:
 
 
 class PandaWorldView:
-    def __init__(self,parent=None,*,mode='perspective',offscreen=False,width=960,height=640):
+    def __init__(self,parent=None,*,mode='perspective',offscreen=False,width=960,height=640,audio=None):
         self.frame=_OffscreenFrame(width,height) if offscreen else tk.Frame(
             parent, width=width, height=height, bg=Palette.ROAD_SURFACE)
         if offscreen:
             loadPrcFileData('',f'load-display p3headlessgl\nwin-size {width} {height}\nsync-video false')
-        base_class = _SilentBase if offscreen else ShowBase
+        base_class = _SilentBase if offscreen or audio is not None else ShowBase
         self.base=base_class(windowType='offscreen' if offscreen else 'none')
-        self.audio=WorldAudio(self.base)
+        self.owns_audio = audio is None
+        self.audio = WorldAudio(self.base) if self.owns_audio else audio
         self.base.disableMouse();self.base.setBackgroundColor(*panda_rgba(Palette.TERRAIN_GRASS))
         self.orbit=OrbitCamera((2500,1750,0));self.map_view=Viewport(0,0,1)
         self.mode=mode;self.city=None;self.overlay_canvas=None
@@ -255,7 +256,10 @@ class PandaWorldView:
     def close(self):
         if getattr(self,'_closed',False):return
         self._closed=True
-        self.audio.close()
+        if self.owns_audio:
+            self.audio.close()
+        else:
+            self.audio.stop()
         self.base.taskMgr.remove(self._presentation_task_name)
         self.native_scene.close();self.overlay_scene.close();self.preview_scene.close()
         if self.sky is not None:self.sky.close()

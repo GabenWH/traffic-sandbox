@@ -20,7 +20,7 @@ def play_districts(game, track):
     bicycles = None
     lead = None
     if any(d.get("bike_passes") for d in track["districts"]):
-        view.audio.load_cycle_sound(view.base)
+        view.audio.load_cycle_sound()
 
     def enter(district):
         nonlocal person_id, bicycles, lead

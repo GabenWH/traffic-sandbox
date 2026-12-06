@@ -16,9 +16,9 @@ class SimulationTool(DropdownTool):
     def world_audio(self):
         import tkinter as tk
         from tkinter import messagebox
-        view = self.host.view3d
+        view = self.host.view3d or getattr(self.host, "tk_audio", None)
         if view is None or not view.audio.available:
-            messagebox.showinfo("World audio", "Open 3D roads with an available audio device to hear the world.",
+            messagebox.showinfo("World audio", "World audio requires Panda3D and an available audio output device.",
                                 parent=self.host.root)
             return
         existing = getattr(self, "_audio_panel", None)

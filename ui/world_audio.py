@@ -137,6 +137,7 @@ class WorldAudio:
     def __init__(self, base, asset_dir=ASSETS):
         from panda3d.core import Filename
 
+        self.loader = getattr(base, "loader", None)
         self.asset_dir = asset_dir
         self.manager = base.sfxManagerList[0] if base.sfxManagerList else None
         self.available = bool(self.manager and self.manager.isValid()
@@ -167,12 +168,12 @@ class WorldAudio:
                     self.requests.append(base.loader.loadSfx(filenames, positional=name in ('engine','stone'),
                                                              callback=self._loaded, extraArgs=[name]))
 
-    def load_cycle_sound(self, base):
+    def load_cycle_sound(self):
         from panda3d.core import Filename
         path = self.asset_dir / "bicycle.wav"
         if self.available and self.cycle_request is None and path.is_file():
             filename = str(Filename.fromOsSpecific(str(path)))
-            self.cycle_request = base.loader.loadSfx([filename]*2, positional=True,
+            self.cycle_request = self.loader.loadSfx([filename]*2, positional=True,
                                                       callback=self._loaded, extraArgs=["bicycle"])
             self.requests.append(self.cycle_request)
 
@@ -256,7 +257,7 @@ class WorldAudio:
         """Set targets and optionally ask the upcoming native draw for nearby actors."""
         if not (running and self.available and self.field and (self.beds or self.engines or self.steps or self.cycles)
                 and not self.muted and self.volume > 0
-                and view.frame.winfo_ismapped() and view.base.camera):
+                and view.frame.winfo_ismapped() and (view.mode == "map" or view.base.camera)):
             if self.active:
                 self.stop()
             return None
@@ -271,7 +272,7 @@ class WorldAudio:
         overview = view.mode == "map"
         if overview:
             x, y = view.map_view.screen_to_world((view.frame.winfo_width()/2, view.frame.winfo_height()/2))
-            height = 300/max(.01, view.map_view.zoom)
+            height = 36/max(.01, view.map_view.zoom)**1.7
         else:
             orbit = view.orbit
             cx, cy, cz = orbit.position
@@ -286,15 +287,22 @@ class WorldAudio:
                 self.beds[name].target = target
         self.step_mask = 1 - .72*clamp((traffic-.53)/.4)
         self.listener = None
-        if overview or orbit.distance > 520 or not (self.engines or self.steps or self.cycles):
+        if not (self.engines or self.steps or self.cycles):
             return None
 
         # Virtual microphone partway up the orbit boom, facing with the camera.
         # Elevation and slant distance both separate the street from a high view.
-        lx, ly, lz = tx+.42*(cx-tx), ty+.42*(cy-ty), tz+5+.48*(cz-tz)
+        if overview:
+            lx, ly, lz = x, y, height
+            forward, up = (0, 0, -1), (0, 1, 0)
+        else:
+            if orbit.distance > 520:
+                return None
+            lx, ly, lz = tx+.42*(cx-tx), ty+.42*(cy-ty), tz+5+.48*(cz-tz)
+            quat = view.base.camera.getQuat(view.base.render)
+            forward, up = quat.getForward(), quat.getUp()
         self.listener = (lx, ly, lz)
-        quat = view.base.camera.getQuat(view.base.render)
-        self.manager.audio3dSetListenerAttributes(lx,-ly,lz, 0,0,0, *quat.getForward(), *quat.getUp())
+        self.manager.audio3dSetListenerAttributes(lx,-ly,lz, 0,0,0, *forward, *up)
         return AudioQuery(x=lx, y=ly, z=lz)
 
     def _actors(self, query):
@@ -392,5 +400,5 @@ class WorldAudio:
         self.cycles.clear()
         self.steps.clear()
         self.engines.clear()
-        self.field = self.manager = None
+        self.field = self.manager = self.loader = None
         self.available = False

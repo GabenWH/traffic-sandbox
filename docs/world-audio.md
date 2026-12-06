@@ -5,8 +5,8 @@ Open a SQLite world with the Panda viewer and choose **3D roads**. Middle-drag t
 | View | What you hear |
 |---|---|
 | 3D perspective | Wind across open ground, stronger rustle near trees, and distant traffic close to major roads. Move in toward active traffic or walkers for individual engines and steps. |
-| Native map camera | Subdued wind and road ambience at the center of the map. Zooming out lowers both layers. |
-| Legacy Tk map, paused simulation, hidden view or offscreen rendering | Silent. A missing device leaves the graphics and simulation playable. A missing sample disables that sound. |
+| 2D map (Panda and Tk) | Subdued ambience plus nearby engines and footsteps around the center of the map. Pan to a street or sidewalk and zoom in to hear individual actors. Zooming out raises the listener and attenuates local sounds. |
+| Paused simulation, hidden view or offscreen rendering | Silent. A missing device leaves the graphics and simulation playable. A missing sample disables that sound. |
 
 On GraceLinuxBox, use the existing Panda runtime and matching SDK. Open the copy used for verification in this worktree, or substitute the path to another world.
 

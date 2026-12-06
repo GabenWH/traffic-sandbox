@@ -65,8 +65,9 @@ class InteractionMixin:
     def toggle_running(self) -> None:
         """Pause or resume simulation updates."""
         self.running = not self.running
-        if not self.running and getattr(self, 'view3d', None) is not None:
-            self.view3d.audio.stop()
+        view = getattr(self, "view3d", None) or getattr(self, "tk_audio", None)
+        if not self.running and view is not None:
+            view.audio.stop()
 
     def set_simulation_speed(self, value: str) -> None:
         """Apply an Inspector speed-slider value."""

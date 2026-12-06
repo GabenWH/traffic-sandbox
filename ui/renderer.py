@@ -271,8 +271,11 @@ class RendererMixin:
         road_vehicles = getattr(self, "road_vehicles", None)
         if road_vehicles is None:
             return
+        query = getattr(self, "map_audio_query", None)
         for vehicle in road_vehicles.vehicles:
             self.draw_road_vehicle(vehicle)
+            if query is not None:
+                query.consider(0, hash(vehicle.id) & 0x7fffffff, *vehicle.position, 2., vehicle.speed)
 
     def draw_road_vehicle(self, vehicle: Vehicle) -> None:
         """Draw any app vehicle through its shared presentation contract."""

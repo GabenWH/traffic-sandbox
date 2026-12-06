@@ -131,6 +131,40 @@ class WorldAudioTests(unittest.TestCase):
         audio.stop()
         self.assertTrue(all(v.key is None for v in audio.cycles))
 
+    def test_map_listener_uses_canvas_center_and_zoom_without_a_3d_camera(self):
+        from unittest.mock import Mock
+        from ui.viewport import Viewport
+        from ui.world_audio import WorldAudio
+        view = SimpleNamespace(mode="map", map_view=Viewport(100, 200, 2),
+                               frame=SimpleNamespace(winfo_ismapped=lambda: True,
+                                                     winfo_width=lambda: 800, winfo_height=lambda: 600))
+        audio = WorldAudio(SimpleNamespace(sfxManagerList=[]))
+        audio.manager = Mock()
+        audio.available = True
+        audio.field = Mock()
+        audio.field.levels.return_value = (.05, .1)
+        audio.steps = [Mock()]
+        query = audio.prepare(view, True)
+        self.assertEqual((query.x, query.y), (300, 350))
+        self.assertLess(query.z, 16)
+        view.map_view.zoom = .35
+        audio.next_sample = 0
+        self.assertGreater(audio.prepare(view, True).z, 200)
+        audio.muted = True
+        self.assertIsNone(audio.prepare(view, True))
+        self.assertFalse(audio.active)
+
+    def test_canvas_shortlist_is_bounded_sorted_and_deduplicated(self):
+        from native_viewer import AudioQuery
+        q = AudioQuery(z=10)
+        for i in reversed(range(30)):
+            q.consider(0, i, i, 0, 2, 10)
+            q.consider(0, i, i, 0, 2, 10)
+            q.consider(1, i, i+74, 0, 0, 0)
+        self.assertEqual(q.counts[0], 8)
+        self.assertEqual([p.id for p in q.nearest[0]], list(range(8)))
+        self.assertEqual([p.id for p in q.nearest[1][:q.counts[1]]], list(range(4)))
+
     def test_engine_load_at_equal_speed(self):
         from ui.world_audio import EngineVoice
         def approach(old):
