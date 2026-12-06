@@ -70,7 +70,9 @@ def run(args):
         raise ValueError('Expected the verified flat north-up Arcata map from the workweek')
     world = world_from_dict(json.loads(data)).city_map
     model = LocalModel(args.model_url, timeout=args.timeout) if args.daily_calls else None
-    choices = CimDecisions(model, daily_calls=args.daily_calls, weights=DecisionWeights.load(args.weights))
+    choices = CimDecisions(model, daily_calls=args.daily_calls, weights=DecisionWeights.load(args.weights),
+                           mode='hybrid' if args.planner == 'leisure-replay' else args.planner,
+                           background=False, replay_leisure=args.planner == 'leisure-replay')
     runtime, setup = build_scenario(world, seed=args.seed, population=args.population, cars=args.cars,
                                     start_hour=0, day=WEDNESDAY, cim_decisions=choices)
     try:
@@ -114,7 +116,7 @@ def run(args):
                        report=runtime.report(), hourly=hourly, **event_summary(recorded))
         (args.output / 'summary.json').write_text(json.dumps(summary, indent=2, allow_nan=False) + '\n')
         print(json.dumps({k: v for k, v in summary.items() if k not in ('hourly', 'report', 'worker_states')}))
-        if args.daily_calls and not summary['model_choices']:
+        if args.daily_calls and args.planner in ('leisure-replay', 'model-all') and not summary['model_choices']:
             raise RuntimeError('Wednesday finished without a validated local-model choice')
     finally:
         runtime.close()
@@ -130,6 +132,8 @@ if __name__ == '__main__':
     parser.add_argument('--model-name', default='Qwen2.5-1.5B-Instruct Q4_K_M')
     parser.add_argument('--timeout', type=float, default=1.5)
     parser.add_argument('--daily-calls', type=int, default=24)
+    parser.add_argument('--planner', choices=['weighted', 'hybrid', 'model-all', 'leisure-replay'],
+                        default='leisure-replay')
     parser.add_argument('--population', type=int, default=128)
     parser.add_argument('--cars', type=int, default=32)
     parser.add_argument('--seed', type=int, default=42)

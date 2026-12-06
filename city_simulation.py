@@ -7,10 +7,13 @@ from collections import Counter, deque, OrderedDict
 from dataclasses import asdict
 from types import MappingProxyType
 from math import exp, isfinite, dist,ceil
+from time import perf_counter
 
 from building_operations import operation_for
 from cim_decisions import CimDecisions, arrive_at_relaxation, finish_relaxation, schedule_off_time
 from cim_policy import DecisionWeights
+from cim_itinerary import CimItineraries
+from cim_planning import CimAction, PlannerMode
 from construction import building_access_points
 from households import DAY, MONTH, Household, HousingMemory
 from mobility import nearest_lane_position
@@ -35,6 +38,7 @@ from supply_store import (bind_building_inventories, check_building_inventories,
 
 _CURRENT_WORKPLACE = object()
 _DEFAULT_DECISION_WEIGHTS = DecisionWeights()
+_WEIGHTED_CIM_PLANNER = CimDecisions(None, mode=PlannerMode.WEIGHTED)
 
 
 class CitySimulation(ServiceTown):
@@ -49,6 +53,10 @@ class CitySimulation(ServiceTown):
 
     def __init__(self, city, traffic=None, construction=None, *, commute_policy=None, cim_decisions=None):
         self.cim_decisions = cim_decisions if cim_decisions is not None else CimDecisions.from_environment()
+        self._cim_pending = {}
+        self._cim_executor = None
+        self._cim_recovering = False
+        self.cim_itineraries = CimItineraries(self)
         self.relationship_store = GameplayStore()
         self._closed = False
         try:
@@ -365,17 +373,8 @@ class CitySimulation(ServiceTown):
                     continue
                 workplace = None
             if workplace is None:
-                origin = self.sites[home]['walk_point']
-                options = [sid for sid in self._workplaces if assigned[sid] < self._workplaces[sid]]
-                weights = self.decision_weights
-                if weights.job_quality_bonus:
-                    options.sort(key=lambda sid: self._site_cost(origin, sid, weights.job_travel,
-                        weights.job_quality_bonus * operation_for(self.sites[sid]['building'])['quality']))
-                else:
-                    options.sort(key=lambda sid: self._site_cost(origin, sid, weights.job_travel))
-                if options and isfinite(self.travel_seconds(origin, self.sites[options[0]]['walk_point'])):
-                    workplace = options[0]
-                    assigned[workplace] += 1
+                if self._choose_workplace(p, home, assigned, workday):
+                    continue
             if workplace != previous:
                 self.household_store.set_assignment(p.id, 'workplace', workplace)
                 self._schedule_shift(p, previous_workplace=previous, workplace=workplace, workday=workday)
@@ -388,6 +387,69 @@ class CitySimulation(ServiceTown):
         if self.cim_decisions is not None:
             schedule_off_time(self)
         if self.residents:self._once('jobs',self.time+DAY,'jobs')
+
+    @property
+    def _cim_policy(self):
+        return self.cim_decisions or _WEIGHTED_CIM_PLANNER
+
+    def _choose_site(self, decision, person, origin, ranked, apply, *, recovery, facts=None, retries=False):
+        """Give both planners the same ranked, engine-authored destinations."""
+        ranked = tuple(ranked)
+        if not ranked:
+            return False
+        actions = tuple(CimAction(str(i), decision if site is not None else 'stay',
+                                  self.sites[site]['building'].name[:60] if site is not None else 'Keep current home',
+                                  travel_minutes=round(
+                                      self.travel_seconds(self.sites[origin]['walk_point'],
+                                                          self.sites[site]['walk_point']) / 60, 2)
+                                  if site is not None and isfinite(cost) else 0, target=site)
+                        for i, (site, cost) in enumerate(ranked))
+        weighted = actions[0].id
+
+        def execute(plan):
+            action = plan[0]
+            if apply(action.target):
+                return True
+            if action.id == weighted and retries:
+                return any(apply(option.target) for option in actions[1:])
+            return False
+
+        self._cim_policy.decide(self, decision, (person.id,), dict(origin=origin, **(facts or {})),
+                                actions, (weighted,), execute, recovery=recovery,
+                                scores=[score if isfinite(score) else None for _, score in ranked],
+                                trace=self.cim_decisions is not None and not self.cim_decisions.replay_leisure)
+        return True
+
+    def _choose_workplace(self, person, home, assigned=None, workday=None):
+        if not person.worker or person.state not in ('home', 'relocating_pending', 'relocating_arrived'):
+            return False
+        previous = person.workplace
+        if previous in self._workplaces:
+            return False
+        if assigned is None:
+            assigned = Counter(site for _, site in self.household_store.assignment_inputs().values())
+        origin = self.sites[home]['walk_point']
+        weights = self.decision_weights
+        ranked = sorted(((sid, self._site_cost(origin, sid, weights.job_travel,
+                            weights.job_quality_bonus * operation_for(self.sites[sid]['building'])['quality']
+                            if weights.job_quality_bonus else 0))
+                         for sid in self._workplaces if assigned[sid] < self._workplaces[sid]),
+                        key=lambda item: item[1])
+
+        def apply(site):
+            if (not person.worker or person.state not in ('home', 'relocating_pending', 'relocating_arrived')
+                    or person.home != home or person.workplace != previous or site not in self._workplaces):
+                return False
+            if self.household_store.assigned_count(site, person.id) >= self._workplaces[site]:
+                return False
+            self.household_store.set_assignment(person.id, 'workplace', site)
+            assigned[site] += 1
+            self._schedule_shift(person, previous_workplace=previous, workplace=site, workday=workday)
+            return True
+
+        return self._choose_site('job', person, home, ((sid, cost) for sid, cost in ranked if isfinite(cost)),
+                                 apply, recovery=['cim_job_retry', person.id], retries=True,
+                                 facts=dict(goal='Find paid work'))
 
     def _schedule_shift(self, p, *, previous_workplace=None, workplace=_CURRENT_WORKPLACE, workday=None):
         if workplace is _CURRENT_WORKPLACE:
@@ -462,10 +524,28 @@ class CitySimulation(ServiceTown):
             candidates=[candidates[(start+i)%len(candidates)] for i in range(min(32,len(candidates)))]
             candidates=[sid for sid in candidates if sid!=h.home]
             if not candidates:return
-            best=max(candidates,key=lambda sid:self.desirability(h,sid))
-            if self.desirability(h,best)>score+threshold:
-                try:self.relocate(hid,best)
-                except ValueError:pass
+            ranked = sorted(((sid, self.desirability(h, sid)) for sid in candidates),
+                            key=lambda option: option[1], reverse=True)
+            origin = h.home
+            point = self.sites[origin]['walk_point']
+            eligible = [(sid, value) for sid, value in ranked if value > score + threshold
+                        and isfinite(self.travel_seconds(point, self.sites[sid]['walk_point']))]
+            if not eligible:
+                return
+
+            def apply(site):
+                if h.home != origin or h.moving_to or any(self.residents[pid].state != 'home' for pid in h.members):
+                    return False
+                if site is not None:
+                    try:
+                        self.relocate(hid, site)
+                    except ValueError:
+                        return False
+                return True
+
+            self._choose_site('housing', self.residents[h.members[0]], origin, [*eligible, (None, score)], apply,
+                              recovery=['assess_changed', hid], facts=dict(household_size=len(h.members),
+                                                                           goal='Find a better home'))
 
     def relocate(self,hid,target):
         self._settle_households(self.time)
@@ -514,6 +594,8 @@ class CitySimulation(ServiceTown):
             self._once('move:'+str(pid),self.time+delay,'move_person',pid)
 
     def _arrive_person(self,p):
+        if p.state == 'cim_itinerary':
+            return
         if self.parking_trips.person_arrived(p):
             return
         self._settle_economy(self.time)
@@ -611,6 +693,9 @@ class CitySimulation(ServiceTown):
         return super()._travel_person(person,source,destination)
 
     def _car_arrived(self,vehicle):
+        driver = self.residents.get(vehicle.driver)
+        if driver is not None and driver.state == 'cim_itinerary':
+            return
         if not self.parking_trips.car_arrived(vehicle):
             super()._car_arrived(vehicle)
 
@@ -622,19 +707,40 @@ class CitySimulation(ServiceTown):
             p=self.residents[pid]
             if p.state!='work' or p.return_due or p.worksite:
                 self._available_builders.discard(pid);continue
-            origin=self.sites[p.workplace]['walk_point']
-            options=[sid for sid,slots in self._construction_sites.items() if committed[sid]<slots]
-            options.sort(key=lambda sid:self.travel_seconds(origin,self.sites[sid]['walk_point']))
-            for sid in options:
-                try:self.transit.request_trip(pid,origin,self.sites[sid]['walk_point'])
-                except (ValueError,RuntimeError):continue
-                self._set_attendance(p,False)
-                p.worksite=sid;p.state='commuting_site';committed[sid]+=1
-                self._note('builder_dispatched',person=pid,company=p.workplace,site=sid)
-                break
-            else:
-                retry_needed=retry_needed or bool(options)
+            company = p.workplace
+            origin = self.sites[company]['walk_point']
+            ranked = sorted(((sid, self.travel_seconds(origin, self.sites[sid]['walk_point']))
+                             for sid, slots in self._construction_sites.items() if committed[sid] < slots),
+                            key=lambda item: item[1])
+            if ranked and not self._choose_builder_site(p, company, ranked):
+                retry_needed = True
         if retry_needed:self._once('builders',self.time+60,'builders')
+
+    def _choose_builder_site(self, person, company, ranked):
+        dispatched = False
+
+        def apply(site):
+            nonlocal dispatched
+            pid = person.id
+            if (person.state != 'work' or person.return_due or person.worksite
+                    or person.workplace != company or self._construction_commitments[site] >=
+                    self._construction_sites.get(site, 0)):
+                return False
+            try:
+                self.transit.request_trip(pid, self.sites[company]['walk_point'], self.sites[site]['walk_point'])
+            except (ValueError, RuntimeError):
+                return False
+            self._set_attendance(person, False)
+            person.worksite = site
+            person.state = 'commuting_site'
+            self._construction_commitments[site] += 1
+            self._note('builder_dispatched', person=pid, company=company, site=site)
+            dispatched = True
+            return True
+
+        self._choose_site('construction_site', person, company, ranked, apply, recovery=['builders', None],
+                          retries=True)
+        return dispatched or f'cim_choice:construction_site:{person.id}' in self._cim_pending
 
     def _safe_depart(self,p,returning=False):
         return self._departure_attempt(p,returning)[0]
@@ -792,14 +898,29 @@ class CitySimulation(ServiceTown):
             shopper = next((pid for pid in members if self.residents[pid].state == 'home'), None)
             if shopper is None:
                 continue
-            origin = self.sites[home]['walk_point']
-            for sid in sorted(markets, key=lambda market: self._site_cost(origin, market, weights.market_travel,
-                                                     weights.market_stock_bonus * market_stock[market])):
-                try:
-                    if self.request_shopping(shopper, sid, 'food', target):
-                        break
-                except (ValueError, RuntimeError):
-                    continue
+            self._choose_market(self.residents[shopper], home, target, market_stock)
+
+    def _choose_market(self, person, home, target, market_stock):
+        weights = self.decision_weights
+        origin = self.sites[home]['walk_point']
+        ranked = sorted(((sid, self._site_cost(origin, sid, weights.market_travel,
+                                             weights.market_stock_bonus * amount))
+                         for sid, amount in market_stock.items()), key=lambda item: item[1])
+
+        def apply(site):
+            if (person.state != 'home' or person.home != home or site not in self.businesses
+                    or self.businesses[site].kind != 'market'):
+                return False
+            stock = self.sites[home]['building'].inventory
+            if stock.amounts.get('food', 0) + self.incoming(home, 'food') >= target * weights.shopping_fill_fraction:
+                return False
+            try:
+                return self.request_shopping(person.id, site, 'food', target)
+            except (ValueError, RuntimeError):
+                return False
+
+        self._choose_site('shopping', person, home, ranked, apply, recovery=['cim_shopping_retry', person.id],
+                          retries=True, facts=dict(resource='food', household_target=target))
 
     def _economy(self,dt):
         super()._economy(dt,households=False)
@@ -853,7 +974,9 @@ class CitySimulation(ServiceTown):
                     and self._events.last_shift_day(p.id) < self._departure_service_day(p)):
                 p.return_due = False
                 if kind == 'leave' and self.cim_decisions is not None:
-                    self.cim_decisions.choose_commute(self, p)
+                    handled = self._cim_policy.choose_commute(self, p, depart=self._safe_depart)
+                    if handled is not None:
+                        return
                 self._safe_depart(p)
         elif kind=='retry_site_return':
             p=self.residents[value]
@@ -862,9 +985,28 @@ class CitySimulation(ServiceTown):
             p=self.residents[value];p.return_due=True
             if p.state=='work':self._safe_depart(p,True)
         elif kind=='move_person':self._move_person(value)
-        elif kind == 'cim_off_time' and self.cim_decisions is not None:
+        elif kind == 'cim_itinerary':
+            self.cim_itineraries.advance(value)
+        elif kind == 'cim_itinerary_retry':
+            self.cim_itineraries.retry(value)
+        elif kind == 'cim_off_time' and (self.cim_decisions is not None or self._cim_recovering):
             pid, day = value
-            self.cim_decisions.off_time(self, self.residents[pid], day)
+            self._cim_policy.off_time(self, self.residents[pid], day)
+        elif kind == 'cim_choice_expired':
+            pending = self._cim_pending.pop(key, None)
+            if pending is not None:
+                pending.future.cancel()
+                pending.finish(None, round((perf_counter() - pending.started) * 1000, 2), 'expired')
+            else:
+                self._recover_cim_choice(key, value)
+        elif kind == 'cim_service_retry':
+            self._choose_service(*value)
+        elif kind == 'cim_job_retry':
+            person = self.residents.get(value)
+            if person is not None:
+                self._choose_workplace(person, person.home)
+        elif kind == 'cim_shopping_retry':
+            self._choose_shoppers()
         elif kind == 'cim_relaxation_end':
             finish_relaxation(self, *value)
         elif kind=='resume':self._resume_transport()
@@ -886,15 +1028,38 @@ class CitySimulation(ServiceTown):
         try:self._update_background(seconds)
         finally:self._inside_update=previous;self.fleet.background=previous
 
+    def _recover_cim_choice(self, key, recovery):
+        if self._cim_recovering:
+            return
+        self._cim_recovering = True
+        try:
+            kind, value = recovery
+            self._run_event(kind, [key, value])
+        finally:
+            self._cim_recovering = False
+
+    def _collect_cim_choices(self):
+        if not self._cim_pending:
+            return
+        for key, pending in tuple(self._cim_pending.items()):
+            if pending.future.done():
+                del self._cim_pending[key]
+                self.cancel_event(key)
+                pending.finish(*pending.future.result())
+
     def _update_background(self,seconds):
         self.sync_network()
         self.parking_trips.wake_capacity()
         end=self.time+seconds
         if self.transit.person_arrivals or self.transit.vehicle_arrivals:
             self._transport_arrived(self.transit.time)
+        self._collect_cim_choices()
         if self.construction:self.construction.completed_road_vehicles=[]
         while self.time<end-1e-8 or self._events.next_time()<=self.time+1e-8:
             while self._events.next_time()<=self.time+1e-8:
+                self._collect_cim_choices()
+                if self._events.next_time() > self.time + 1e-8:
+                    break
                 _,_,kind,value=self._events.pop_next();self._run_event(kind,value)
                 if self.transit.person_arrivals or self.transit.vehicle_arrivals:
                     self._transport_arrived(self.transit.time)
@@ -936,10 +1101,24 @@ class CitySimulation(ServiceTown):
         if not options:return
         weights = self.decision_weights
         point = self.sites[origin]['walk_point']
-        target = min(options, key=lambda sid: self._site_cost(point, sid, weights.service_travel,
-                                                             weights.service_staff_bonus * self.staff[sid]))
-        try:self.request_visit(pid,target,purpose)
-        except (ValueError,RuntimeError):pass
+        ranked = sorted(((sid, self._site_cost(point, sid, weights.service_travel,
+                                               weights.service_staff_bonus * self.staff[sid])) for sid in options),
+                        key=lambda item: item[1])
+
+        def apply(site):
+            if (p.state not in ('home', 'work')
+                    or (p.home if p.state == 'home' else (p.worksite or p.workplace)) != origin
+                    or site not in self.businesses or self.businesses[site].kind != role
+                    or self.staff[site] <= int(p.state == 'work' and site == p.workplace)
+                    or self.sites[site]['building'].inventory.amounts.get(resource, 0) < 1):
+                return False
+            try:
+                return self.request_visit(pid, site, purpose)
+            except (ValueError, RuntimeError):
+                return False
+
+        self._choose_site(purpose, p, origin, ranked, apply, recovery=['cim_service_retry', [pid, purpose]],
+                          facts=dict(goal='Get lunch' if purpose == 'meal' else 'Get medical care'))
 
     def _resource_types(self):
         types={'food','grain','seed','medicine'}
@@ -981,6 +1160,9 @@ class CitySimulation(ServiceTown):
         if self._closed:
             return
         self._closed = True
+        if self._cim_executor is not None:
+            self._cim_executor.shutdown(wait=False, cancel_futures=True)
+        self._cim_pending.clear()
         try:
             traffic = getattr(getattr(self, 'transit', None), 'traffic', None)
             if traffic is not None and getattr(traffic, '_before_native_discard', None) == self.capture_transport:

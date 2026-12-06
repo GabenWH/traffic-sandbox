@@ -1,5 +1,7 @@
 """Event-driven civilian choices backed by a local llama.cpp server."""
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
+from copy import deepcopy
 from dataclasses import asdict, dataclass
 from json import dumps, loads
 from math import dist, isfinite
@@ -11,6 +13,7 @@ from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_ope
 
 from building_operations import operation_for
 from cim_policy import DecisionWeights
+from cim_planning import CimAction, CimPlan, DecisionContext, PendingDecision, PlannerMode
 from households import DAY
 from models import BuildablePhase
 
@@ -27,7 +30,7 @@ class LocalOnlyRedirects(HTTPRedirectHandler):
 
 
 class LocalModel:
-    """Constrain each llama.cpp response to the letter of a feasible option."""
+    """Loopback-only llama.cpp adapter for CIM action proposals."""
     def __init__(self, url, *, timeout=1.5):
         parts = urlsplit(url)
         if (parts.scheme != 'http' or parts.hostname not in ('127.0.0.1', '::1', 'localhost')
@@ -51,15 +54,42 @@ class LocalModel:
             max_tokens=2, temperature=0, stream=False,
             grammar='root ::= ' + ' | '.join(dumps(letter) for letter in letters),
         )
-        request = Request(self.url, data=dumps(body).encode(), headers={'Content-Type': 'application/json'})
-        with self.opener.open(request, timeout=self.timeout) as response:
-            content = loads(response.read(64 * 1024))['choices'][0]['message']['content']
-        if not isinstance(content, str):
-            raise ValueError('Expected a model option letter')
+        content = self._request(body)
         letter = content.strip()
         if len(letter) != 1 or letter not in letters:
             raise ValueError('Model returned an unavailable option')
         return letters.index(letter)
+
+    def _request(self, body):
+        request = Request(self.url, data=dumps(body).encode(), headers={'Content-Type': 'application/json'})
+        with self.opener.open(request, timeout=self.timeout) as response:
+            message = loads(response.read(64 * 1024))['choices'][0]['message']
+        if not isinstance(message.get('content'), str):
+            raise ValueError('Expected a model action proposal')
+        return message['content']
+
+    def propose(self, context):
+        prompt = context.prompt()
+        prompt.pop('weighted_plan')
+        steps = len(context.weighted_plan)
+        rules = []
+        for step in range(steps):
+            ids = [action.id for action in context.actions if action.step == step]
+            rules.append(f"step{step} ::= " + " | ".join(dumps(dumps(key)) for key in ids))
+        sequence = (' ' + dumps(',') + ' ').join(f'step{step}' for step in range(steps))
+        grammar = 'root ::= ' + dumps('[') + ' ' + sequence + ' ' + dumps(']') + '\n' + '\n'.join(rules)
+        body = dict(messages=[
+            dict(role='system', content=(
+                'Plan for the listed civilian participants. Return a JSON array of action IDs, '
+                'one per step in order. Respect schedules, preferences, available transport and '
+                'commitments. Build the whole requested plan from the offered actions.')),
+            dict(role='user', content=dumps(prompt, ensure_ascii=True, separators=(',', ':')))],
+            max_tokens=max(16, 12 * steps), temperature=0, stream=False, grammar=grammar)
+        result = loads(self._request(body))
+        if not isinstance(result, list) or any(type(key) is not str for key in result):
+            raise ValueError('Expected a JSON array of action IDs')
+        return CimPlan(context.request_id, tuple(result))
+
 
 
 @dataclass(frozen=True)
@@ -110,12 +140,16 @@ def _walking_time(city, source, destination):
 
 
 class CimDecisions:
-    def __init__(self, model, *, daily_calls=24, weights=None):
+    def __init__(self, model, *, daily_calls=24, weights=None, mode=PlannerMode.HYBRID,
+                 background=True, replay_leisure=False):
         if type(daily_calls) is not int or daily_calls < 0:
             raise ValueError('Daily model call limit must be a nonnegative integer')
         self.model = model
         self.daily_calls = daily_calls
         self.weights = weights if weights is not None else DecisionWeights()
+        self.mode = PlannerMode(mode)
+        self.background = background
+        self.replay_leisure = replay_leisure
         self._venue_revision = None
         self._venues = ()
 
@@ -123,42 +157,117 @@ class CimDecisions:
     def from_environment(cls):
         url = environ.get('CIM_LLM_URL')
         path = environ.get('CIM_DECISION_WEIGHTS')
-        if url or path:
+        mode = environ.get('CIM_PLANNER')
+        if url or path or mode:
             model = LocalModel(url, timeout=float(environ.get('CIM_LLM_TIMEOUT', '1.5'))) if url else None
-            return cls(model, daily_calls=int(environ.get('CIM_LLM_DAILY_CALLS', '24')),
+            return cls(model, mode=mode or PlannerMode.HYBRID,
+                       daily_calls=int(environ.get('CIM_LLM_DAILY_CALLS', '24')),
                        weights=DecisionWeights.load(path))
         return None
 
-    def select(self, city, person, decision, context, choices, default, *, scores=None):
-        day = int(city.time // DAY)
-        selected, source, elapsed, reason = default, 'rule', None, None
-        offered = list(range(len(choices))) if decision == 'off_time' and len(choices) > 1 else []
-        if offered:
-            if city.counters.get('cim_llm_budget_day') != day:
-                city.counters['cim_llm_budget_day'] = day
-                city.counters['cim_llm_calls_today'] = 0
-            if self.model is not None and city.counters['cim_llm_calls_today'] < self.daily_calls:
-                city.counters['cim_llm_calls_today'] += 1
-                started = perf_counter()
-                try:
-                    index = self.model.choose(context, [choices[i] for i in offered])
-                    if type(index) is not int or not 0 <= index < len(offered):
-                        raise ValueError('Model selected an invalid candidate')
-                    selected, source = offered[index], 'local_llm'
-                except (OSError, ValueError, KeyError, IndexError, TypeError) as error:
-                    reason = type(error).__name__
-                elapsed = round((perf_counter() - started) * 1000, 2)
-            else:
-                reason = 'daily_budget' if self.model is not None else 'no_model'
-        elif decision == 'commute':
-            reason = 'weighted_commute'
-        city.counters['cim_llm_choices' if source == 'local_llm' else 'cim_rule_choices'] += 1
-        city._note('cim_decision', person=person.id, decision=decision, options=[asdict(c) for c in choices],
-                   selected=selected, default=default, offered=offered, source=source, reason=reason, inference_ms=elapsed,
-                   context=context, scores=scores)
-        return selected
+    def _propose(self, context, legacy_options):
+        if (self.replay_leisure and legacy_options is not None) or not hasattr(self.model, 'propose'):
+            options = legacy_options or context.actions
+            index = self.model.choose(context.facts, options)
+            if type(index) is not int or not 0 <= index < len(options):
+                raise ValueError('Model selected an invalid candidate')
+            return CimPlan(context.request_id, (context.actions[index].id,))
+        return self.model.propose(context)
 
-    def choose_commute(self, city, person):
+    def decide(self, city, decision, participants, facts, actions, weighted, apply, *,
+               special=False, recovery=None, scores=None, legacy_options=None, trace=True):
+        """Return True if a proposal is pending. Apply is called only on the sim thread."""
+        key = 'cim_choice:' + decision + ':' + ','.join(map(str, participants))
+        pending = getattr(city, '_cim_pending', {})
+        if key in pending:
+            return True
+        request = DecisionContext(f'{key}:{getattr(city, "_sequence", 0)}:{city.time}', decision,
+                                  tuple(participants), city.time, deepcopy(facts), tuple(actions), tuple(weighted), special)
+        weighted_plan = CimPlan(request.request_id, request.weighted_plan)
+        primary = weighted_plan.validate(request)
+        compare = len(actions) > len(weighted) or special
+        wants_model = (self.mode == PlannerMode.MODEL_ALL or self.mode == PlannerMode.HYBRID and special
+                       or self.replay_leisure and decision == 'off_time')
+        offered = list(range(len(actions))) if wants_model and compare and not getattr(city, '_cim_recovering', False) else []
+        legacy_note = [asdict(option) for option in legacy_options] if legacy_options is not None else None
+
+        def finish(proposal=None, elapsed=None, reason=None):
+            chosen, source = primary, 'rule'
+            if proposal is not None:
+                try:
+                    proposed = proposal.validate(request)
+                except (AttributeError, ValueError, TypeError) as error:
+                    reason = type(error).__name__
+                else:
+                    if apply(proposed):
+                        chosen, source = proposed, 'local_llm'
+                    else:
+                        reason = 'stale_action'
+            committed = source == 'local_llm' or apply(primary)
+            if (not committed and elapsed is not None and self.background and recovery is not None
+                    and not decision.startswith('itinerary')):
+                city._recover_cim_choice(key, recovery)
+            if trace:
+                city.counters['cim_llm_choices' if source == 'local_llm' else 'cim_rule_choices'] += 1
+                indices = {option.id: index for index, option in enumerate(actions)}
+                city._note('cim_decision', person=participants[0], decision=decision,
+                           options=legacy_note if legacy_note is not None else [asdict(a) for a in actions],
+                           selected=indices[chosen[0].id], default=indices[primary[0].id], offered=offered,
+                           plan=[a.id for a in chosen], source=source, reason=reason, inference_ms=elapsed,
+                           context=facts, scores=scores, committed=committed)
+
+        if not offered:
+            finish(reason='weighted_commute' if decision == 'commute' else None)
+            return False
+        day = int(city.time // DAY)
+        if city.counters.get('cim_llm_budget_day') != day:
+            city.counters['cim_llm_budget_day'] = day
+            city.counters['cim_llm_calls_today'] = 0
+        if self.model is None or city.counters['cim_llm_calls_today'] >= self.daily_calls:
+            finish(reason='daily_budget' if self.model is not None else 'no_model')
+            return False
+        if self.background and recovery is not None and len(pending) >= 4:
+            finish(reason='planner_busy')
+            return False
+        city.counters['cim_llm_calls_today'] += 1
+        if self.background and recovery is not None:
+            if city._cim_executor is None:
+                city._cim_executor = ThreadPoolExecutor(max_workers=2, thread_name_prefix='cim-planner')
+            future = city._cim_executor.submit(self._model_result, request, legacy_options)
+            pending[key] = PendingDecision(future, finish, perf_counter())
+            city._once(key, city.time + 120, 'cim_choice_expired', recovery)
+            return True
+        finish(*self._model_result(request, legacy_options))
+        return False
+
+    def _model_result(self, request, legacy_options):
+        started = perf_counter()
+        proposal, reason = None, None
+        try:
+            proposal = self._propose(request, legacy_options)
+        except (OSError, ValueError, KeyError, IndexError, TypeError, RuntimeError) as error:
+            reason = type(error).__name__
+        return proposal, round((perf_counter() - started) * 1000, 2), reason
+
+    def select(self, city, person, decision, context, choices, default, *, scores=None, execute=None,
+               recovery=None, special=False):
+        selected = default
+        actions = tuple(CimAction(str(i), choice.kind, choice.details, choice.travel_minutes,
+                                  choice.relaxation_minutes) for i, choice in enumerate(choices))
+
+        def apply(plan):
+            nonlocal selected
+            index = int(plan[0].id)
+            if execute is not None and not execute(index):
+                return False
+            selected = index
+            return True
+
+        pending = self.decide(city, decision, (person.id,), context, actions, (str(default),), apply,
+                              recovery=recovery, scores=scores, legacy_options=choices, special=special)
+        return None if pending else selected
+
+    def choose_commute(self, city, person, *, depart=None):
         if person.workplace not in city._workplaces or city._awaiting_commute_admission(person.id):
             return
         car = city.fleet.vehicles.get(person.car_id)
@@ -175,6 +284,8 @@ class CimDecisions:
             return
         history = city.parking_trips.preferences.prior_parking(
             person.id, home=person.home, workplace=person.workplace, day=int(city.time // DAY))
+        recurring = (not self.replay_leisure and len({observation.day for observation in history}) >= 2
+                     and city.counters.get(f'cim_commute_reviewed:{person.id}', -1) < history[-1].day)
         walk = _walking_time(city, person.home, person.workplace)
         choices = []
         if isfinite(walk) and (person.mode == 'walk' or walk <= self.weights.planned_walk_limit_minutes * 60):
@@ -198,8 +309,32 @@ class CimDecisions:
         context = dict(decision='morning commute', parking_experiences=[v.reason for v in history[-3:]],
                        prior_mode=person.mode, car_at_home=available_car and car.site == person.home, commitment='get to work',
                        parking_note='The listed drive includes an available parking alternative')
-        proposed = self.select(city, person, 'commute', context, choices, default, scores=costs)
-        person.mode = choices[proposed].kind
+        if recurring:
+            city.counters[f'cim_commute_reviewed:{person.id}'] = history[-1].day
+            context['routine_review'] = 'Parking difficulty recurred on different days'
+        home, workplace = person.home, person.workplace
+
+        def apply(index):
+            if (person.state != 'home' or person.home != home or person.workplace != workplace
+                    or city.time % DAY >= city._shift_end(person)
+                    or city._awaiting_commute_admission(person.id)):
+                return False
+            kind = choices[index].kind
+            if kind == 'car' and not (car.phase == 'parked' and car.fuel_liters > 0):
+                return False
+            if kind == 'bus' and not any(bus.service_until > city.time and bus.fuel_liters > 0
+                                         for bus in city.transit.buses.values()):
+                return False
+            if recurring and person.mode != kind:
+                city._note('cim_routine_changed', person=person.id, decision='commute', previous=person.mode, mode=kind)
+            person.mode = kind
+            if depart is not None:
+                depart(person)
+            return True
+
+        pending = self.select(city, person, 'commute', context, choices, default, scores=costs,
+                              execute=apply, recovery=['leave', person.id] if depart else None, special=recurring)
+        return pending is None
 
     @staticmethod
     def _drive_time(city, person, car):
@@ -293,22 +428,41 @@ class CimDecisions:
         context = dict(decision='after-shift or free afternoon', minutes_before_bedtime=int(remaining / 60),
                        preference='change of scene' if wants_out else 'quiet time at home',
                        has_job=bool(person.worker and person.workplace))
-        selected = self.select(city, person, 'off_time', context, choices, default, scores=scores)
-        option, site = choices[selected], destinations[selected]
-        if site is not None:
-            start = city.sites[person.home]['walk_point']
-            destination = city.sites[site]['walk_point']
-            try:
-                city.transit.request_trip(person.id, start, destination, allow_bus=False)
-            except (ValueError, RuntimeError):
-                city._note('leisure_fallback', person=person.id, reason='route_unavailable', site=site)
-                option = choices[0]
-            else:
-                city.visits[person.id] = dict(site=site, purpose='relaxation', origin=person.home, previous='home')
-                person.state = 'visiting'
-                city._note('leisure_trip_started', person=person.id, site=site)
-                return
-        start_relaxation(city, person, option.relaxation_minutes * 60, 'private')
+        home = person.home
+
+        def apply(index):
+            if (person.state != 'home' or person.home != home
+                    or city._awaiting_commute_admission(person.id)):
+                return False
+            deadline = midnight + BEDTIME - city.time
+            if deadline < MIN_RELAXATION:
+                return False
+            option, site = choices[index], destinations[index]
+            if site is not None:
+                if site not in city._active_sites or close_at(city, site, city.time) is None:
+                    if index != default:
+                        return False
+                    option, site = choices[0], None
+            if site is not None:
+                start = city.sites[home]['walk_point']
+                destination = city.sites[site]['walk_point']
+                try:
+                    city.transit.request_trip(person.id, start, destination, allow_bus=False)
+                except (ValueError, RuntimeError):
+                    city._note('leisure_fallback', person=person.id, reason='route_unavailable', site=site)
+                    if index != default:
+                        return False
+                    option = choices[0]
+                else:
+                    city.visits[person.id] = dict(site=site, purpose='relaxation', origin=home, previous='home')
+                    person.state = 'visiting'
+                    city._note('leisure_trip_started', person=person.id, site=site)
+                    return True
+            start_relaxation(city, person, min(deadline, option.relaxation_minutes * 60), 'private')
+            return True
+
+        self.select(city, person, 'off_time', context, choices, default, scores=scores, execute=apply,
+                    recovery=['cim_off_time', [person.id, day]])
 
 
 def close_at(city, site, time):

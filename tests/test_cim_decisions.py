@@ -32,9 +32,9 @@ class CimDecisionTests(unittest.TestCase):
         city = SimpleNamespace(time=DAY * 2, counters=Counter(), _note=lambda event, **row: notes.append(row))
         person = SimpleNamespace(id=7)
         options = (Choice('private', 'home'), Choice('public', 'park'))
-        self.assertEqual(CimDecisions(model, daily_calls=1).select(city, person, 'off_time', {}, options, 0), 0)
+        self.assertEqual(CimDecisions(model, daily_calls=1, mode="model-all").select(city, person, 'off_time', {}, options, 0), 0)
         self.assertEqual(notes[-1]['reason'], 'ValueError')
-        self.assertEqual(CimDecisions(model, daily_calls=1).select(city, person, 'off_time', {}, options, 1), 1)
+        self.assertEqual(CimDecisions(model, daily_calls=1, mode="model-all").select(city, person, 'off_time', {}, options, 1), 1)
         self.assertEqual(notes[-1]['reason'], 'daily_budget')
         self.assertEqual(model.calls, 1)
 
@@ -82,7 +82,7 @@ class CimDecisionTests(unittest.TestCase):
         person = city.residents[household.members[1]]
         self.assertFalse(person.worker)
         city.update(16 * 3600)
-        city.cim_decisions = CimDecisions(FixedOption(1))
+        city.cim_decisions = CimDecisions(FixedOption(1), mode="model-all", background=False)
         city._run_event('cim_off_time', ['test-off-time', [person.id, 0]])
         self.assertEqual(person.state, 'visiting')
         self.assertEqual(city.counters['leisure_public_seconds'], 0)

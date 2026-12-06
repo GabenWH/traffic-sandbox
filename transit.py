@@ -244,6 +244,28 @@ class TransitSimulation:
         previous.origin=previous.destination=tuple(destination)
         previous.arrived_at=self.time
 
+    def record_idle_location(self, person_id, point):
+        """Record an actual arrival after shared personal-vehicle travel."""
+        previous = self.people.get(person_id)
+        if previous is None:
+            person = Passenger(person_id, tuple(point), tuple(point), phase='arrived', arrived_at=self.time)
+            self._register_person(person)
+        else:
+            self.record_vehicle_arrival(person_id, point)
+
+    def exit_waiting_bus(self, person_id):
+        """Leave a service queue at its real stop when no further bus is available."""
+        person = self.people[person_id]
+        if person.phase != 'waiting':
+            raise ValueError('Only a waiting passenger can abandon their stop')
+        self.queues[(person.line_id, person.board_stop)].remove(person_id)
+        self.waiting_revision += 1
+        point = tuple(self.stops[person.board_stop].walk_point)
+        person.phase, person.arrived_at = 'arrived', self.time
+        person.origin = person.destination = point
+        self._event('leave_stop', person=person_id, stop=person.board_stop)
+        return point
+
     def request_trip(self, person_id, origin, destination, *, allow_bus=True, require_bus=False):
         self._check_network()
         if isinstance(person_id, bool) or not isinstance(person_id, int) or person_id < 0 or person_id > 2147483647:
