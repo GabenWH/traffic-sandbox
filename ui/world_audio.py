@@ -63,11 +63,27 @@ class Strides:
         self.positions = {}
 
     def step(self, key, x, y):
-        previous = self.positions.get(key, (x, y, 0.))
-        travel = hypot(x-previous[0], y-previous[1])
-        phase = previous[2] + travel if travel < 12 else 0.
-        self.positions[key] = (x, y, phase % 2.45)
-        return phase >= 2.45
+        """Return the fraction of this travel interval at foot contact."""
+        # Walker-specific gait and starting phase keep groups out of lockstep.
+        length = 2.34 + .24 * ((key * .41421356) % 1)
+        previous = self.positions.get(key)
+        if previous is None:
+            distance = 0.
+            phase = length * ((key * .61803399) % 1)
+            contact = 0
+        else:
+            distance = hypot(x-previous[0], y-previous[1])
+            phase, contact = previous[2:]
+        hit = None
+        if distance >= 12:
+            phase = 0.
+        elif distance > 0:
+            if phase + distance >= length:
+                hit = (length - phase) / distance
+                contact += 1
+            phase = (phase + distance) % length
+        self.positions[key] = (x, y, phase, contact)
+        return hit
 
     def retain(self, keys):
         self.positions = {k:v for k,v in self.positions.items() if k in keys}
@@ -131,6 +147,8 @@ class WorldAudio:
         self.next_sample = self.last_frame = 0.
         self.sampled = False
         self.step_cursor = 0
+        self.contacts = []
+        self.last_walk_sample = None
         if self.available:
             for name, count in (("wind", 1), ("traffic", 1), ("engine", ENGINE_VOICES), ("stone", STEP_VOICES)):
                 path = asset_dir / (name + ".wav")
@@ -182,6 +200,8 @@ class WorldAudio:
         self.active = self.sampled = False
         self.next_sample = 0.
         self.strides.retain(set())
+        self.contacts.clear()
+        self.last_walk_sample = None
 
     def prepare(self, view, running):
         """Set targets and optionally ask the upcoming native draw for nearby actors."""
@@ -249,25 +269,52 @@ class WorldAudio:
                 voice.sound.play()
                 voice.key = car.id
         walkers = query.nearest[1][:query.counts[1]] if query else []
+        walkers = sorted((p for p in walkers if p.distance2 < 78**2),
+                         key=lambda p: p.distance2)
         self.strides.retain({p.id for p in walkers})
-        for p in walkers:
-            if self.strides.step(p.id, p.x, p.y) and self.steps:
-                for offset in range(len(self.steps)):
-                    index = (self.step_cursor + offset) % len(self.steps)
-                    sound = self.steps[index]
-                    if sound.status() != sound.PLAYING:
-                        sound.set3dAttributes(p.x, -p.y, p.z, 0, 0, 0)
-                        sound.setVolume(.63 * clamp((78-sqrt(p.distance2))/22))
-                        sound.setPlayRate(.92 + .04*(p.id%5))
-                        sound.play()
-                        self.step_cursor = (index+1) % len(self.steps)
-                        break
+        now = self.last_frame
+        interval = now-self.last_walk_sample if self.last_walk_sample is not None else 0.
+        self.last_walk_sample = now
+        audible = {p.id for p in walkers[:4]}
+        self.contacts = [event for event in self.contacts if event[1] in audible and interval < .3]
+        # Keep the closest few feet distinct. The rest of the sidewalk should
+        # not project equally sharp heel strikes into the listener's foreground.
+        for rank, p in enumerate(walkers):
+            fraction = self.strides.step(p.id, p.x, p.y)
+            if fraction is None or rank >= 4 or not 0 < interval < .3:
+                continue
+            contact = self.strides.positions[p.id][3]
+            variation = (p.id * .381966 + contact * .754878) % 1
+            distance = sqrt(p.distance2)
+            gain = .63 * clamp((78-distance)/45) * (.93 + .07*variation)
+            gain *= (1., .71, .48, .34)[rank]
+            pitch = .93 + .14*((p.id * .414214) % 1) + .04*(variation-.5)
+            self.contacts.append((now + fraction*interval, p.id, p.x, p.y, p.z, gain, pitch))
+        self.contacts.sort()
+
+    def _play_contacts(self):
+        # Dispatch at render cadence between the slower native position queries.
+        while self.contacts and self.contacts[0][0] <= self.last_frame:
+            due, _, x, y, z, gain, pitch = self.contacts.pop(0)
+            if self.last_frame - due > .08:
+                continue
+            for offset in range(len(self.steps)):
+                index = (self.step_cursor + offset) % len(self.steps)
+                sound = self.steps[index]
+                if sound.status() != sound.PLAYING:
+                    sound.set3dAttributes(x, -y, z, 0, 0, 0)
+                    sound.setVolume(gain)
+                    sound.setPlayRate(pitch)
+                    sound.play()
+                    self.step_cursor = (index+1) % len(self.steps)
+                    break
 
     def mix(self, query):
         if not self.active:
             return
         if self.sampled:
             self._actors(query)
+        self._play_contacts()
         for v in self.beds.values():
             v.gain += (v.target-v.gain)*(1-exp(-self.dt/.6))
             v.sound.setVolume(v.gain)

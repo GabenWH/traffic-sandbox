@@ -23,12 +23,53 @@ class WorldAudioTests(unittest.TestCase):
     def test_steps_require_actual_displacement(self):
         from ui.world_audio import Strides
         strides = Strides()
-        self.assertFalse(strides.step(11, 1, 2))
-        self.assertFalse(strides.step(11, 1, 2))
-        self.assertTrue(strides.step(11, 4, 2))
-        self.assertFalse(strides.step(11, 4, 2))
+        self.assertIsNone(strides.step(11, 1, 2))
+        self.assertIsNone(strides.step(11, 1, 2))
+        self.assertIsNotNone(strides.step(11, 4, 2))
+        self.assertIsNone(strides.step(11, 4, 2))
         strides.retain(set())
-        self.assertFalse(strides.step(11, 20, 20))
+        self.assertIsNone(strides.step(11, 20, 20))
+
+    def test_walkers_at_equal_speed_have_independent_contact_times(self):
+        from ui.world_audio import Strides
+        strides = Strides()
+        contacts = []
+        for key in range(8):
+            self.assertIsNone(strides.step(key, 0, 0))
+            for tick in range(1, 8):
+                fraction = strides.step(key, tick * .55, 0)
+                if fraction is not None:
+                    self.assertTrue(0 <= fraction <= 1)
+                    contacts.append(round(tick - 1 + fraction, 2))
+                    break
+            self.assertIsNone(strides.step(key, 100, 0))
+        self.assertEqual(len(set(contacts)), 8)
+
+    def test_crowd_contacts_are_spaced_prioritized_and_cleared_on_cut(self):
+        from unittest.mock import Mock
+        from ui.world_audio import WorldAudio
+        audio = WorldAudio(SimpleNamespace(sfxManagerList=[]))
+        walkers = [SimpleNamespace(id=i, x=0., y=0., z=0., distance2=100+i)
+                   for i in range(8)]
+        query = SimpleNamespace(nearest=[[], walkers], counts=[0, 8])
+        audio._actors(query)
+        for walker in walkers:
+            walker.x += 2.6
+        audio.last_frame = .125
+        audio._actors(query)
+        self.assertEqual({event[1] for event in audio.contacts}, set(range(4)))
+        self.assertGreater(len({event[0] for event in audio.contacts}), 1)
+        gains = [event[-2] for event in sorted(audio.contacts, key=lambda e: e[1])]
+        self.assertEqual(gains, sorted(gains, reverse=True))
+        sound = Mock()
+        audio.steps.append(sound)
+        audio._play_contacts()
+        sound.play.assert_not_called()
+        audio.last_frame = audio.contacts[0][0]
+        audio._play_contacts()
+        sound.play.assert_called_once()
+        audio._actors(None)
+        self.assertEqual(audio.contacts, [])
 
     def test_shortlist_is_bounded_and_reusable(self):
         from panda3d.core import NodePath
