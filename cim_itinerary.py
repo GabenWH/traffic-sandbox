@@ -1,19 +1,21 @@
-"""Persisted CIM itineraries. Transport, occupancy and arrivals belong to the city."""
+"""Persisted CIM itineraries through native transport and staffed services."""
 from dataclasses import asdict, dataclass
 from functools import lru_cache
 from math import isfinite
 
-from cim_planning import CimAction
+from cim_planning import CimAction, ItineraryActivity
 from households import DAY
 from mobility import vehicle_route_points
 from models import polyline_length
 
 
 IDLE = ('home', 'cim_at_site')
-TRAVEL_MODES = ('walk', 'bus', 'car')
-# The existing personal-car body has one driver and three passenger places.
+TRAVEL_MODES = ('walk', 'bus', 'car', 'bicycle')
+MODE_CODES = {'wait': 't', 'walk': 'w', 'bus': 'b', 'car': 'c', 'bicycle': 'y'}
+MODE_COST = {'bus': 120, 'car': 240}
 CAR_SEATS = 4
 MAX_STOPS = 8
+MAX_ALTERNATES = 3
 LEG_CHECK = 15
 CHEAP_DELAY = 5 * 60
 
@@ -23,10 +25,16 @@ class ItineraryStop:
     site: str
     stay_seconds: int = 0
     latest_arrival: float | None = None
+    activity: ItineraryActivity = ItineraryActivity.STAY
+    alternate_sites: tuple[str, ...] = ()
 
     def __post_init__(self):
-        if not isinstance(self.site, str) or not self.site:
-            raise ValueError('CIM stops need a site')
+        names = (self.site, *self.alternate_sites)
+        if (not all(isinstance(site, str) and site for site in names)
+                or len(set(names)) != len(names) or len(self.alternate_sites) > MAX_ALTERNATES):
+            raise ValueError('CIM stops need distinct site IDs')
+        object.__setattr__(self, 'alternate_sites', tuple(self.alternate_sites))
+        object.__setattr__(self, 'activity', ItineraryActivity(self.activity))
         if type(self.stay_seconds) is not int or not 0 <= self.stay_seconds <= DAY:
             raise ValueError('CIM stop duration must be in seconds')
         if self.latest_arrival is not None and not isfinite(self.latest_arrival):
@@ -37,7 +45,8 @@ class CimItineraries:
     def __init__(self, city):
         self.city = city
 
-    def request(self, participants, stops, deadline, *, consent=(), car_consent=(), kind='routine'):
+    def request(self, participants, stops, deadline, *, consent=(), car_consent=(),
+                bicycle=None, kind='routine'):
         city = self.city
         participants = tuple(participants)
         if any(type(pid) is not int or pid < 0 for pid in participants):
@@ -49,22 +58,34 @@ class CimItineraries:
                 or not isfinite(deadline) or not city.time < deadline <= city.time + DAY
                 or kind not in ('routine', 'special', 'pickup')):
             raise ValueError('Invalid CIM itinerary request')
+        if bicycle is not None:
+            vehicle = city.fleet.vehicles.get(bicycle) if isinstance(bicycle, str) else None
+            if vehicle is None or vehicle.kind != 'bicycle' or len(participants) != 1:
+                raise ValueError('Cycling needs one rider and a registered bicycle')
+        if len(participants) > 1 and any(stop.activity != ItineraryActivity.STAY for stop in stops):
+            raise ValueError('Itinerary service stops need one resident')
         if len(participants) > 1 and not set(participants) <= set(consent):
             city._note('cim_itinerary_declined', participants=list(participants), reason='participant_consent')
             return False
         people = tuple(city.residents.get(pid) for pid in participants)
-        if any(person is None for person in people) or any(stop.site not in city._active_sites for stop in stops):
+        if (any(person is None for person in people) or any(site not in city._active_sites
+                for stop in stops for site in (stop.site, *stop.alternate_sites))):
             raise ValueError('CIM itinerary refers to an unavailable resident or site')
         starts = [self._idle_site(person) for person in people]
         if any(site is None for site in starts):
             return False
-        if any(not self._fits_work(person, stops[-1].site, deadline) for person in people):
+        if not any(all(self._fits_work(person, site, deadline) for person in people)
+                   for site in (stops[-1].site, *stops[-1].alternate_sites)):
             return False
         state = dict(id=f'{city._sequence}', participants=list(participants), starts=starts,
                      stops=[asdict(stop) for stop in stops], deadline=deadline, kind=kind,
-                     car_consent=sorted(set(participants).intersection(car_consent)),
-                     next=0, phase='new', completed=[], incidents=[], modes=[])
+                     car_consent=sorted(set(participants).intersection(car_consent)), bicycle=bicycle,
+                     next=0, phase='new', completed=[], incidents=[], modes=[], targets=[])
         return self._offer(state)
+
+    @staticmethod
+    def _model_required(state):
+        return state['kind'] != 'routine' or len(state['participants']) > 1
 
     def _fits_work(self, person, finish, deadline):
         city = self.city
@@ -104,16 +125,46 @@ class CimItineraries:
         row = self.city.sites.get(site)
         return row['walk_point'] if row is not None else self.city.transit.stops[site].walk_point
 
-    def _vehicle(self, state):
+    def _car(self, state):
         city = self.city
         for pid in state['participants']:
             person = city.residents[pid]
-            vehicle = city.fleet.vehicles.get(person.car_id)
-            if vehicle is not None and vehicle.driver == pid and vehicle.phase == 'parked' and vehicle.fuel_liters > 0:
-                return vehicle
+            car = city.fleet.vehicles.get(person.car_id)
+            if (car is not None and car.kind == 'car' and car.driver == pid and car.phase == 'parked'
+                    and car.fuel_liters > 0 and car.id not in city._resuming_vehicles):
+                return car
         return None
 
-    def _travel_times(self, state, starts, target, *, vehicle_site=None, modes=TRAVEL_MODES):
+    def _bicycle(self, state):
+        bike = self.city.fleet.vehicles.get(state.get('bicycle'))
+        if (bike is not None and bike.kind == 'bicycle' and bike.phase == 'parked'
+                and bike.id not in self.city._resuming_vehicles):
+            return bike
+        return None
+
+    def _car_seconds(self, state, starts, target, parked_at):
+        city = self.city
+        car = self._car(state)
+        if car is None:
+            return None
+        source = car.site if parked_at is None else parked_at
+        movers = [pid for pid, site in zip(state['participants'], starts) if site != target]
+        if (car.driver not in movers or len(movers) > CAR_SEATS
+                or any(pid not in state['car_consent'] for pid in movers)
+                or any(site != source and site != target for site in starts)
+                or city.fleet._available_space(car, target) is False):
+            return None
+        routing = city.transit.traffic._native_backend(city.city)
+        origins = city.fleet.site_lane_positions(source)
+        ends = city.fleet.site_lane_positions(target)
+        routes = (routing.find_route(start, end) for start in origins for end in ends)
+        distance = min((polyline_length(vehicle_route_points(route)) for route in routes if route is not None),
+                       default=float('inf'))
+        if isfinite(distance) and car.fuel_liters >= distance / 5280 * car.liters_per_mile:
+            return distance / (city.transit.traffic.speed_mph * 22 / 15)
+        return None
+
+    def _travel_times(self, state, starts, target, *, car_site=None, bike_site=None, modes=TRAVEL_MODES):
         city = self.city
         if target not in city._active_sites or any(
                 site not in city.sites and site not in city.transit.stops for site in starts):
@@ -121,98 +172,140 @@ class CimItineraries:
         if all(site == target for site in starts):
             return {'wait': 0.0}
         times = {}
-        target_point = city.sites[target]['walk_point']
         for mode in modes:
             if mode == 'car':
-                vehicle = self._vehicle(state)
-                drivers = state['participants']
-                if vehicle is None:
-                    continue
-                source = vehicle.site if vehicle_site is None else vehicle_site
-                movers = [pid for pid, site in zip(drivers, starts) if site != target]
-                if (vehicle.driver not in movers or len(movers) > CAR_SEATS
-                        or any(pid not in state['car_consent'] for pid in movers)
-                        or any(site != source and site != target for site in starts)
-                        or city.fleet._available_space(vehicle, target) is False):
-                    continue
-                routing = city.transit.traffic._native_backend(city.city)
-                origins = city.fleet.site_lane_positions(source)
-                ends = city.fleet.site_lane_positions(target)
-                routes = (routing.find_route(start, end) for start in origins for end in ends)
-                distance = min((polyline_length(vehicle_route_points(route)) for route in routes if route is not None),
-                               default=float('inf'))
-                if isfinite(distance) and vehicle.fuel_liters >= distance / 5280 * vehicle.liters_per_mile:
-                    times[mode] = distance / (city.transit.traffic.speed_mph * 22 / 15)
-                continue
-            try:
-                times[mode] = max(city.transit.journey_path(self._point(site), target_point,
+                seconds = self._car_seconds(state, starts, target, car_site)
+            elif mode == 'bicycle':
+                bike = self._bicycle(state)
+                source = bike_site or (bike.site if bike is not None else None)
+                seconds = (city.fleet.bicycle_travel_seconds(bike, source, target)
+                           if bike is not None and len(starts) == 1 and starts[0] == source else None)
+            else:
+                try:
+                    seconds = max(city.transit.journey_path(self._point(site), self._point(target),
                                   allow_bus=mode == 'bus', require_bus=mode == 'bus').cost
                                   for site in starts if site != target)
-            except ValueError:
-                continue
+                except ValueError:
+                    seconds = None
+            if seconds is not None:
+                times[mode] = seconds
         return times
+
+    @staticmethod
+    def _sites(stop):
+        return (stop['site'], *stop.get('alternate_sites', ()))
+
+    @staticmethod
+    def _activity(stop):
+        return ItineraryActivity(stop.get('activity', 'stay'))
 
     def _deadline(self, state, stop):
         cap = stop['latest_arrival']
         return state['deadline'] if cap is None else min(state['deadline'], cap)
 
-    def _evaluate(self, state, modes=None):
+    def _service_seconds(self, state, stop, site):
+        if self._activity(stop) == ItineraryActivity.STAY:
+            return 0
+        person = self.city.residents[state['participants'][0]]
+        return self.city.itinerary_service_seconds(person, site, self._activity(stop))
+
+    def _evaluate(self, state, selected=None):
         city = self.city
         stops = state['stops'][state['next']:]
-        vehicle = self._vehicle(state)
-        initial_vehicle_site = vehicle.site if vehicle is not None else None
-        feasible = {}
+        car, bike = self._car(state), self._bicycle(state)
+        people = [city.residents[pid] for pid in state['participants']]
+        initial = (tuple(state['starts']), car.site if car else None, bike.site if bike else None)
 
         @lru_cache(maxsize=None)
-        def travel(step, vehicle_site):
-            starts = state['starts'] if not step else [stops[step - 1]['site']] * len(state['starts'])
-            return self._travel_times(state, starts, stops[step]['site'], vehicle_site=vehicle_site)
+        def service(step, site):
+            return self._service_seconds(state, stops[step], site)
 
-        def search(step, now, vehicle_site):
+        @lru_cache(maxsize=None)
+        def choices(step, locations):
+            starts, car_site, bike_site = locations
+            stop = stops[step]
+            options = []
+            for site_index, site in enumerate(self._sites(stop)):
+                if site not in city._active_sites:
+                    continue
+                if step == len(stops) - 1 and any(not self._fits_work(p, site, state['deadline']) for p in people):
+                    continue
+                service_seconds = service(step, site)
+                if service_seconds is None:
+                    continue
+                available = self._travel_times(state, starts, site, car_site=car_site, bike_site=bike_site)
+                for mode, seconds in available.items():
+                    if selected is not None and (mode, site) != selected[step]:
+                        continue
+                    if (step == 0 and mode == state.get('excluded_mode')
+                            and site == state.get('excluded_site', stop['site'])):
+                        continue
+                    options.append((seconds + service_seconds + MODE_COST.get(mode, 0),
+                                    site_index, mode, site, seconds, seconds + service_seconds + stop['stay_seconds']))
+            return tuple(sorted(options))
+
+        def transition(locations, mode, site):
+            starts, car_site, bike_site = locations
+            return ((site,) * len(starts), site if mode == 'car' else car_site,
+                    site if mode == 'bicycle' else bike_site)
+
+        def action_id(step, site_index, mode):
+            suffix = str(site_index) if stops[step].get('alternate_sites') else ''
+            return f'{step}{MODE_CODES[mode]}{suffix}'
+
+        @lru_cache(maxsize=None)
+        def latest_start(step, locations):
             if step == len(stops):
-                return ()
-            stop = stops[step]
-            available = travel(step, vehicle_site)
-            candidates = sorted(available, key=lambda mode: (available[mode] +
-                                {'bus': 120, 'car': 240}.get(mode, 0), mode)) if modes is None else (modes[step],)
-            result = None
-            for mode in candidates:
-                if mode not in available or (step == 0 and mode == state.get('excluded_mode')):
-                    continue
-                arrival = now + available[mode]
-                departure = arrival + stop['stay_seconds']
-                if arrival > self._deadline(state, stop) or departure > state['deadline']:
-                    continue
-                next_car_site = stop['site'] if mode == 'car' else vehicle_site
-                suffix = search(step + 1, departure, next_car_site)
-                if suffix is None:
-                    continue
-                key = f'{step}{mode[0]}'
-                result = (key, *suffix) if result is None else result
-                feasible[(step, key)] = (mode, available[mode])
-            return result
+                return state['deadline']
+            # This is a snapshot of fixed route and service estimates. Within
+            # the same locations, an earlier arrival can meet every deadline a
+            # later one can meet. The search keeps one bound per location state.
+            return max((min(self._deadline(state, stops[step]) - seconds,
+                            latest_start(step + 1, transition(locations, mode, site)) - duration)
+                        for _, _, mode, site, seconds, duration in choices(step, locations)),
+                       default=float('-inf'))
 
-        weighted = search(0, city.time, initial_vehicle_site)
-        if not weighted:
+        def feasible_choices(step, now, locations):
+            for _, site_index, mode, site, seconds, duration in choices(step, locations):
+                following = transition(locations, mode, site)
+                if (now + seconds <= self._deadline(state, stops[step])
+                        and now + duration <= latest_start(step + 1, following)):
+                    yield action_id(step, site_index, mode), mode, site, seconds, now + duration, following
+
+        if city.time > latest_start(0, initial):
             return (), ()
+        weighted, feasible = [], {}
+        frontier = {initial: city.time}
+        weighted_state, weighted_time = initial, city.time
+        for step in range(len(stops)):
+            choice = next(feasible_choices(step, weighted_time, weighted_state), None)
+            if choice is None:
+                return (), ()
+            preferred, _, _, _, weighted_time, weighted_state = choice
+            weighted.append(preferred)
+            next_frontier = {}
+            for locations, time in frontier.items():
+                for key, mode, site, seconds, arrival, following in feasible_choices(step, time, locations):
+                    previous = feasible.get((step, key))
+                    if previous is None or seconds < previous[2]:
+                        feasible[(step, key)] = (mode, site, seconds)
+                    next_frontier[following] = min(arrival, next_frontier.get(following, arrival))
+            frontier = next_frontier
         actions = []
-        for (step, key), (mode, cost) in sorted(feasible.items()):
+        for (step, key), (mode, site, seconds) in sorted(feasible.items()):
             stop = stops[step]
-            site = stop['site']
             name = city.sites[site]['building'].name[:48]
-            actions.append(CimAction(key, mode, f'{mode} to {name}, then stay {stop["stay_seconds"]} seconds',
-                                     round(cost / 60, 2), target=site, step=step))
-        return tuple(actions), weighted
+            activity = self._activity(stop)
+            actions.append(CimAction(key, mode, f'{mode} to {name}, then {activity}', round(seconds / 60, 2),
+                                     target=site, step=step, activity=activity,
+                                     vehicle=bike.id if mode == 'bicycle' else car.id if mode == 'car' else None))
+        return tuple(actions), tuple(weighted)
 
     def _offer(self, state, *, repair=False):
         city = self.city
         actions, weighted = self._evaluate(state)
         if not weighted:
-            if repair:
-                self._finish(state, 'infeasible')
-            else:
-                city._note('cim_itinerary_unmet', itinerary=state['id'], reason='infeasible',
-                           participants=state['participants'])
+            self._unmet(state, 'infeasible', active=repair)
             return False
         people = [city.residents[pid] for pid in state['participants']]
         accepted = False
@@ -224,13 +317,10 @@ class CimItineraries:
                     return False
             elif [self._idle_site(p) for p in people] != state['starts']:
                 return False
-            if any(not self._fits_work(p, state['stops'][-1]['site'], state['deadline'])
-                   for p in people):
+            if not self._evaluate(state, [(action.kind, action.target) for action in plan])[1]:
                 return False
-            modes = [action.kind for action in plan]
-            if not self._evaluate(state, modes)[1]:
-                return False
-            state['modes'] = modes
+            state['modes'] = [action.kind for action in plan]
+            state['targets'] = [action.target for action in plan]
             state['phase'] = 'depart'
             for person in people:
                 person.state = 'cim_itinerary'
@@ -244,22 +334,34 @@ class CimItineraries:
                                         parking_failures=len(city.parking_trips.preferences.prior_parking(
                                             p.id, home=p.home, workplace=p.workplace, day=int(city.time // DAY))) if p.workplace else 0)
                                    for p in people],
-                     car_consent=state['car_consent'])
-        def reject():
-            if repair:
-                self._finish(state, 'stale')
+                     car_consent=state['car_consent'], bicycle=state.get('bicycle'))
+
+        def reject(reason):
+            if self._model_required(state):
+                city._note('cim_itinerary_deferred', itinerary=state['id'], reason=reason,
+                           participants=state['participants'], completed=state['completed'])
             else:
-                city._note('cim_itinerary_unmet', itinerary=state['id'], reason='stale',
-                           participants=state['participants'])
+                self._unmet(state, reason, active=repair)
+                return
+            if repair:
+                self._finish(state, reason)
 
         pending = city._cim_policy.decide(city, 'itinerary_replan' if repair else 'itinerary',
                                          state['participants'], facts, actions, weighted, apply,
-                                         special=repair or state['kind'] != 'routine' or len(people) > 1,
+                                         special=repair or self._model_required(state),
+                                         model_required=self._model_required(state),
                                          recovery=['cim_itinerary_retry', state], reject=reject)
         return pending or accepted
 
     def _queue(self, state, when):
         self.city._once(f'cim_itinerary:{state["id"]}', when, 'cim_itinerary', state)
+
+    def _unmet(self, state, reason, *, active):
+        if active:
+            self._finish(state, reason)
+        else:
+            self.city._note('cim_itinerary_unmet', itinerary=state['id'], reason=reason,
+                            participants=state['participants'])
 
     def _finish(self, state, reason=None):
         city = self.city
@@ -272,28 +374,32 @@ class CimItineraries:
                    itinerary=state['id'], participants=state['participants'],
                    completed=state['completed'], reason=reason)
 
-    def _repair(self, state, mode, reason):
+    def _remaining_targets(self, state):
+        # Previously saved trips had a single authored address per stop.
+        return state.get('targets') or [stop['site'] for stop in state['stops'][state['next']:]]
+
+    def _repair(self, state, reason, *, mode=None):
         city = self.city
-        stop = state['stops'][state['next']]
-        available = self._travel_times(state, state['starts'], stop['site'])
-        available.pop(mode, None)
-        limit = min(self._deadline(state, stop), state['deadline'] - stop['stay_seconds'])
-        feasible = {name: cost for name, cost in available.items() if city.time + cost <= limit}
-        if feasible:
-            alternative = min(feasible, key=feasible.__getitem__)
-            modes = [alternative, *state['modes'][1:]]
-            if feasible[alternative] <= CHEAP_DELAY and self._evaluate(state, modes)[1]:
-                state['modes'] = modes
-                state['phase'] = 'depart'
-                city._note('cim_itinerary_ride_changed', itinerary=state['id'], mode=alternative, reason=reason)
-                self._queue(state, city.time)
-                return
+        targets = self._remaining_targets(state)
+        target = targets[0]
+        if mode is not None and not self._model_required(state):
+            available = self._travel_times(state, state['starts'], target)
+            available.pop(mode, None)
+            for alternative in sorted(available, key=available.__getitem__):
+                modes = [alternative, *state['modes'][1:]]
+                if (available[alternative] <= CHEAP_DELAY
+                        and self._evaluate(state, list(zip(modes, targets)))[1]):
+                    state['modes'] = modes
+                    state['phase'] = 'depart'
+                    city._note('cim_itinerary_ride_changed', itinerary=state['id'], mode=alternative, reason=reason)
+                    self._queue(state, city.time)
+                    return
         incident = state['next']
         if incident in state['incidents']:
             self._finish(state, reason)
             return
         state['incidents'].append(incident)
-        state['excluded_mode'] = mode
+        state.update(excluded_mode=mode, excluded_site=target)
         city._note('cim_itinerary_interrupted', itinerary=state['id'], step=incident, reason=reason)
         self._offer(state, repair=True)
 
@@ -306,59 +412,68 @@ class CimItineraries:
             self._finish(state, 'deadline' if city.time > state['deadline'] else None)
             return
         stop = state['stops'][state['next']]
+        target = self._remaining_targets(state)[0]
         if state['phase'] == 'dwell':
-            state['completed'].append(stop['site'])
+            state['completed'].append(target)
             state['next'] += 1
             state['modes'].pop(0)
+            if state.get('targets'):
+                state['targets'].pop(0)
             state.pop('excluded_mode', None)
+            state.pop('excluded_site', None)
             state['phase'] = 'depart'
             self._queue(state, city.time)
         elif state['phase'] == 'travel':
-            self._observe(state, stop)
+            self._observe(state, stop, target)
+        elif state['phase'] == 'service':
+            self._observe_service(state, stop, target)
         else:
-            self._depart(state, stop)
+            self._depart(state, stop, target)
 
-    def _depart(self, state, stop):
+    def _depart(self, state, stop, target):
         city = self.city
-        target, mode = stop['site'], state['modes'][0]
+        mode = state['modes'][0]
         available = self._travel_times(state, state['starts'], target, modes=(mode,))
         if mode not in available or city.time + available[mode] > self._deadline(state, stop):
-            self._repair(state, mode, 'leg_unavailable')
+            self._repair(state, 'leg_unavailable', mode=mode)
+            return
+        if self._service_seconds(state, stop, target) is None:
+            self._repair(state, 'service_unavailable')
             return
         participants = state['participants']
         movers = [pid for pid, origin in zip(participants, state['starts']) if origin != target]
-        if mode == 'car':
-            vehicle = self._vehicle(state)
+        if mode in ('car', 'bicycle'):
+            vehicle = self._car(state) if mode == 'car' else self._bicycle(state)
             if not city.fleet.dispatch(vehicle.id, target):
                 if (city.fleet.last_dispatch_status in ('planning', 'blocked', 'limited')
                         and city.time + LEG_CHECK + available[mode] <= self._deadline(state, stop)):
                     self._queue(state, city.time + LEG_CHECK)
                     return
-                self._repair(state, mode, city.fleet.last_dispatch_status)
+                self._repair(state, city.fleet.last_dispatch_status, mode=mode)
                 return
             state['vehicle'] = vehicle.id
             for pid in movers:
-                city._note('cim_vehicle_boarded', itinerary=state['id'], person=pid, vehicle=vehicle.id,
-                           role='driver' if pid == vehicle.driver else 'passenger')
+                role = 'rider' if mode == 'bicycle' else ('driver' if pid == vehicle.driver else 'passenger')
+                city._note('cim_vehicle_boarded', itinerary=state['id'], person=pid, vehicle=vehicle.id, role=role)
         elif movers:
-            target_point = city.sites[target]['walk_point']
             for pid, origin in zip(participants, state['starts']):
                 if pid in movers:
-                    city.transit.request_trip(pid, self._point(origin), target_point,
+                    city.transit.request_trip(pid, self._point(origin), self._point(target),
                                               allow_bus=mode == 'bus', require_bus=mode == 'bus')
-        state.update(phase='travel', movers=movers, leg_started=city.time)
-        self._observe(state, stop)
+        state.update(phase='travel', movers=movers)
+        self._observe(state, stop, target)
 
-    def _observe(self, state, stop):
+    def _observe(self, state, stop, target):
         city = self.city
-        target, mode = stop['site'], state['modes'][0]
-        if mode == 'car':
+        mode = state['modes'][0]
+        if mode in ('car', 'bicycle'):
             vehicle = city.fleet.vehicles[state['vehicle']]
-            if vehicle.phase != 'parked' or vehicle.site != target:
+            waiting_for_parking = vehicle.phase == 'waiting_for_parking' and city.time > self._deadline(state, stop)
+            if vehicle.site != target or (vehicle.phase != 'parked' and not waiting_for_parking):
                 self._queue(state, city.time + LEG_CHECK)
                 return
             for pid in state['movers']:
-                city.transit.record_idle_location(pid, city.sites[target]['walk_point'])
+                city.transit.record_idle_location(pid, self._point(target))
                 city._note('cim_vehicle_exited', itinerary=state['id'], person=pid, vehicle=vehicle.id)
         elif mode in ('walk', 'bus'):
             waiting = []
@@ -383,19 +498,47 @@ class CimItineraries:
                     site = target
                     if pid in waiting:
                         passenger = city.transit.people[pid]
-                        site = self._site_at(city.transit.exit_waiting_bus(pid))
-                        if site is None:
-                            site = passenger.board_stop
+                        site = self._site_at(city.transit.exit_waiting_bus(pid)) or passenger.board_stop
                     locations.append(site)
                 state['starts'] = locations
                 if city.time >= self._deadline(state, stop):
                     self._finish(state, 'missed_commitment')
                 else:
-                    self._repair(state, mode, 'last_bus_unavailable')
+                    self._repair(state, 'last_bus_unavailable', mode=mode)
                 return
         state['starts'] = [target] * len(state['participants'])
-        if city.time > self._deadline(state, stop) or target not in city._active_sites:
+        if city.time > self._deadline(state, stop):
             self._finish(state, 'missed_commitment')
             return
+        activity = self._activity(stop)
+        if target not in city._active_sites:
+            self._repair(state, 'site_closed')
+            return
+        if activity == ItineraryActivity.STAY:
+            self._dwell(state, stop)
+        else:
+            person = city.residents[state['participants'][0]]
+            if not city.begin_itinerary_service(person, target, activity.value):
+                self._repair(state, 'service_unavailable')
+                return
+            state['phase'] = 'service'
+            self._queue(state, min(city.time + LEG_CHECK, state['deadline']))
+
+    def _observe_service(self, state, stop, target):
+        city = self.city
+        person = city.residents[state['participants'][0]]
+        if person.state == 'cim_service_completed':
+            person.state = 'cim_itinerary'
+            self._dwell(state, stop)
+        elif city.time >= state['deadline']:
+            city.cancel_itinerary_service(person.id)
+            self._finish(state, 'service_timeout')
+        elif person.state == 'cim_service_failed':
+            person.state = 'cim_itinerary'
+            self._repair(state, 'service_unavailable')
+        else:
+            self._queue(state, min(city.time + LEG_CHECK, state['deadline']))
+
+    def _dwell(self, state, stop):
         state['phase'] = 'dwell'
-        self._queue(state, city.time + stop['stay_seconds'])
+        self._queue(state, self.city.time + stop['stay_seconds'])

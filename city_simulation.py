@@ -231,6 +231,9 @@ class CitySimulation(ServiceTown):
         self._active_sites = active
         closed=previous-set(self.businesses)
         for pid,visit in list(self.visits.items()):
+            if visit['previous'] == 'cim_itinerary' and not self._service_open(visit['site'], visit['purpose']):
+                self.cancel_itinerary_service(pid)
+                continue
             if visit['site'] not in closed:continue
             visit['cancelled']=True
             p=self.residents[pid]
@@ -1087,15 +1090,71 @@ class CitySimulation(ServiceTown):
             sync_road_inventories(self.relationship_store, self.city.roads)
             rebind_transport(self)
 
+    def _service_open(self, site, purpose):
+        business = self.businesses.get(site)
+        role = {'meal': 'cafe', 'care': 'clinic'}.get(purpose)
+        return site in self._active_sites and business is not None and business.kind == role
+
+    def _service_available(self, person, site, purpose):
+        if not self._service_open(site, purpose):
+            return False
+        resource = 'food' if purpose == 'meal' else 'medicine'
+        leaving_work = person.state == 'work' and site == person.workplace
+        return (self.staff[site] > int(leaving_work)
+                and self.sites[site]['building'].inventory.amounts.get(resource, 0) >= 1)
+
+    def itinerary_service_seconds(self, person, site, purpose):
+        if not self._service_available(person, site, purpose):
+            return None
+        if purpose == 'meal':
+            return 60 * (1 + len(self.meal_queues[site]) // self.staff[site])
+        queued = sum(self.visits[pid]['site'] == site for pid in self.care_queue)
+        queued += sum(task.get('site') == site for task in self.care_tasks)
+        return 60 + 120 * (1 + queued // min(4, self.staff[site]))
+
+    def begin_itinerary_service(self, person, site, purpose):
+        pid = person.id
+        passenger = self.transit.people.get(pid)
+        arrived = (passenger.phase == 'arrived' and passenger.destination == tuple(self.sites[site]['walk_point'])
+                   if passenger is not None else site == person.home)
+        if person.state != 'cim_itinerary' or pid in self.visits or not arrived:
+            return False
+        self._settle_economy(self.time)
+        if not self._service_available(person, site, purpose):
+            return False
+        visit = dict(site=site, purpose=purpose, origin=site, previous='cim_itinerary')
+        self.visits[pid] = visit
+        self._queue_service_arrival(person, visit)
+        self._wake_economy()
+        return True
+
+    def cancel_itinerary_service(self, pid):
+        visit = self.visits.get(pid)
+        if visit is None or visit['previous'] != 'cim_itinerary':
+            return
+        if visit['purpose'] == 'meal':
+            queue = self.meal_queues[visit['site']]
+            if pid in queue:
+                queue.remove(pid)
+        else:
+            if pid in self.care_queue:
+                self.care_queue.remove(pid)
+            self.care_tasks[:] = [task for task in self.care_tasks if task['person'] != pid]
+        del self.visits[pid]
+        self.residents[pid].state = 'cim_service_failed'
+
+    def _complete_service(self, pid):
+        if self.visits[pid]['previous'] == 'cim_itinerary':
+            del self.visits[pid]
+            self.residents[pid].state = 'cim_service_completed'
+        else:
+            super()._complete_service(pid)
+
     def _choose_service(self,pid,purpose):
         p=self.residents[pid]
         if p.state not in ('home','work'):return
         origin=p.home if p.state=='home' else (p.worksite or p.workplace)
-        role,resource=('cafe','food') if purpose=='meal' else ('clinic','medicine')
-        options=[sid for sid,b in self.businesses.items() if b.kind==role and self.staff[sid]>0
-                 and self.sites[sid]['building'].inventory.amounts.get(resource,0)>=1]
-        if not options:return
-        if p.state=='work':options=[sid for sid in options if sid!=p.workplace or self.staff[sid]>1]
+        options=[sid for sid in self.businesses if self._service_available(p, sid, purpose)]
         if not options:return
         weights = self.decision_weights
         point = self.sites[origin]['walk_point']
@@ -1106,9 +1165,7 @@ class CitySimulation(ServiceTown):
         def apply(site):
             if (p.state not in ('home', 'work')
                     or (p.home if p.state == 'home' else (p.worksite or p.workplace)) != origin
-                    or site not in self.businesses or self.businesses[site].kind != role
-                    or self.staff[site] <= int(p.state == 'work' and site == p.workplace)
-                    or self.sites[site]['building'].inventory.amounts.get(resource, 0) < 1):
+                    or not self._service_available(p, site, purpose)):
                 return False
             try:
                 return self.request_visit(pid, site, purpose)

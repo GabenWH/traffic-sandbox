@@ -6,11 +6,14 @@ from hashlib import blake2s
 from math import isfinite,dist,hypot
 from types import SimpleNamespace
 from mobility import nearest_lane_position, vehicle_route_points,LaneTraversal,lane_position_at_distance
-from models import polyline_length
+from models import Lane, LaneConnection, polyline_length
 from vehicle import CAR_COLORS, VehicleAppearance
 from driver_store import VehicleDriver, bind_vehicle_driver
 from fleet_cargo import VehicleCargo
 from supply_store import SupplyBalances, bind_vehicle_cargo
+
+
+BICYCLE_SPEED_MPH = 12.0
 
 
 @dataclass
@@ -135,6 +138,46 @@ class PersistentFleet:
         vehicle.parking_space_id = space
         self.vehicles[vehicle.id] = vehicle
         self.vehicle_changed(vehicle.id)
+
+    def add_bicycle(self, vehicle_id, site):
+        """Register a single-rider, unpowered vehicle in a real parking space."""
+        vehicle = FleetVehicle(vehicle_id, 'bicycle', site, fuel_liters=0, liters_per_mile=0,
+                               length=6, width=2)
+        self.add(vehicle)
+        return vehicle
+
+    def _bicycle_route(self, origins, targets):
+        city = self.transit.city
+        local = {road.id for road in city.roads if
+                 (road.speed_limit_mph or self.transit.traffic.speed_mph) <= 35 and
+                 not road.name.lower().endswith(('[motorway]', '[motorway_link]', '[trunk]', '[trunk_link]'))}
+        routing = self.transit.traffic._native_backend(city)
+
+        def eligible(route):
+            for edge in route.edges:
+                value = edge.value
+                if isinstance(value, LaneConnection):
+                    if value.source_output.road.id not in local or value.destination_input.road.id not in local:
+                        return False
+                else:
+                    lane = value if isinstance(value, Lane) else getattr(value, 'lane', None)
+                    if lane is not None and lane.road_id not in local:
+                        return False
+            return True
+
+        routes = (routing.find_route(start, end) for start in origins for end in targets
+                  if start.lane.road_id in local and end.lane.road_id in local)
+        return min((route for route in routes if route is not None and eligible(route)),
+                   key=lambda route: route.cost, default=None)
+
+    def bicycle_travel_seconds(self, vehicle, source, target):
+        if (self._lot_key(source) == self._lot_key(target)
+                or self._available_space(vehicle, target) is False):
+            return None
+        route = self._bicycle_route(self.site_lane_positions(source), self.site_lane_positions(target))
+        if route is None:
+            return None
+        return polyline_length(vehicle_route_points(route)) / (BICYCLE_SPEED_MPH * 22 / 15)
 
     def _lot_key(self, site):
         lot = self.sites[site].get('parking_lot')
@@ -523,6 +566,9 @@ class PersistentFleet:
         if destination == v.site and origin_point is None:
             raise ValueError('Vehicle already at destination')
         if origin_point is None and stopped is None and self._lot_key(v.site) == self._lot_key(destination):
+            if v.kind == 'bicycle':
+                self.last_dispatch_status = 'inaccessible'
+                return False
             v.site = destination
             self.vehicle_changed(v.id)
             self.last_dispatch_status = 'departed'
@@ -551,8 +597,8 @@ class PersistentFleet:
                v.parking_space_id if departure else None, space if arrival else None,
                None if origin_point is None else tuple(origin_point),
                (stopped.lane.id, stopped.distance) if stopped is not None else None,
-               (v.length, v.width) if roadside else None)
-        if key not in self.routes or self.routing is not None:
+               (v.length, v.width) if roadside else None, v.kind == 'bicycle')
+        if key not in self.routes or self.routing is not None and v.kind != 'bicycle':
             origins = [stopped] if stopped is not None else self.site_lane_positions(v.site)
             if origin_point is not None and stopped is None:
                 positions = [(nearest_lane_position(lane, origin_point), road) for road in self.transit.city.roads for lane in road.lanes]
@@ -568,7 +614,9 @@ class PersistentFleet:
                 targets = [p for position in targets if (p := loading_position(position, v.length)) is not None]
             if not origins or not targets:
                 self.last_dispatch_status = 'inaccessible';return False
-            if self.routing is not None:
+            if v.kind == 'bicycle':
+                self.routes[key] = self._bicycle_route(origins, targets)
+            elif self.routing is not None:
                 from commute_routing import PENDING
                 route=self.routing.get_route(v.id,v.site,destination,origins,targets,
                     day=int(self.transit.time//86400),blocking=not self.background)
@@ -618,7 +666,8 @@ class PersistentFleet:
         actor = self.transit.traffic.admit_route(route, vehicle_id=v.id, source_id=v.site,
                    destination_id=destination, source_type=v.kind,
                    appearance=self._appearance(v),
-                   length=v.length, width=v.width, speed_cap_mph=None, color=v.color)
+                   length=v.length, width=v.width,
+                   speed_cap_mph=BICYCLE_SPEED_MPH if v.kind == 'bicycle' else None, color=v.color)
         if actor is None:
             self.last_dispatch_status = 'blocked'
             return False

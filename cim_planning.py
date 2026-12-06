@@ -10,6 +10,12 @@ class PlannerMode(StrEnum):
     MODEL_ALL = 'model-all'
 
 
+class ItineraryActivity(StrEnum):
+    STAY = 'stay'
+    MEAL = 'meal'
+    CARE = 'care'
+
+
 @dataclass(frozen=True)
 class CimAction:
     id: str
@@ -19,6 +25,8 @@ class CimAction:
     relaxation_minutes: int = 0
     target: str | None = None
     step: int = 0
+    activity: ItineraryActivity | None = None
+    vehicle: str | None = None
 
 
 @dataclass(frozen=True)
@@ -31,6 +39,7 @@ class DecisionContext:
     actions: tuple[CimAction, ...]
     weighted_plan: tuple[str, ...]
     special: bool = False
+    model_required: bool = False
 
     def prompt(self):
         return asdict(self)
@@ -44,6 +53,8 @@ class CimPlan:
     def validate(self, context):
         if self.request_id != context.request_id:
             raise ValueError('Stale CIM decision request')
+        if self.actions == () and context.model_required:
+            return ()
         offered = {action.id: action for action in context.actions}
         if (len(self.actions) != len(context.weighted_plan)
                 or len(set(self.actions)) != len(self.actions)

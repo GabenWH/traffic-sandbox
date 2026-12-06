@@ -133,10 +133,8 @@ class ServiceTown(TownSimulation):
                 else:
                     visit['picked_up']=True
                 self._leave_service(p.id)
-            elif visit['purpose']=='care':
-                p.state='waiting_care';self.care_queue.append(p.id)
             else:
-                p.state='waiting_meal';self.meal_queues[visit['site']].append(p.id)
+                self._queue_service_arrival(p, visit)
             return
         if p.state=='visiting_return':
             visit=self.visits.pop(p.id)
@@ -149,6 +147,17 @@ class ServiceTown(TownSimulation):
                 self._return_after_visit(p)
             return
         super()._arrive_person(p)
+
+    def _queue_service_arrival(self, person, visit):
+        if visit['purpose'] == 'care':
+            person.state = 'waiting_care'
+            self.care_queue.append(person.id)
+        else:
+            person.state = 'waiting_meal'
+            self.meal_queues[visit['site']].append(person.id)
+
+    def _complete_service(self, pid):
+        self._leave_service(pid)
 
     def _leave_service(self,pid):
         if pid not in self.visits:
@@ -199,7 +208,7 @@ class ServiceTown(TownSimulation):
                 self.meals_served+=1;self.consumed+=1
                 self.meal_credit[self.residents[pid].home]+=1
                 self._note('meal_served',person=pid,site=site)
-                self._leave_service(pid)
+                self._complete_service(pid)
         for clinic in (b.site for b in self.businesses.values() if b.kind=='clinic'):
             inv=self.sites[clinic]['building'].inventory.amounts
             slots=min(4,self.staff[clinic])
@@ -215,7 +224,7 @@ class ServiceTown(TownSimulation):
                 if task['remaining']<=0:
                     self.care_tasks.remove(task);self.treated+=1
                     self._note('care_completed',person=task['person'],site=clinic)
-                    self._leave_service(task['person'])
+                    self._complete_service(task['person'])
 
     def _before_meal_served(self):
         pass

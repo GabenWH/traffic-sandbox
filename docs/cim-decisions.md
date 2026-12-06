@@ -58,27 +58,35 @@ With no planner configuration the simulator keeps its existing defaults.
 Hybrid uses the weights for ordinary choices. Special and group trips,
 material itinerary interruptions, and renewed parking friction on multiple
 days can use the model. Model-all gives ordinary choices to the same
-adapter when they have alternatives. The weights supply the fallback.
-The city admits and commits proposals on its own thread. Pending calls
-have a four-request limit and a two-minute simulated expiry. An expired
-or checkpointed inference resumes through a weighted decision event.
+adapter when they have alternatives. The city admits and commits proposals on
+its own thread. Pending calls have a four-request limit and a two-minute
+simulated expiry.
+
+Group and special itineraries require a model plan before any dispatch.
+The model can defer. Overflow, expiry, stale replies and a reload of an
+unresolved model request defer a new trip without selecting a weighted
+substitute. A disruption to an active group itinerary preserves completed
+stops and can request a new model plan for the remaining commitments. An
+individual routine can fall back to weights and make a small repair that
+preserves its commitments.
 
 The city.cim_itineraries.request entry point takes participating resident
 IDs, up to eight ordered ItineraryStop goals, and a simulated deadline.
-Each stop names an authored site, optional dwell time, and optional latest
-arrival. The planner selects a compatible sequence of travel actions.
-A group requires agreement from every participant, and each car occupant
-needs car consent. Native bus queues still own seat allocation. Shared
-car roles are checked before entry, tracked in the itinerary event, and
-released after arrival. The city keeps completed stops during a replan.
-A one-time change affects the remaining itinerary. A commute-mode
-review after recurring parking trouble can update the resident's habit.
+A stop can list up to three alternative sites for the same goal, a minimum
+stay and a latest arrival. A group requires agreement from every participant,
+and each car occupant needs car consent. Native bus queues allocate seats.
+A trip can use an engine-registered bicycle for one rider. Register it with
+city.fleet.add_bicycle and pass its ID as bicycle when requesting the trip.
+Cycling uses native road movement, a 12 mph cap, an eligible shared street
+route, and existing parking capacity. Motorway and trunk segments are
+excluded along with streets above 35 mph.
 
-Bicycle actors currently belong to the visual tour. Itinerary execution
-offers native walking, public transit, and household car travel. An
-itinerary can attach dwell time to a stop. Engine services such as job
-assignment, provisioning, meals and care have their own planner entry
-points.
+Individual service stops can request a meal or care at an eligible staffed
+provider. Arrival joins the same queues as an ordinary visit. Existing
+inventory rules supply the meal or treatment, and the itinerary advances
+after the service completes. A closed, unstocked or stale provider can
+trigger a replan. Queued services, active bicycle legs and accepted remaining
+steps use the existing SQLite checkpoint records.
 
 The Wednesday tool accepts --planner model-all for a synchronous,
 reproducible model exercise. Its default leisure-replay preserves the

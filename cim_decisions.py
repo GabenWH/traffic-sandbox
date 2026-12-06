@@ -80,12 +80,16 @@ class LocalModel:
             ids = [action.id for action in context.actions if action.step == step]
             rules.append(f"step{step} ::= " + " | ".join(dumps(dumps(key)) for key in ids))
         sequence = (' ' + dumps(',') + ' ').join(f'step{step}' for step in range(steps))
-        grammar = 'root ::= ' + dumps('[') + ' ' + sequence + ' ' + dumps(']') + '\n' + '\n'.join(rules)
+        plan = dumps('[') + ' ' + sequence + ' ' + dumps(']')
+        if context.model_required:
+            plan += ' | ' + dumps('[]')
+        grammar = 'root ::= ' + plan + '\n' + '\n'.join(rules)
+        deferral = ' Use an empty array to decline or defer the request.' if context.model_required else ''
         body = dict(messages=[
             dict(role='system', content=(
                 'Plan for the listed civilian participants. Return a JSON array of action IDs, '
                 'one per step in order. Respect schedules, preferences, available transport and '
-                'commitments. Build the whole requested plan from the offered actions.')),
+                'commitments. Build the whole requested plan from the offered actions.' + deferral)),
             dict(role='user', content=dumps(prompt, ensure_ascii=True, separators=(',', ':')))],
             max_tokens=max(16, 12 * steps), temperature=0, stream=False, grammar=grammar)
         result = loads(self._request(body))
@@ -179,14 +183,15 @@ class CimDecisions:
 
     def decide(self, city, decision, participants, facts, actions, weighted, apply, *,
                special=False, recovery=None, scores=None, legacy_options=None, trace=True, reject=None,
-               weighted_alternates=()):
+               weighted_alternates=(), model_required=False):
         """Return True if a proposal is pending. Apply is called only on the sim thread."""
         key = 'cim_choice:' + decision + ':' + ','.join(map(str, participants))
         pending = getattr(city, '_cim_pending', {})
         if key in pending:
             return True
         request = DecisionContext(f'{key}:{getattr(city, "_sequence", 0)}:{city.time}', decision,
-                                  tuple(participants), city.time, deepcopy(facts), tuple(actions), tuple(weighted), special)
+                                  tuple(participants), city.time, deepcopy(facts), tuple(actions), tuple(weighted),
+                                  special, model_required)
         weighted_plan = CimPlan(request.request_id, request.weighted_plan)
         primary = weighted_plan.validate(request)
         compare = len(actions) > len(weighted) or special
@@ -196,19 +201,22 @@ class CimDecisions:
         legacy_note = [asdict(option) for option in legacy_options] if legacy_options is not None else None
 
         def finish(proposal=None, elapsed=None, reason=None):
-            chosen, source = primary, 'rule'
+            chosen, source = (), 'deferred'
             if proposal is not None:
                 try:
                     proposed = proposal.validate(request)
                 except (AttributeError, ValueError, TypeError) as error:
                     reason = type(error).__name__
                 else:
-                    if apply(proposed):
+                    if not proposed:
+                        reason = 'model_deferred'
+                    elif apply(proposed):
                         chosen, source = proposed, 'local_llm'
                     else:
                         reason = 'stale_action'
             committed = source == 'local_llm'
-            if not committed:
+            if not committed and not model_required:
+                chosen, source = primary, 'rule'
                 committed = apply(primary)
                 if not committed:
                     for fallback in weighted_alternates:
@@ -218,20 +226,27 @@ class CimDecisions:
                             break
             if not committed:
                 if reject is not None:
-                    reject()
+                    reject(reason or 'infeasible')
                 elif elapsed is not None and self.background and recovery is not None:
                     city._recover_cim_choice(key, recovery)
             if trace:
-                city.counters['cim_llm_choices' if source == 'local_llm' else 'cim_rule_choices'] += 1
+                counter = {'local_llm': 'cim_llm_choices', 'rule': 'cim_rule_choices',
+                           'deferred': 'cim_deferred_choices'}[source]
+                city.counters[counter] += 1
                 indices = {option.id: index for index, option in enumerate(actions)}
                 city._note('cim_decision', person=participants[0], decision=decision,
                            options=legacy_note if legacy_note is not None else [asdict(a) for a in actions],
-                           selected=indices[chosen[0].id], default=indices[primary[0].id], offered=offered,
+                           selected=indices[chosen[0].id] if chosen else None,
+                           default=indices[primary[0].id] if not model_required else None, offered=offered,
                            plan=[a.id for a in chosen], source=source, reason=reason, inference_ms=elapsed,
                            context=facts, scores=scores, committed=committed)
 
         if not offered:
-            finish(reason='weighted_commute' if decision == 'commute' else None)
+            if model_required:
+                reason = 'checkpoint_pending' if getattr(city, '_cim_recovering', False) else 'model_required'
+            else:
+                reason = 'weighted_commute' if decision == 'commute' else None
+            finish(reason=reason)
             return False
         day = int(city.time // DAY)
         if city.counters.get('cim_llm_budget_day') != day:
