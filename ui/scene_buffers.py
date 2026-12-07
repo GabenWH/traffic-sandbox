@@ -194,7 +194,7 @@ def _stop_sign(buf, position, right, z):
                         point(w-nx,h-ny,.065), point(u-nx,v-ny,.065))], Palette.WHITE)
 
 
-def compile_city(city, *, rail_cutaway=False):
+def compile_city(city, *, rail_cutaway=False, show_land_ports=True):
     """Return owned contiguous triangle/line buffers, each row XYZ + RGBA."""
     buf=GeometryBuffer()
     if rail_cutaway and getattr(city,'rail_network',None):
@@ -333,7 +333,7 @@ def compile_city(city, *, rail_cutaway=False):
     for building in city.buildings:
         _building(buf, building, lot_heights.get(building.parking_lot_id, 0))
     for i,(x,y) in enumerate(city.terrain.trees):_tree(buf,i,x,y)
-    for x,y in land_port_positions(city):
+    for x,y in (land_port_positions(city) if show_land_ports else ()):
         for dy in (-14,14):buf.line([(x+12,y+dy,.5),(x+12,y+dy,34)],'#ffd166')
         buf.line([(x+12,y-14,34),(x+12,y+14,34)],'#ffd166')
         buf.line([(x-18,y,1),(x+5,y,1),(x-3,y-8,1)],'#ffd166')

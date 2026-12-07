@@ -131,7 +131,7 @@ class Housing:
         self.food -= self.consumption
 
 
-def motion(housing, plan_dir, output, unit_output):
+def motion(housing, plan_dir, output, unit_output, *, after_tick=None):
     plan = np.load(plan_dir / "plan.npz")
     with gzip.open(plan_dir / "rail.json.gz", "rt") as source:
         service = json.load(source)
@@ -227,6 +227,9 @@ def motion(housing, plan_dir, output, unit_output):
                         phase[pid] = 5
                     else:
                         start_leg(pid, int(tr[lookup[pid], 5]), 3)
+            if after_tick is not None and after_tick(clock, engine, rail):
+                engine.close()
+                return
             if timed:
                 samples.append(perf_counter() - t0)
         moving = engine.pedestrian_count()
