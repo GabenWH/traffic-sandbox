@@ -89,11 +89,11 @@ def cached_map(name, **options):
     return dest
 
 
-def manhattan_map():
+def manhattan_map(*, ridership_replay=True):
     folder = ROOT/'benchmarks/manhattan'
-    return cached_map('manhattan',gtfs=folder/'subway.gtfs.zip',roads=[folder/'roads.json.gz'],
+    return cached_map('manhattan' if ridership_replay else 'manhattan-commuters',gtfs=folder/'subway.gtfs.zip',roads=[folder/'roads.json.gz'],
         boundary=folder/'extent.osm',day='2026-12-09',complexes=folder/'complexes.csv',
-        structures=folder/'station-structures.csv',usage=folder/'usage.csv.gz',start=28800,complex_borough='M',focus='611',
+        structures=folder/'station-structures.csv',usage=folder/'usage.csv.gz' if ridership_replay else None,start=28800,complex_borough='M',focus='611',
         regional_feeds=[('LIRR',folder/'lirr.gtfs.zip',{'237','349'}),
                         ('MNR',folder/'metro-north.gtfs.zip',{'1','4','11'})])
 

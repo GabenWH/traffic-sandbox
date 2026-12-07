@@ -165,7 +165,7 @@ class Service {
         } else {
             profiles.emplace_front(dest,build(dest));++stats.builds;
             cached.emplace(dest,profiles.begin());
-            if(profiles.size()>128) {cached.erase(profiles.back().first);profiles.pop_back();}
+            if(profiles.size()>256) {cached.erase(profiles.back().first);profiles.pop_back();}
         }
         return profiles.front().second;
     }

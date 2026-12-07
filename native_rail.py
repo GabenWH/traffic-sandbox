@@ -153,6 +153,16 @@ class RailService:
             raise ValueError(self.lib.nt_error().decode())
         return value
 
+    @staticmethod
+    def access_options(costs):
+        return (_Access*len(costs))(*(_Access(i,s) for s,i in sorted(costs)))
+
+    def choose(self, starts, ends, when, walk_cost):
+        result = _Journey()
+        self.call('journey', starts, len(starts), ends, len(ends), when+self.start,
+                  walk_cost, C.byref(result))
+        return result
+
     def journey(self,transit,origin,destination,best):
         from pathfinding import Path
         # The city's walkways have reciprocal edges. Reverse queries to a single
@@ -171,12 +181,10 @@ class RailService:
                         continue
                     if isfinite(cost):
                         costs.append((cost,i))
-                return (_Access*len(costs))(*(_Access(i,s) for s,i in sorted(costs)))
+                return self.access_options(costs)
             self.walk_access = access
         starts,ends = self.walk_access(tuple(origin)),self.walk_access(tuple(destination))
-        out = _Journey()
-        self.call('journey',starts,len(starts),ends,len(ends),transit.time+self.start,
-                  best.cost if best else float('inf'),C.byref(out))
+        out = self.choose(starts,ends,transit.time,best.cost if best else float('inf'))
         if out.origin<0:
             return best
         first = transit._walk(origin,self.station_points[out.origin])

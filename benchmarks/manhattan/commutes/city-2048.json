@@ -1,0 +1,867 @@
+{
+  "seed": 42,
+  "households": 2048,
+  "primary_jobs": 490265,
+  "represented_workers": 250804,
+  "observed_mta_estimate": 163700.96,
+  "sampled_subway_entries": 980,
+  "projected_subway_entries": 120014,
+  "difference": -43687,
+  "percent_difference": -26.69,
+  "subway_complexes": 121,
+  "sample_rail_entries_by_0900": 1648,
+  "sample_chose_rail": 1756,
+  "sample_chose_walk": 292,
+  "sample_without_trip": 0,
+  "residents_at_work": 1598,
+  "runtime_wall_seconds": 79.28,
+  "origins": [
+    {
+      "complex_id": "296",
+      "name": "Marble Hill-225 St (1)",
+      "sampled_entries": 2,
+      "projected_entries": 245,
+      "mta_estimate": 414.75
+    },
+    {
+      "complex_id": "297",
+      "name": "215 St (1)",
+      "sampled_entries": 4,
+      "projected_entries": 490,
+      "mta_estimate": 148.22
+    },
+    {
+      "complex_id": "298",
+      "name": "207 St (1)",
+      "sampled_entries": 2,
+      "projected_entries": 245,
+      "mta_estimate": 591.17
+    },
+    {
+      "complex_id": "299",
+      "name": "Dyckman St (1)",
+      "sampled_entries": 2,
+      "projected_entries": 245,
+      "mta_estimate": 542.89
+    },
+    {
+      "complex_id": "300",
+      "name": "191 St (1)",
+      "sampled_entries": 10,
+      "projected_entries": 1225,
+      "mta_estimate": 569.55
+    },
+    {
+      "complex_id": "301",
+      "name": "181 St (1)",
+      "sampled_entries": 6,
+      "projected_entries": 735,
+      "mta_estimate": 717.58
+    },
+    {
+      "complex_id": "605",
+      "name": "168 St-Washington Hts (1,A,C)",
+      "sampled_entries": 12,
+      "projected_entries": 1470,
+      "mta_estimate": 1089.2
+    },
+    {
+      "complex_id": "303",
+      "name": "157 St (1)",
+      "sampled_entries": 8,
+      "projected_entries": 980,
+      "mta_estimate": 890.05
+    },
+    {
+      "complex_id": "304",
+      "name": "145 St (1)",
+      "sampled_entries": 0,
+      "projected_entries": 0,
+      "mta_estimate": 779.09
+    },
+    {
+      "complex_id": "305",
+      "name": "137 St-City College (1)",
+      "sampled_entries": 16,
+      "projected_entries": 1959,
+      "mta_estimate": 961.74
+    },
+    {
+      "complex_id": "306",
+      "name": "125 St (1)",
+      "sampled_entries": 4,
+      "projected_entries": 490,
+      "mta_estimate": 508.45
+    },
+    {
+      "complex_id": "307",
+      "name": "116 St-Columbia University (1)",
+      "sampled_entries": 7,
+      "projected_entries": 857,
+      "mta_estimate": 393.37
+    },
+    {
+      "complex_id": "308",
+      "name": "Cathedral Pkwy (110 St) (1)",
+      "sampled_entries": 8,
+      "projected_entries": 980,
+      "mta_estimate": 995.17
+    },
+    {
+      "complex_id": "309",
+      "name": "103 St (1)",
+      "sampled_entries": 14,
+      "projected_entries": 1714,
+      "mta_estimate": 1218.85
+    },
+    {
+      "complex_id": "310",
+      "name": "96 St (1,2,3)",
+      "sampled_entries": 19,
+      "projected_entries": 2327,
+      "mta_estimate": 3619.96
+    },
+    {
+      "complex_id": "311",
+      "name": "86 St (1)",
+      "sampled_entries": 27,
+      "projected_entries": 3306,
+      "mta_estimate": 1717.51
+    },
+    {
+      "complex_id": "312",
+      "name": "79 St (1)",
+      "sampled_entries": 10,
+      "projected_entries": 1225,
+      "mta_estimate": 1358.22
+    },
+    {
+      "complex_id": "313",
+      "name": "72 St (1,2,3)",
+      "sampled_entries": 24,
+      "projected_entries": 2939,
+      "mta_estimate": 3354.07
+    },
+    {
+      "complex_id": "314",
+      "name": "66 St-Lincoln Center (1)",
+      "sampled_entries": 16,
+      "projected_entries": 1959,
+      "mta_estimate": 1174.95
+    },
+    {
+      "complex_id": "614",
+      "name": "59 St-Columbus Circle (1,A,C,B,D)",
+      "sampled_entries": 14,
+      "projected_entries": 1714,
+      "mta_estimate": 2456.88
+    },
+    {
+      "complex_id": "316",
+      "name": "50 St (1)",
+      "sampled_entries": 3,
+      "projected_entries": 367,
+      "mta_estimate": 735.83
+    },
+    {
+      "complex_id": "611",
+      "name": "Times Sq-42 St/Port Authority Bus Terminal (1,2,3,7,A,C,E,N,Q,R,W,S)",
+      "sampled_entries": 10,
+      "projected_entries": 1225,
+      "mta_estimate": 11510.69
+    },
+    {
+      "complex_id": "318",
+      "name": "34 St-Penn Station (1,2,3)",
+      "sampled_entries": 0,
+      "projected_entries": 0,
+      "mta_estimate": 7955.42
+    },
+    {
+      "complex_id": "319",
+      "name": "28 St (1)",
+      "sampled_entries": 2,
+      "projected_entries": 245,
+      "mta_estimate": 563.26
+    },
+    {
+      "complex_id": "320",
+      "name": "23 St (1)",
+      "sampled_entries": 2,
+      "projected_entries": 245,
+      "mta_estimate": 700.09
+    },
+    {
+      "complex_id": "321",
+      "name": "18 St (1)",
+      "sampled_entries": 6,
+      "projected_entries": 735,
+      "mta_estimate": 464.25
+    },
+    {
+      "complex_id": "601",
+      "name": "14 St/6 Av (1,2,3,L,F,M)",
+      "sampled_entries": 17,
+      "projected_entries": 2082,
+      "mta_estimate": 2116.15
+    },
+    {
+      "complex_id": "323",
+      "name": "Christopher St-Stonewall (1)",
+      "sampled_entries": 7,
+      "projected_entries": 857,
+      "mta_estimate": 780.35
+    },
+    {
+      "complex_id": "324",
+      "name": "Houston St (1)",
+      "sampled_entries": 2,
+      "projected_entries": 245,
+      "mta_estimate": 446.39
+    },
+    {
+      "complex_id": "325",
+      "name": "Canal St (1)",
+      "sampled_entries": 1,
+      "projected_entries": 122,
+      "mta_estimate": 186.98
+    },
+    {
+      "complex_id": "326",
+      "name": "Franklin St (1)",
+      "sampled_entries": 0,
+      "projected_entries": 0,
+      "mta_estimate": 266.31
+    },
+    {
+      "complex_id": "327",
+      "name": "Chambers St (1,2,3)",
+      "sampled_entries": 8,
+      "projected_entries": 980,
+      "mta_estimate": 730.27
+    },
+    {
+      "complex_id": "328",
+      "name": "WTC Cortlandt (1)",
+      "sampled_entries": 0,
+      "projected_entries": 0,
+      "mta_estimate": 1635.53
+    },
+    {
+      "complex_id": "329",
+      "name": "Rector St (1)",
+      "sampled_entries": 2,
+      "projected_entries": 245,
+      "mta_estimate": 765.0
+    },
+    {
+      "complex_id": "635",
+      "name": "Whitehall St-South Ferry (1,R,W)",
+      "sampled_entries": 0,
+      "projected_entries": 0,
+      "mta_estimate": 1571.1
+    },
+    {
+      "complex_id": "438",
+      "name": "135 St (2,3)",
+      "sampled_entries": 13,
+      "projected_entries": 1592,
+      "mta_estimate": 762.31
+    },
+    {
+      "complex_id": "439",
+      "name": "125 St (2,3)",
+      "sampled_entries": 11,
+      "projected_entries": 1347,
+      "mta_estimate": 762.18
+    },
+    {
+      "complex_id": "440",
+      "name": "116 St (2,3)",
+      "sampled_entries": 10,
+      "projected_entries": 1225,
+      "mta_estimate": 780.04
+    },
+    {
+      "complex_id": "441",
+      "name": "110 St-Malcolm X Plaza (2,3)",
+      "sampled_entries": 5,
+      "projected_entries": 612,
+      "mta_estimate": 705.32
+    },
+    {
+      "complex_id": "624",
+      "name": "Chambers St/WTC/Park Place/Cortlandt St (2,3,A,C,E,R,W)",
+      "sampled_entries": 0,
+      "projected_entries": 0,
+      "mta_estimate": 2270.2
+    },
+    {
+      "complex_id": "628",
+      "name": "Fulton St (2,3,4,5,A,C,J,Z)",
+      "sampled_entries": 9,
+      "projected_entries": 1102,
+      "mta_estimate": 3985.71
+    },
+    {
+      "complex_id": "333",
+      "name": "Wall St (2,3)",
+      "sampled_entries": 8,
+      "projected_entries": 980,
+      "mta_estimate": 971.52
+    },
+    {
+      "complex_id": "436",
+      "name": "Harlem-148 St (3)",
+      "sampled_entries": 3,
+      "projected_entries": 367,
+      "mta_estimate": 294.27
+    },
+    {
+      "complex_id": "437",
+      "name": "145 St (3)",
+      "sampled_entries": 5,
+      "projected_entries": 612,
+      "mta_estimate": 256.6
+    },
+    {
+      "complex_id": "392",
+      "name": "125 St (4,5,6)",
+      "sampled_entries": 5,
+      "projected_entries": 612,
+      "mta_estimate": 1379.7
+    },
+    {
+      "complex_id": "397",
+      "name": "86 St (4,5,6)",
+      "sampled_entries": 20,
+      "projected_entries": 2449,
+      "mta_estimate": 3339.77
+    },
+    {
+      "complex_id": "613",
+      "name": "Lexington Av/59 St (4,5,6,N,R,W)",
+      "sampled_entries": 16,
+      "projected_entries": 1959,
+      "mta_estimate": 1470.64
+    },
+    {
+      "complex_id": "610",
+      "name": "Grand Central-42 St (4,5,6,7,S)",
+      "sampled_entries": 17,
+      "projected_entries": 2082,
+      "mta_estimate": 11883.42
+    },
+    {
+      "complex_id": "602",
+      "name": "14 St-Union Sq (4,5,6,L,N,Q,R,W)",
+      "sampled_entries": 16,
+      "projected_entries": 1959,
+      "mta_estimate": 3319.57
+    },
+    {
+      "complex_id": "622",
+      "name": "Brooklyn Bridge-City Hall/Chambers St (4,5,6,J,Z)",
+      "sampled_entries": 2,
+      "projected_entries": 245,
+      "mta_estimate": 992.18
+    },
+    {
+      "complex_id": "413",
+      "name": "Wall St (4,5)",
+      "sampled_entries": 7,
+      "projected_entries": 857,
+      "mta_estimate": 1163.89
+    },
+    {
+      "complex_id": "414",
+      "name": "Bowling Green (4,5)",
+      "sampled_entries": 5,
+      "projected_entries": 612,
+      "mta_estimate": 1017.07
+    },
+    {
+      "complex_id": "393",
+      "name": "116 St (6)",
+      "sampled_entries": 11,
+      "projected_entries": 1347,
+      "mta_estimate": 870.44
+    },
+    {
+      "complex_id": "394",
+      "name": "110 St (6)",
+      "sampled_entries": 11,
+      "projected_entries": 1347,
+      "mta_estimate": 762.62
+    },
+    {
+      "complex_id": "395",
+      "name": "103 St (6)",
+      "sampled_entries": 6,
+      "projected_entries": 735,
+      "mta_estimate": 688.13
+    },
+    {
+      "complex_id": "396",
+      "name": "96 St (6)",
+      "sampled_entries": 11,
+      "projected_entries": 1347,
+      "mta_estimate": 1187.72
+    },
+    {
+      "complex_id": "398",
+      "name": "77 St (6)",
+      "sampled_entries": 31,
+      "projected_entries": 3796,
+      "mta_estimate": 2099.49
+    },
+    {
+      "complex_id": "399",
+      "name": "68 St-Hunter College (6)",
+      "sampled_entries": 11,
+      "projected_entries": 1347,
+      "mta_estimate": 972.6
+    },
+    {
+      "complex_id": "612",
+      "name": "Lexington Av/51-53 Sts (6,E,F)",
+      "sampled_entries": 14,
+      "projected_entries": 1714,
+      "mta_estimate": 2147.54
+    },
+    {
+      "complex_id": "403",
+      "name": "33 St (6)",
+      "sampled_entries": 8,
+      "projected_entries": 980,
+      "mta_estimate": 1520.55
+    },
+    {
+      "complex_id": "404",
+      "name": "28 St (6)",
+      "sampled_entries": 10,
+      "projected_entries": 1225,
+      "mta_estimate": 1063.38
+    },
+    {
+      "complex_id": "405",
+      "name": "23 St-Baruch College (6)",
+      "sampled_entries": 9,
+      "projected_entries": 1102,
+      "mta_estimate": 1446.68
+    },
+    {
+      "complex_id": "407",
+      "name": "Astor Pl (6)",
+      "sampled_entries": 11,
+      "projected_entries": 1347,
+      "mta_estimate": 1259.97
+    },
+    {
+      "complex_id": "619",
+      "name": "Broadway-Lafayette St/Bleecker St (6,B,D,F,M)",
+      "sampled_entries": 9,
+      "projected_entries": 1102,
+      "mta_estimate": 1545.43
+    },
+    {
+      "complex_id": "409",
+      "name": "Spring St (6)",
+      "sampled_entries": 3,
+      "projected_entries": 367,
+      "mta_estimate": 518.12
+    },
+    {
+      "complex_id": "623",
+      "name": "Canal St (6,J,Z,N,Q,R,W)",
+      "sampled_entries": 6,
+      "projected_entries": 735,
+      "mta_estimate": 751.53
+    },
+    {
+      "complex_id": "143",
+      "name": "Inwood-207 St (A)",
+      "sampled_entries": 5,
+      "projected_entries": 612,
+      "mta_estimate": 875.64
+    },
+    {
+      "complex_id": "144",
+      "name": "Dyckman St (A)",
+      "sampled_entries": 7,
+      "projected_entries": 857,
+      "mta_estimate": 649.72
+    },
+    {
+      "complex_id": "145",
+      "name": "190 St (A)",
+      "sampled_entries": 3,
+      "projected_entries": 367,
+      "mta_estimate": 541.73
+    },
+    {
+      "complex_id": "146",
+      "name": "181 St (A)",
+      "sampled_entries": 11,
+      "projected_entries": 1347,
+      "mta_estimate": 1165.96
+    },
+    {
+      "complex_id": "147",
+      "name": "175 St (A)",
+      "sampled_entries": 10,
+      "projected_entries": 1225,
+      "mta_estimate": 981.97
+    },
+    {
+      "complex_id": "149",
+      "name": "163 St-Amsterdam Av (C)",
+      "sampled_entries": 9,
+      "projected_entries": 1102,
+      "mta_estimate": 316.94
+    },
+    {
+      "complex_id": "150",
+      "name": "155 St (C)",
+      "sampled_entries": 2,
+      "projected_entries": 245,
+      "mta_estimate": 215.24
+    },
+    {
+      "complex_id": "151",
+      "name": "145 St (A,C,B,D)",
+      "sampled_entries": 19,
+      "projected_entries": 2327,
+      "mta_estimate": 1623.67
+    },
+    {
+      "complex_id": "152",
+      "name": "135 St (C,B)",
+      "sampled_entries": 5,
+      "projected_entries": 612,
+      "mta_estimate": 344.75
+    },
+    {
+      "complex_id": "153",
+      "name": "125 St (A,C,B,D)",
+      "sampled_entries": 19,
+      "projected_entries": 2327,
+      "mta_estimate": 1778.0
+    },
+    {
+      "complex_id": "154",
+      "name": "116 St (C,B)",
+      "sampled_entries": 7,
+      "projected_entries": 857,
+      "mta_estimate": 578.94
+    },
+    {
+      "complex_id": "155",
+      "name": "Cathedral Pkwy (110 St) (C,B)",
+      "sampled_entries": 5,
+      "projected_entries": 612,
+      "mta_estimate": 747.51
+    },
+    {
+      "complex_id": "156",
+      "name": "103 St (C,B)",
+      "sampled_entries": 7,
+      "projected_entries": 857,
+      "mta_estimate": 448.45
+    },
+    {
+      "complex_id": "157",
+      "name": "96 St (C,B)",
+      "sampled_entries": 6,
+      "projected_entries": 735,
+      "mta_estimate": 731.45
+    },
+    {
+      "complex_id": "158",
+      "name": "86 St (C,B)",
+      "sampled_entries": 6,
+      "projected_entries": 735,
+      "mta_estimate": 1070.34
+    },
+    {
+      "complex_id": "159",
+      "name": "81 St-Museum of Natural History (C,B)",
+      "sampled_entries": 1,
+      "projected_entries": 122,
+      "mta_estimate": 635.6
+    },
+    {
+      "complex_id": "160",
+      "name": "72 St (C,B)",
+      "sampled_entries": 5,
+      "projected_entries": 612,
+      "mta_estimate": 609.97
+    },
+    {
+      "complex_id": "162",
+      "name": "50 St (C,E)",
+      "sampled_entries": 19,
+      "projected_entries": 2327,
+      "mta_estimate": 904.24
+    },
+    {
+      "complex_id": "164",
+      "name": "34 St-Penn Station (A,C,E)",
+      "sampled_entries": 6,
+      "projected_entries": 735,
+      "mta_estimate": 6468.56
+    },
+    {
+      "complex_id": "165",
+      "name": "23 St (C,E)",
+      "sampled_entries": 13,
+      "projected_entries": 1592,
+      "mta_estimate": 1258.18
+    },
+    {
+      "complex_id": "618",
+      "name": "14 St/8 Av (A,C,E,L)",
+      "sampled_entries": 10,
+      "projected_entries": 1225,
+      "mta_estimate": 1353.13
+    },
+    {
+      "complex_id": "167",
+      "name": "W 4 St-Wash Sq (A,C,E,B,D,F,M)",
+      "sampled_entries": 17,
+      "projected_entries": 2082,
+      "mta_estimate": 2006.62
+    },
+    {
+      "complex_id": "168",
+      "name": "Spring St (C,E)",
+      "sampled_entries": 3,
+      "projected_entries": 367,
+      "mta_estimate": 488.36
+    },
+    {
+      "complex_id": "169",
+      "name": "Canal St (A,C,E)",
+      "sampled_entries": 3,
+      "projected_entries": 367,
+      "mta_estimate": 416.01
+    },
+    {
+      "complex_id": "220",
+      "name": "155 St (B,D)",
+      "sampled_entries": 5,
+      "projected_entries": 612,
+      "mta_estimate": 149.22
+    },
+    {
+      "complex_id": "277",
+      "name": "7 Av (E,B,D)",
+      "sampled_entries": 3,
+      "projected_entries": 367,
+      "mta_estimate": 332.43
+    },
+    {
+      "complex_id": "225",
+      "name": "47-50 Sts-Rockefeller Ctr (B,D,F,M)",
+      "sampled_entries": 2,
+      "projected_entries": 245,
+      "mta_estimate": 282.06
+    },
+    {
+      "complex_id": "609",
+      "name": "42 St-Bryant Pk/5 Av (7,B,D,F,M)",
+      "sampled_entries": 1,
+      "projected_entries": 122,
+      "mta_estimate": 556.66
+    },
+    {
+      "complex_id": "607",
+      "name": "34 St-Herald Sq (B,D,F,M,N,Q,R,W)",
+      "sampled_entries": 1,
+      "projected_entries": 122,
+      "mta_estimate": 4480.64
+    },
+    {
+      "complex_id": "231",
+      "name": "Grand St (B,D)",
+      "sampled_entries": 10,
+      "projected_entries": 1225,
+      "mta_estimate": 772.73
+    },
+    {
+      "complex_id": "276",
+      "name": "5 Av/53 St (E,F)",
+      "sampled_entries": 0,
+      "projected_entries": 0,
+      "mta_estimate": 95.98
+    },
+    {
+      "complex_id": "222",
+      "name": "Roosevelt Island (M)",
+      "sampled_entries": 8,
+      "projected_entries": 980,
+      "mta_estimate": 828.75
+    },
+    {
+      "complex_id": "223",
+      "name": "Lexington Av/63 St (M,Q)",
+      "sampled_entries": 8,
+      "projected_entries": 980,
+      "mta_estimate": 962.65
+    },
+    {
+      "complex_id": "224",
+      "name": "57 St (M)",
+      "sampled_entries": 0,
+      "projected_entries": 0,
+      "mta_estimate": 165.2
+    },
+    {
+      "complex_id": "228",
+      "name": "23 St (F,M)",
+      "sampled_entries": 0,
+      "projected_entries": 0,
+      "mta_estimate": 2196.0
+    },
+    {
+      "complex_id": "232",
+      "name": "2 Av (F)",
+      "sampled_entries": 10,
+      "projected_entries": 1225,
+      "mta_estimate": 1201.98
+    },
+    {
+      "complex_id": "625",
+      "name": "Delancey St-Essex St (F,M,J,Z)",
+      "sampled_entries": 22,
+      "projected_entries": 2694,
+      "mta_estimate": 1942.06
+    },
+    {
+      "complex_id": "234",
+      "name": "East Broadway (F)",
+      "sampled_entries": 6,
+      "projected_entries": 735,
+      "mta_estimate": 754.0
+    },
+    {
+      "complex_id": "103",
+      "name": "Bowery (J,Z)",
+      "sampled_entries": 4,
+      "projected_entries": 490,
+      "mta_estimate": 98.16
+    },
+    {
+      "complex_id": "107",
+      "name": "Broad St (J,Z)",
+      "sampled_entries": 1,
+      "projected_entries": 122,
+      "mta_estimate": 87.19
+    },
+    {
+      "complex_id": "119",
+      "name": "1 Av (L)",
+      "sampled_entries": 26,
+      "projected_entries": 3184,
+      "mta_estimate": 1975.45
+    },
+    {
+      "complex_id": "118",
+      "name": "3 Av (L)",
+      "sampled_entries": 5,
+      "projected_entries": 612,
+      "mta_estimate": 142.0
+    },
+    {
+      "complex_id": "8",
+      "name": "5 Av/59 St (N,R,W)",
+      "sampled_entries": 0,
+      "projected_entries": 0,
+      "mta_estimate": 145.28
+    },
+    {
+      "complex_id": "9",
+      "name": "57 St-7 Av (N,Q,R,W)",
+      "sampled_entries": 9,
+      "projected_entries": 1102,
+      "mta_estimate": 936.53
+    },
+    {
+      "complex_id": "10",
+      "name": "49 St (N,R,W)",
+      "sampled_entries": 1,
+      "projected_entries": 122,
+      "mta_estimate": 671.6
+    },
+    {
+      "complex_id": "13",
+      "name": "28 St (R,W)",
+      "sampled_entries": 3,
+      "projected_entries": 367,
+      "mta_estimate": 398.06
+    },
+    {
+      "complex_id": "14",
+      "name": "23 St (R,W)",
+      "sampled_entries": 2,
+      "projected_entries": 245,
+      "mta_estimate": 708.51
+    },
+    {
+      "complex_id": "16",
+      "name": "8 St-NYU (R,W)",
+      "sampled_entries": 7,
+      "projected_entries": 857,
+      "mta_estimate": 1086.42
+    },
+    {
+      "complex_id": "17",
+      "name": "Prince St (R,W)",
+      "sampled_entries": 1,
+      "projected_entries": 122,
+      "mta_estimate": 246.65
+    },
+    {
+      "complex_id": "20",
+      "name": "City Hall (R,W)",
+      "sampled_entries": 1,
+      "projected_entries": 122,
+      "mta_estimate": 175.71
+    },
+    {
+      "complex_id": "22",
+      "name": "Rector St (R,W)",
+      "sampled_entries": 2,
+      "projected_entries": 245,
+      "mta_estimate": 352.94
+    },
+    {
+      "complex_id": "477",
+      "name": "72 St (Q)",
+      "sampled_entries": 21,
+      "projected_entries": 2572,
+      "mta_estimate": 2752.77
+    },
+    {
+      "complex_id": "476",
+      "name": "86 St (Q)",
+      "sampled_entries": 31,
+      "projected_entries": 3796,
+      "mta_estimate": 4030.37
+    },
+    {
+      "complex_id": "475",
+      "name": "96 St (Q)",
+      "sampled_entries": 11,
+      "projected_entries": 1347,
+      "mta_estimate": 2140.73
+    },
+    {
+      "complex_id": "471",
+      "name": "34 St-Hudson Yards (7)",
+      "sampled_entries": 13,
+      "projected_entries": 1592,
+      "mta_estimate": 703.4
+    }
+  ]
+}

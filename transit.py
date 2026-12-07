@@ -92,6 +92,10 @@ class Passenger:
         return None if riding is None else riding.vehicle_for(self.id)
 
 
+class NoTransitPath(ValueError):
+    """Neither walking nor the enabled services can connect these endpoints."""
+
+
 class TransitSimulation:
     """Own one shared traffic clock; call update here rather than on traffic.
 
@@ -344,7 +348,7 @@ class TransitSimulation:
         if self.rail and (allow_bus if allow_rail is None else allow_rail):
             path = self.rail.journey(self,origin,destination,path)
         if path is None:
-            raise ValueError('No walking or transit journey')
+            raise NoTransitPath('No walking or transit journey')
         return path
 
     def build_rail_line(self,name,stations,headway=300):
@@ -362,6 +366,9 @@ class TransitSimulation:
         candidate.bind_streets(self.engine)
         self.city.rail_network=network
         self.rail=candidate
+        runtime = getattr(self.city, 'gameplay', None)
+        if runtime is not None:
+            runtime._once('rail_open:'+str(floor(self.time)+1), floor(self.time)+1, 'rail_open')
 
     def _advance_rail(self):
         for pid,when in self.rail.advance(self.time):
@@ -590,7 +597,7 @@ class TransitSimulation:
                 if self.rail and self.rail.travelling:
                     deadline = min(deadline,self.rail.next_event)
                 skip = min(remaining, deadline-self.time)
-                if skip > .05:
+                if skip > 1e-9:
                     self.time += skip
                     self.traffic.elapsed_time = self.time
                     self.engine._call('nt_clock', self.time, 0.0, 0.0)
@@ -601,7 +608,20 @@ class TransitSimulation:
                     remaining -= skip
                     continue
             dt = min(.05, remaining)
-            arrivals = self.traffic.update(self.city, dt)
+            free = 0.
+            if not self.buses and not self.traffic.active_junction_ids and not self.traffic.cars:
+                limit = remaining
+                if self.rail and self.rail.travelling:
+                    limit = min(limit, self.rail.next_event-self.time)
+                if limit > 1e-9:
+                    free = self.engine._call('nt_walk_free_interval', limit)
+            if free > 0:
+                dt = free
+                self.engine._call('nt_walk_free_step',dt)
+                self.traffic.elapsed_time += dt
+                arrivals = ()
+            else:
+                arrivals = self.traffic.update(self.city, dt)
             if arrivals and self.arrival_observer is not None:
                 self.arrival_observer(arrivals)
             completed = {car.id for car in arrivals}

@@ -148,6 +148,22 @@ class NativeWalkingGraph:
             steps = (first, *((edge,0.,float(self._lengths[edge])) for edge in edges), last)
         return ((a[2],b[2]), tuple((self.links[edge],begin,end) for edge,begin,end in steps))
 
+    def projected_origins(self, points):
+        lanes,offsets,projected = zip(*(self._endpoint(point) for point in points))
+        lanes = np.asarray(lanes,dtype=np.int32)
+        return lanes, np.asarray(offsets), np.linalg.norm(np.asarray(points)-projected,axis=1)
+
+    def costs_to(self, origins, destination):
+        """Read costs for many projected origins from one ordinary reverse walking tree."""
+        lanes,offsets,access = origins
+        endpoint = self._endpoint(destination)
+        lane,end,point = endpoint
+        distances = self._tree(endpoint).distances()
+        source,target = self._edges[lanes].T
+        network = np.minimum(distances[source]+offsets,distances[target]+self._lengths[lanes]-offsets)
+        direct = np.where(lanes==lane,np.abs(offsets-end),np.inf)
+        return access + np.minimum(network,direct) + dist(point,destination)
+
     def cost(self, start, destination):
         return self._query(start,destination,geometry=False)
 

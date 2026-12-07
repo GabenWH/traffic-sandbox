@@ -31,10 +31,11 @@ traffic with either viewer; see [native engine usage and parity tests](native/tr
 See [numeric runtime storage](docs/NUMPY_LAYOUT.md) and [shared walking trees](docs/SHARED_WALKING.md)
 for buffer ownership and routing costs.
 
-Launch the Manhattan subway and commuter rail scenario or replay its morning ridership headlessly.
+Launch Manhattan with employed residents, run their mode-choice benchmark, or replay the MTA station-demand data.
 
 ```bash
 .venv/bin/python freeway_simulator.py --scenario manhattan --viewer tk
+.venv/bin/python tools/manhattan_commutes.py --households 2048 --seed 42
 .venv/bin/python tools/run_rail_replay.py
 ```
 

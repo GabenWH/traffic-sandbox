@@ -1499,6 +1499,15 @@ int nt_routing_cost(void* ptr,const int* sources,const double* initials,int coun
     return guarded([&] {require(ptr!=nullptr,"missing routing tree");int origin,target;
         return static_cast<const RoutingTree*>(ptr)->locate(sources,initials,count,&origin,&target,cost)>=0?1:0;});
 }
+int nt_routing_distances(void* ptr,double* output,int count) {
+    return guarded([&] {
+        require(ptr && output,"missing routing distance buffer");
+        const auto& distances=static_cast<const RoutingTree*>(ptr)->distance;
+        require(count==int(distances.size()),"incorrect routing distance buffer");
+        std::copy(distances.begin(),distances.end(),output);
+        return 0;
+    });
+}
 void* nt_walk_graph(const NTPoint* nodes,int n,const NTWalkEdge* edges,int m,const NTPoint* points,int count) {
     try {error.clear();return new WalkingGraph(nodes,n,edges,m,points,count);}
     catch(const std::exception& ex) {error=ex.what();return nullptr;}
@@ -1645,6 +1654,24 @@ int nt_pedestrian_place(void* ptr,int id,double distance,int waiting){return gua
     p.distance=distance;p.waiting=waiting!=0;p.segment=0;
     p.passed=lane.crossing<0 || distance>lane.crossing || (distance==lane.crossing && !p.waiting);
     e.pedestrian_position(p,lane);return 0;});}
+// With empty roads, free walkers move uniformly until the first arrival.
+double nt_walk_free_interval(void* ptr,double limit) {
+    auto& e=engine(ptr);
+    if(e.pedestrians.empty() || !e.cars.empty() || !e.obstacle_cells.empty()) return 0.;
+    for(const auto& p:e.pedestrians) {
+        double seconds=(e.pedestrian_lanes[p.lane].length-p.distance)/p.speed;
+        limit=std::min(limit,std::max(.05,std::ceil(seconds/.05)*.05));
+    }
+    return limit;
+}
+int nt_walk_free_step(void* ptr,double dt) {return guarded([&]{
+    auto& e=engine(ptr);
+    require(std::isfinite(dt) && dt>=0 && e.cars.empty() && e.obstacle_cells.empty(),"invalid free walking step");
+    e.pedestrian_completed.clear();
+    e.advance_pedestrians(dt);
+    e.time+=dt;
+    return 0;
+});}
 int nt_pedestrian_count(void* p){return guarded([&]{return int(engine(p).pedestrians.size());});}
 int nt_pedestrian_waits(void* p){return guarded([&]{return engine(p).pedestrian_waits;});}
 const NTPedestrianState* nt_pedestrian_states(void* p,int* count){try{auto& e=engine(p);e.pedestrian_output.clear();e.pedestrian_output.reserve(e.pedestrians.size());

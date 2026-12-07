@@ -1,6 +1,6 @@
 # Manhattan passenger rail
 
-Launch `python freeway_simulator.py --scenario manhattan --viewer tk` from the repository root. Use `python tools/run_rail_replay.py` for a headless passenger count at 08:00, 09:00 and noon. Both commands use the same map and C++ service. The first launch builds a local SQLite map from the bundled inputs. Later launches reuse it.
+Launch `python freeway_simulator.py --scenario manhattan` for residents who choose between walking and rail. See the [home-to-work benchmark](commutes/README.md). Launch `python freeway_simulator.py --scenario manhattan-replay --viewer tk` to display the MTA station-demand replay. Use `python tools/run_rail_replay.py` for a headless passenger count at 08:00, 09:00 and noon. Both commands use the same map and C++ service. The first launch builds a local SQLite map from the bundled inputs. Later launches reuse it.
 
 ## Geography and service
 

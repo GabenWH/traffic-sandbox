@@ -4,6 +4,7 @@ Decisions live on a simulated-time event queue. update() never polls buildings,
 residents or housing at the movement frequency. Geometry edits notify sync.
 """
 from collections import Counter, deque, OrderedDict
+from transit import NoTransitPath
 from dataclasses import asdict
 from types import MappingProxyType
 from math import exp, isfinite, dist,ceil
@@ -625,6 +626,9 @@ class CitySimulation(ServiceTown):
         parking_attempt=p.mode=='car' and not (returning and p.worksite and p.id not in self.visits)
         if parking_attempt:self.fleet.last_dispatch_status=None
         try:success=self._depart(p,returning)
+        except NoTransitPath:
+            success=False
+            status='no_walk_path' if p.mode=='walk' else 'route_failed'
         except (ValueError,RuntimeError,KeyError):
             success=False
             status='inaccessible' if parking_attempt else 'route_failed'
@@ -674,7 +678,7 @@ class CitySimulation(ServiceTown):
                 if p.mode!='car' or status!='departed':limits.consume(self.time)
                 self._commute_departures+=1
             else:
-                if status in ('full','inaccessible','no_fuel'):
+                if status in ('full','inaccessible','no_fuel','no_walk_path'):
                     self.parking_trips.defer(pid,'commute',returning,reason=status)
                 else:self._pending_departures[pid]=(returning,self.time+.25)
 
@@ -786,6 +790,9 @@ class CitySimulation(ServiceTown):
             self._settle_households(self.time)
             self._settle_economy(self.time)
             self._logistics();self._wake_economy()
+        elif kind=='rail_open':
+            self.transit._advance_rail()
+            self.parking_trips.wake_network()
         elif kind=='construction':
             self.counters['construction']+=1
             self.construction.observe_arrivals(self._construction_arrivals)
