@@ -38,6 +38,10 @@ class PandaWorldView:
     def __init__(self,parent=None,*,mode='perspective',offscreen=False,width=960,height=640,audio=None):
         self.frame=_OffscreenFrame(width,height) if offscreen else tk.Frame(
             parent, width=width, height=height, bg=Palette.ROAD_SURFACE)
+        self._x11_error_handlers=None
+        if not offscreen:
+            from . import x11_error_router
+            self._x11_error_handlers=x11_error_router.capture(self.frame)
         if offscreen:
             loadPrcFileData('',f'load-display p3headlessgl\nwin-size {width} {height}\nsync-video false')
         base_class = _SilentBase if offscreen or audio is not None else ShowBase
@@ -83,7 +87,13 @@ class PandaWorldView:
         properties.setParentWindow(NativeWindowHandle.makeInt(self.frame.winfo_id()))
         properties.setOrigin(0,0)
         properties.setSize(max(2,self.frame.winfo_width()),max(2,self.frame.winfo_height()))
-        self.base.openWindow(props=properties,requireWindow=True)
+        try:
+            self.base.openWindow(props=properties,requireWindow=True)
+        finally:
+            if self._x11_error_handlers is not None:
+                from . import x11_error_router
+                x11_error_router.install(self._x11_error_handlers,self.native_scene._lib)
+                self._x11_error_handlers=None
         ground = self.city.terrain.grass_color if self.city is not None else Palette.TERRAIN_GRASS
         self.base.setBackgroundColor(*panda_rgba(ground))
         self.base.setupMouse(self.base.win)

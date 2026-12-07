@@ -48,6 +48,17 @@ class EditorResizeTests(unittest.TestCase):
     def test_unmap_restore_and_close_with_pending_resize(self):
         self.run_scenario('lifecycle')
 
+    @unittest.skipUnless(sys.platform.startswith('linux'), 'X11 handler routing is Linux-specific')
+    def test_tk_and_panda_receive_errors_from_their_own_x_connections(self):
+        result = subprocess.run(
+            [sys.executable, '-X', 'faulthandler', '-m', 'tests.editor_resize_scenarios',
+             'x11_error_routing'], cwd=Path(__file__).resolve().parents[1],
+            capture_output=True, text=True, timeout=90,
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        # The deliberately invalid non-Tk request must still reach Panda.
+        self.assertEqual(result.stderr.count('BadWindow'), 1, result.stderr)
+
 
 if __name__ == '__main__':
     unittest.main()

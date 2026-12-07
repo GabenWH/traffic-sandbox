@@ -265,10 +265,15 @@ class NativeViewerRegressionTests(unittest.TestCase):
         # A ninth row must never be read: the debug panel only displays eight.
         host.road_vehicles=SimpleNamespace(vehicles=cars+[object()])
         host.simulation=SimpleNamespace(merge_debug_lines=lambda:[])
-        host.test_traffic=SimpleNamespace(debugger=SimpleNamespace(latest_summary=lambda:None))
-        host.recent_errors=[];host.draw_merge_debug()
-        text=host.debug_canvas.create_text.call_args.kwargs['text']
-        self.assertIn('7: cruising',text)
+        host.recent_errors = []
+        for debugger in (None, SimpleNamespace(latest_summary=lambda: 'Trace available')):
+            with self.subTest(debugger=debugger):
+                host.test_traffic = SimpleNamespace(debugger=debugger)
+                host.draw_merge_debug()
+                text = host.debug_canvas.create_text.call_args.kwargs['text']
+                self.assertIn('7: cruising', text)
+                if debugger is not None:
+                    self.assertIn('Trace available', text)
 
 
 if __name__=='__main__':unittest.main()

@@ -116,6 +116,12 @@ stress case interleaves building clicks with 160 resize cycles. This finite
 matrix is not exhaustive coverage of every function, pixel size, window manager,
 GPU driver or event ordering.
 
+On Linux/X11, Tk and Panda use separate display connections but Xlib has a
+process-wide error handler. The viewer routes errors from Tk connections to
+Tk's handler and other connections to Panda's handler. The resize suite checks
+both paths with deliberately invalid X requests; it does not filter renderer
+errors from the test output.
+
 Off-screen editor strokes are clipped before dash tessellation, preserving dash
 phase without allocating geometry for invisible spans. In particular, the
 regression uses a billion-pixel preview endpoint that previously froze the UI

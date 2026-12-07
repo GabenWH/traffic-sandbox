@@ -61,6 +61,52 @@ class EditorScenario(TestCase):
     def tool(self, kind):
         return next(t for menu in self.app.tools for t in menu.iter_canvas_tools() if isinstance(t, kind))
 
+    def x11_error_routing(self):
+        # Tk installs scoped X error handlers; Panda must not steal their errors.
+        import _tkinter
+        import ctypes as C
+
+        xlib = C.CDLL('libX11.so.6')
+        tk_lib = C.CDLL(_tkinter.__file__)
+        P = C.c_void_p
+        xlib.XOpenDisplay.argtypes = [C.c_char_p]
+        xlib.XOpenDisplay.restype = P
+        xlib.XDestroyWindow.argtypes = [P, C.c_ulong]
+        xlib.XSync.argtypes = [P, C.c_int]
+        xlib.XCloseDisplay.argtypes = [P]
+        tk_lib.Tk_MainWindow.argtypes = [P]
+        tk_lib.Tk_MainWindow.restype = P
+        callback_type = C.CFUNCTYPE(C.c_int, P, P)
+        tk_lib.Tk_CreateErrorHandler.argtypes = [P, C.c_int, C.c_int, C.c_int, callback_type, P]
+        tk_lib.Tk_CreateErrorHandler.restype = P
+        tk_lib.Tk_DeleteErrorHandler.argtypes = [P]
+        window = tk_lib.Tk_MainWindow(self.root.tk.interpaddr())
+        display = C.cast(window, C.POINTER(P))[0]  # Tk_Display(window)
+        errors = []
+
+        @callback_type
+        def on_tk_error(_client, _event):
+            errors.append('handled')
+            return 0
+
+        # BadWindow from X_DestroyWindow is intentionally handled by Tk.
+        handler = tk_lib.Tk_CreateErrorHandler(display, 3, 4, -1, on_tk_error, None)
+        try:
+            xlib.XDestroyWindow(display, 0)
+            xlib.XSync(display, 0)
+            self.assertEqual(errors, ['handled'])
+        finally:
+            tk_lib.Tk_DeleteErrorHandler(handler)
+
+        # A different X connection belongs to Panda's handler, not Tk's.
+        other = xlib.XOpenDisplay(None)
+        self.assertTrue(other)
+        try:
+            xlib.XDestroyWindow(other, 0)
+            xlib.XSync(other, 0)
+        finally:
+            xlib.XCloseDisplay(other)
+
     def modes(self):
         for mode in ('map', 'perspective'):
             if (mode == 'perspective') != self.app.view3d_active:
