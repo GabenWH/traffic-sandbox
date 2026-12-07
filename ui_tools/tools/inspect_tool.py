@@ -43,7 +43,7 @@ from ..base import CanvasTool
 TOOL_ID = "inspect"
 
 
-EditorKind = Literal["slider", "text"]
+EditorKind = Literal["slider", "text", "toggle"]
 
 
 @dataclass
@@ -188,6 +188,8 @@ def set_intersection_trait(host: Any, intersection: Intersection, trait: str, va
     if trait in {"radius", "roundabout_ring_radius"}:
         clear_routed_test_cars(host)
         host.city_map.rebuild_mobility_network()
+    else:
+        host.city_map.validate_intersection(intersection)
     redraw = getattr(host, "redraw_world", None)
     if callable(redraw):
         redraw()
@@ -210,7 +212,8 @@ def set_intersection_kind(host, intersection, value):
         validate_roundabout_dimensions(candidate)
     clear_routed_test_cars(host)
     intersection.kind = kind
-    # Stop signs from the former layout do not carry over to roundabout entries.
+    # Road-port controls from the former layout don't carry over.
+    intersection.signalized = False
     from models import ControlDefinition
     for connection in intersection.lane_connections:
         connection.control = ControlDefinition()
@@ -328,6 +331,12 @@ def inspection_rows(host: Any, selected: object | None) -> tuple[str, list[Inspe
                 )
             rows.append(InspectionRow(item.label, str(value), target=item.target))
         if selected.kind is not IntersectionKind.CUL_DE_SAC:
+            def set_markings(value: str) -> None:
+                selected.show_markings = value == "1"
+                host.redraw_world()
+
+            rows.append(InspectionRow("Intersection markings", str(int(selected.show_markings)),
+                                      "toggle", set_markings))
             rows.insert(2, InspectionRow("Junction type", selected.kind.value, "text",
                 lambda value: set_intersection_kind(host, selected, value)))
         if selected.kind.value == "standard":
@@ -340,6 +349,11 @@ def inspection_rows(host: Any, selected: object | None) -> tuple[str, list[Inspe
                     lambda value: set_intersection_all_way_stop(host, selected, value),
                 ),
             )
+        if selected.validation_issues is not None:
+            issues = selected.validation_issues
+            status = "Passed" if not issues else "1 issue" if len(issues) == 1 else f"{len(issues)} issues"
+            rows.append(InspectionRow("Routing check", status))
+            rows.extend(InspectionRow("Routing issue", issue) for issue in issues)
         return selected.inspection_title, rows
 
     if isinstance(selected, CityObject):
@@ -703,6 +717,12 @@ class InspectTool(CanvasTool):
                 )
                 link.pack(side="left", fill="x", expand=True)
                 self._row_widgets.append(("link", link))
+            elif field.editor == "toggle":
+                var = tk.StringVar(row, value=field.value)
+                check = tk.Checkbutton(row, variable=var, bg="#ffffff",
+                    command=lambda item=field, state=var: self._apply_slider(item, state.get()))
+                check.pack(side="left")
+                self._row_widgets.append(("toggle", check))
             elif field.editor == "slider":
                 slider = tk.Scale(
                     row, from_=field.minimum, to=field.maximum,
@@ -768,6 +788,12 @@ class InspectTool(CanvasTool):
         for field, (kind, widget) in zip(rows, self._row_widgets):
             if kind in ("label", "link"):
                 widget.config(text=str(field.value))
+            elif kind == "toggle":
+                assert isinstance(widget, tk.Checkbutton)
+                if field.value == "1":
+                    widget.select()
+                else:
+                    widget.deselect()
             elif kind == "slider":
                 slider = widget
                 assert isinstance(slider, tk.Scale)

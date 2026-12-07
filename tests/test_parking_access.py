@@ -84,12 +84,12 @@ class ParkingAccessTests(unittest.TestCase):
         index = self.make_index(city, sites)
         curb = [lot for lot in city.parking_lots if lot.id.startswith('curb:')]
         self.assertTrue(curb)
-        self.assertTrue(all(0 < lot.capacity <= 6 for lot in curb))
+        self.assertTrue(any(lot.capacity > 6 for lot in curb))
         self.assertTrue(all(space.fits(15, 6) and not space.fits(24, 8)
                             for lot in curb for space in lot.spaces))
         obstacles = [ring for building in city.buildings
                      for ring in parking_layout.building_rings(building)]
-        obstacles += [polygon for _, polygon in parking_layout.road_obstacles(city)]
+        obstacles += [polygon for ident, polygon in parking_layout.road_obstacles(city) if ident != "main"]
         for lot in curb:
             self.assertTrue(lot.inferred)
             self.assertIsNotNone(parking_layout.parking_access(city, lot))
@@ -226,6 +226,63 @@ class IncrementalCurbTests(unittest.TestCase):
         city.add_road([(40, 300), (6900, 300)], road_id='main')
         ensure_curbside_parking(city, [(500, 460)])
         return city
+
+    def test_curb_pavement_meets_both_shoulders_and_contains_reserved_spaces(self):
+        from building_footprints import contains_point
+        city = self.initial_street()
+        road = city.roads[0]
+        sides = set()
+        for lot in city.parking_lots:
+            pavement, rim, (edge, *ticks) = lot.curb_frontage(road)
+            self.assertGreaterEqual(dist(*edge), lot.spaces[0].length-.001)
+            sides.add(rim[0][1] > 300)
+            self.assertAlmostEqual(abs(edge[0][1]-300), road.width/2)
+            self.assertEqual(len(ticks), lot.capacity)
+            for space in lot.spaces:
+                self.assertTrue(contains_point(pavement, space.position))
+            for a, b in ticks:
+                self.assertLess(dist(a,b), lot.spaces[0].width/2)
+        self.assertEqual(sides, {True, False})
+
+    def test_native_curb_trip_waits_for_rear_gap_and_arrives_at_reserved_pose(self):
+        from parking_access import ensure_curbside_parking
+        from persistent_fleet import PersistentFleet, FleetVehicle
+        from mobility import nearest_lane_position, lane_position_at_distance
+        from transit import TransitSimulation
+        city = CityMap(width=1200,height=600,terrain=Terrain(trees=[]))
+        first = city.add_road([(50,300),(500,300)],road_id="A")
+        city.add_road([(500,300),(1000,300)],road_id="B")
+        ensure_curbside_parking(city,[(500,350)])
+        sites = ParkingAccessIndex(city,{}).sites
+        start, end = [next(k for k in sites if f":{road}:left:" in k) for road in ("A","B")]
+        fleet = PersistentFleet(TransitSimulation(city),sites)
+        self.addCleanup(fleet.transit.traffic._discard_native)
+        car = FleetVehicle("parked-car","car",start)
+        fleet.add(car)
+        position = fleet.parked_vehicle(car.id).position
+        lane = next(l for l in first.lanes if l.direction=="forward")
+        station = nearest_lane_position(lane,position)[0].distance
+        rear = city.find_vehicle_route_between(lane_position_at_distance(lane,station-25),
+                                               lane_position_at_distance(lane,station+100))
+        fleet.transit.traffic.admit_route(rear,vehicle_id="passing",source_id=start,destination_id=end)
+        original = car.parking_space_id
+        self.assertFalse(fleet.dispatch(car.id,end))
+        self.assertEqual(car.parking_space_id,original)
+        for _ in range(100):
+            fleet.transit.update(.1)
+            fleet.observe()
+            if fleet.dispatch(car.id,end):
+                break
+        self.assertEqual(car.phase,"driving")
+        self.assertEqual(car._actor.position,position)
+        target = sites[end]["parking_lot"].space(car.reserved_space_id)
+        self.assertEqual(car._actor.points[-1],target.position)
+        for _ in range(600):
+            fleet.transit.update(.1)
+            fleet.observe()
+            if car.phase=="parked":
+                break
+        self.assertEqual(fleet.parked_vehicle(car.id).position,target.position)
 
     def test_new_destination_gains_curb_parking_farther_along_existing_road(self):
         from parking_access import ensure_curbside_parking

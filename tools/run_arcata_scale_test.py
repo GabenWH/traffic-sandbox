@@ -397,10 +397,12 @@ def build_city(paths: list[Path], boundary_path: Path, *, building_paths=(),
     for junction, key in zip(intersections, unique_endpoints):
         if key in ring_by_key:
             ring = ring_by_key[key]
+            # Authored paint override for Spear / West End / Saint Louis.
+            junction.show_markings = key != ("roundabout", "10255640")
             junction.kind = IntersectionKind.ROUNDABOUT
             junction.roundabout_ring_radius = ring.ring_radius
             junction.roundabout_island_radius = max(1.0, ring.ring_radius - 12.0)
-            junction.radius_override = max(60.0, ring.ring_radius + 24.0)
+            junction.radius_override = ring.ring_radius + 12.0
         elif key[0] == 'node' and node_tags.get(key[1], {}).get('highway') == 'mini_roundabout':
             junction.kind = IntersectionKind.ROUNDABOUT
         elif key not in portal_keys and len(endpoint_roads[key]) == 1:
@@ -411,11 +413,23 @@ def build_city(paths: list[Path], boundary_path: Path, *, building_paths=(),
     city = CityMap(
         width=max((p[0] for p in projected_endpoints), default=0) - min((p[0] for p in projected_endpoints), default=0),
         height=max((p[1] for p in projected_endpoints), default=0) - min((p[1] for p in projected_endpoints), default=0),
-        terrain=Terrain(trees=[]), roads=roads, intersections=intersections,
+        terrain=Terrain(trees=[]),
     )
+    city.roads = roads
+    city.intersections = intersections
+    city._rebuild_junction_geometry()
+    for road in city.roads:
+        tags = ways[road.id.split("|")[0].split(":")[1]]["tags"]
+        for lane in road.lanes:
+            forward = lane.direction == "forward"
+            count = road.forward_lane_count if forward else road.reverse_lane_count
+            tag = "turn:lanes:forward" if forward else "turn:lanes:backward"
+            generic = tags.get("turn:lanes","") if not (road.forward_lane_count and road.reverse_lane_count) else ""
+            turns = tags.get(tag,generic).split("|")
+            index = lane.lane_index if forward else count-1-lane.lane_index
+            lane.right_only = len(turns) == count and turns[index] in ("right","slight_right","sharp_right")
     control_metadata = apply_controls(city, node_tags, ways, road_refs, junction_keys, to_feet, nodes)
-    # Recompile lane-specific controls after assigning their road-port policies.
-    city.rebuild_mobility_network()
+    city._rebuild_mobility_layers()
 
     portal_ids = []
     for intersection in city.intersections:

@@ -88,6 +88,7 @@ def world_to_dict(
                             "direction": lane.direction,
                             "index": lane.lane_index,
                             "following_gap": lane.following_gap,
+                            **({"right_only": True} if lane.right_only else {}),
                         }
                         for lane in road.lanes
                     ],
@@ -105,6 +106,7 @@ def world_to_dict(
                     "roundabout_island_radius": intersection.roundabout_island_radius,
                     "roundabout_outer_band_width": intersection.roundabout_outer_band_width,
                     "signalized": intersection.signalized,
+                    **({} if intersection.show_markings else {"show_markings": False}),
                     "road_ids": [road.id for road in intersection.connected_roads],
                     "lane_connections": [
                         {
@@ -143,7 +145,7 @@ def world_to_dict(
                 for parcel in city_map.parcels
             ],
             "parking_lots": [
-                {"id": lot.id, "inferred": lot.inferred, "road_id": lot.road_id,
+                {"id": lot.id, **({"elevation":lot.elevation} if lot.elevation else {}), "inferred": lot.inferred, "road_id": lot.road_id,
                  "surface": [list(p) for p in lot.surface], "driveway": [list(p) for p in lot.driveway],
                  "spaces": [{"id": s.id, "position": list(s.position), "angle": s.angle,
                              "length": s.length, "width": s.width} for s in lot.spaces]}
@@ -240,6 +242,7 @@ def world_from_dict(data: object) -> LoadedWorld:
                 raise WorldFormatError(f"Duplicate lane position in {path}: {lane_key!r}.")
             saved_lane_keys.add(lane_key)
             lane_metadata.append({
+                "right_only": _boolean(lane_data.get("right_only", False), f"{lane_path}.right_only"),
                 "name": _string(lane_data.get("name"), f"{lane_path}.name"),
                 "direction": direction,
                 "index": index,
@@ -341,6 +344,7 @@ def world_from_dict(data: object) -> LoadedWorld:
                 intersection_data.get("roundabout_outer_band_width"),
                 f"{path}.roundabout_outer_band_width",
             ),
+            show_markings=_boolean(intersection_data.get('show_markings', True), f'{path}.show_markings'),
             signalized=_boolean(intersection_data.get('signalized', False), f'{path}.signalized'),
         )
         if intersection.elevation < 0:
@@ -363,7 +367,7 @@ def world_from_dict(data: object) -> LoadedWorld:
                 raise WorldFormatError(f"Invalid {path}: {error}") from error
 
     # Lane connections are derived from road inputs and outputs.
-    city_map.rebuild_mobility_network()
+    city_map._rebuild_junction_geometry()
     for intersection, intersection_data, path in saved_intersections:
         if intersection.kind is IntersectionKind.ROUNDABOUT:
             try:
@@ -428,6 +432,7 @@ def world_from_dict(data: object) -> LoadedWorld:
             raise WorldFormatError(
                 f"{path}.lane_connections must describe every generated movement exactly once."
             )
+    city_map._rebuild_mobility_layers()
 
     parcel_by_id: dict[str, Parcel] = {}
     for parcel_index, raw_parcel in enumerate(_list(world.get("parcels"), "world.parcels")):
@@ -492,7 +497,7 @@ def world_from_dict(data: object) -> LoadedWorld:
                 surface=_points(raw.get('surface', []), path+'.surface'),
                 driveway=_points(raw.get('driveway', []), path+'.driveway'),
                 road_id=None if raw.get('road_id') is None else _string(raw['road_id'],path+'.road_id'),
-                inferred=raw.get('inferred', True)))
+                inferred=raw.get('inferred', True), elevation=_number(raw.get('elevation',0),path+'.elevation')))
         except ValueError as error:
             raise WorldFormatError(f'Invalid parking lot: {error}') from error
 

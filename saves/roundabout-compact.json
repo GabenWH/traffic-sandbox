@@ -1,0 +1,1596 @@
+{
+  "format": "lanesimulator.world",
+  "version": 10,
+  "gameplay": null,
+  "world": {
+    "width": 1600,
+    "height": 1280,
+    "terrain": {
+      "grass_color": "#78b85a",
+      "trees": []
+    },
+    "roads": [
+      {
+        "id": "East-road",
+        "name": "East road",
+        "centerline": [
+          [
+            889.0,
+            620.0
+          ],
+          [
+            1260.0,
+            620.0
+          ]
+        ],
+        "elevations": [
+          0.0,
+          0.0
+        ],
+        "lane_width": 12.0,
+        "forward_lane_count": 1,
+        "reverse_lane_count": 1,
+        "speed_limit_mph": null,
+        "pedestrian_sides": [
+          "left",
+          "right"
+        ],
+        "pedestrian_offset": 3.0,
+        "buildable_id": null,
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        },
+        "lanes": [
+          {
+            "name": "East road forward 1",
+            "direction": "forward",
+            "index": 0,
+            "following_gap": 85.0
+          },
+          {
+            "name": "East road reverse 1",
+            "direction": "reverse",
+            "index": 0,
+            "following_gap": 85.0
+          }
+        ]
+      },
+      {
+        "id": "East-entry",
+        "name": "East entry",
+        "centerline": [
+          [
+            889.0,
+            614.0
+          ],
+          [
+            881.2,
+            613.8272
+          ],
+          [
+            870.8,
+            613.0592
+          ],
+          [
+            857.8,
+            611.2352
+          ],
+          [
+            844.8,
+            608.4512
+          ],
+          [
+            831.8,
+            604.7072
+          ],
+          [
+            818.8,
+            600.0032
+          ],
+          [
+            807.1,
+            594.9488
+          ],
+          [
+            760.0,
+            620.0
+          ]
+        ],
+        "elevations": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "lane_width": 12.0,
+        "forward_lane_count": 1,
+        "reverse_lane_count": 0,
+        "speed_limit_mph": null,
+        "pedestrian_sides": [
+          "left",
+          "right"
+        ],
+        "pedestrian_offset": 3.0,
+        "buildable_id": null,
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        },
+        "lanes": [
+          {
+            "name": "East entry forward 1",
+            "direction": "forward",
+            "index": 0,
+            "following_gap": 85.0
+          }
+        ]
+      },
+      {
+        "id": "East-exit",
+        "name": "East exit",
+        "centerline": [
+          [
+            760.0,
+            620.0
+          ],
+          [
+            807.1,
+            645.0512
+          ],
+          [
+            818.8,
+            639.9968
+          ],
+          [
+            831.8,
+            635.2928
+          ],
+          [
+            844.8,
+            631.5488
+          ],
+          [
+            857.8,
+            628.7648
+          ],
+          [
+            870.8,
+            626.9408
+          ],
+          [
+            881.2,
+            626.1728
+          ],
+          [
+            889.0,
+            626.0
+          ]
+        ],
+        "elevations": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "lane_width": 12.0,
+        "forward_lane_count": 1,
+        "reverse_lane_count": 0,
+        "speed_limit_mph": null,
+        "pedestrian_sides": [
+          "left",
+          "right"
+        ],
+        "pedestrian_offset": 3.0,
+        "buildable_id": null,
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        },
+        "lanes": [
+          {
+            "name": "East exit forward 1",
+            "direction": "forward",
+            "index": 0,
+            "following_gap": 85.0
+          }
+        ]
+      },
+      {
+        "id": "South-road",
+        "name": "South road",
+        "centerline": [
+          [
+            760.0,
+            749.0
+          ],
+          [
+            760.0,
+            1120.0
+          ]
+        ],
+        "elevations": [
+          0.0,
+          0.0
+        ],
+        "lane_width": 12.0,
+        "forward_lane_count": 1,
+        "reverse_lane_count": 1,
+        "speed_limit_mph": null,
+        "pedestrian_sides": [
+          "left",
+          "right"
+        ],
+        "pedestrian_offset": 3.0,
+        "buildable_id": null,
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        },
+        "lanes": [
+          {
+            "name": "South road forward 1",
+            "direction": "forward",
+            "index": 0,
+            "following_gap": 85.0
+          },
+          {
+            "name": "South road reverse 1",
+            "direction": "reverse",
+            "index": 0,
+            "following_gap": 85.0
+          }
+        ]
+      },
+      {
+        "id": "South-entry",
+        "name": "South entry",
+        "centerline": [
+          [
+            766.0,
+            749.0
+          ],
+          [
+            766.1728,
+            741.2
+          ],
+          [
+            766.9408,
+            730.8
+          ],
+          [
+            768.7648,
+            717.8
+          ],
+          [
+            771.5488,
+            704.8
+          ],
+          [
+            775.2928,
+            691.8
+          ],
+          [
+            779.9968,
+            678.8
+          ],
+          [
+            785.0512,
+            667.1
+          ],
+          [
+            760.0,
+            620.0
+          ]
+        ],
+        "elevations": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "lane_width": 12.0,
+        "forward_lane_count": 1,
+        "reverse_lane_count": 0,
+        "speed_limit_mph": null,
+        "pedestrian_sides": [
+          "left",
+          "right"
+        ],
+        "pedestrian_offset": 3.0,
+        "buildable_id": null,
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        },
+        "lanes": [
+          {
+            "name": "South entry forward 1",
+            "direction": "forward",
+            "index": 0,
+            "following_gap": 85.0
+          }
+        ]
+      },
+      {
+        "id": "South-exit",
+        "name": "South exit",
+        "centerline": [
+          [
+            760.0,
+            620.0
+          ],
+          [
+            734.9488,
+            667.1
+          ],
+          [
+            740.0032,
+            678.8
+          ],
+          [
+            744.7072,
+            691.8
+          ],
+          [
+            748.4512,
+            704.8
+          ],
+          [
+            751.2352,
+            717.8
+          ],
+          [
+            753.0592,
+            730.8
+          ],
+          [
+            753.8272,
+            741.2
+          ],
+          [
+            754.0,
+            749.0
+          ]
+        ],
+        "elevations": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "lane_width": 12.0,
+        "forward_lane_count": 1,
+        "reverse_lane_count": 0,
+        "speed_limit_mph": null,
+        "pedestrian_sides": [
+          "left",
+          "right"
+        ],
+        "pedestrian_offset": 3.0,
+        "buildable_id": null,
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        },
+        "lanes": [
+          {
+            "name": "South exit forward 1",
+            "direction": "forward",
+            "index": 0,
+            "following_gap": 85.0
+          }
+        ]
+      },
+      {
+        "id": "West-road",
+        "name": "West road",
+        "centerline": [
+          [
+            631.0,
+            620.0
+          ],
+          [
+            0.0,
+            620.0
+          ]
+        ],
+        "elevations": [
+          0.0,
+          0.0
+        ],
+        "lane_width": 12.0,
+        "forward_lane_count": 1,
+        "reverse_lane_count": 1,
+        "speed_limit_mph": null,
+        "pedestrian_sides": [
+          "left",
+          "right"
+        ],
+        "pedestrian_offset": 3.0,
+        "buildable_id": null,
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        },
+        "lanes": [
+          {
+            "name": "West road forward 1",
+            "direction": "forward",
+            "index": 0,
+            "following_gap": 85.0
+          },
+          {
+            "name": "West road reverse 1",
+            "direction": "reverse",
+            "index": 0,
+            "following_gap": 85.0
+          }
+        ]
+      },
+      {
+        "id": "West-entry",
+        "name": "West entry",
+        "centerline": [
+          [
+            631.0,
+            626.0
+          ],
+          [
+            638.8,
+            626.1728
+          ],
+          [
+            649.2,
+            626.9408
+          ],
+          [
+            662.2,
+            628.7648
+          ],
+          [
+            675.2,
+            631.5488
+          ],
+          [
+            688.2,
+            635.2928
+          ],
+          [
+            701.2,
+            639.9968
+          ],
+          [
+            712.9,
+            645.0512
+          ],
+          [
+            760.0,
+            620.0
+          ]
+        ],
+        "elevations": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "lane_width": 12.0,
+        "forward_lane_count": 1,
+        "reverse_lane_count": 0,
+        "speed_limit_mph": null,
+        "pedestrian_sides": [
+          "left",
+          "right"
+        ],
+        "pedestrian_offset": 3.0,
+        "buildable_id": null,
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        },
+        "lanes": [
+          {
+            "name": "West entry forward 1",
+            "direction": "forward",
+            "index": 0,
+            "following_gap": 85.0
+          }
+        ]
+      },
+      {
+        "id": "West-exit",
+        "name": "West exit",
+        "centerline": [
+          [
+            760.0,
+            620.0
+          ],
+          [
+            712.9,
+            594.9488
+          ],
+          [
+            701.2,
+            600.0032
+          ],
+          [
+            688.2,
+            604.7072
+          ],
+          [
+            675.2,
+            608.4512
+          ],
+          [
+            662.2,
+            611.2352
+          ],
+          [
+            649.2,
+            613.0592
+          ],
+          [
+            638.8,
+            613.8272
+          ],
+          [
+            631.0,
+            614.0
+          ]
+        ],
+        "elevations": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "lane_width": 12.0,
+        "forward_lane_count": 1,
+        "reverse_lane_count": 0,
+        "speed_limit_mph": null,
+        "pedestrian_sides": [
+          "left",
+          "right"
+        ],
+        "pedestrian_offset": 3.0,
+        "buildable_id": null,
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        },
+        "lanes": [
+          {
+            "name": "West exit forward 1",
+            "direction": "forward",
+            "index": 0,
+            "following_gap": 85.0
+          }
+        ]
+      },
+      {
+        "id": "North-road",
+        "name": "North road",
+        "centerline": [
+          [
+            760.0,
+            491.0
+          ],
+          [
+            760.0,
+            120.0
+          ]
+        ],
+        "elevations": [
+          0.0,
+          0.0
+        ],
+        "lane_width": 12.0,
+        "forward_lane_count": 1,
+        "reverse_lane_count": 1,
+        "speed_limit_mph": null,
+        "pedestrian_sides": [
+          "left",
+          "right"
+        ],
+        "pedestrian_offset": 3.0,
+        "buildable_id": null,
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        },
+        "lanes": [
+          {
+            "name": "North road forward 1",
+            "direction": "forward",
+            "index": 0,
+            "following_gap": 85.0
+          },
+          {
+            "name": "North road reverse 1",
+            "direction": "reverse",
+            "index": 0,
+            "following_gap": 85.0
+          }
+        ]
+      },
+      {
+        "id": "North-entry",
+        "name": "North entry",
+        "centerline": [
+          [
+            754.0,
+            491.0
+          ],
+          [
+            753.8272,
+            498.8
+          ],
+          [
+            753.0592,
+            509.2
+          ],
+          [
+            751.2352,
+            522.2
+          ],
+          [
+            748.4512,
+            535.2
+          ],
+          [
+            744.7072,
+            548.2
+          ],
+          [
+            740.0032,
+            561.2
+          ],
+          [
+            734.9488,
+            572.9
+          ],
+          [
+            760.0,
+            620.0
+          ]
+        ],
+        "elevations": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "lane_width": 12.0,
+        "forward_lane_count": 1,
+        "reverse_lane_count": 0,
+        "speed_limit_mph": null,
+        "pedestrian_sides": [
+          "left",
+          "right"
+        ],
+        "pedestrian_offset": 3.0,
+        "buildable_id": null,
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        },
+        "lanes": [
+          {
+            "name": "North entry forward 1",
+            "direction": "forward",
+            "index": 0,
+            "following_gap": 85.0
+          }
+        ]
+      },
+      {
+        "id": "North-exit",
+        "name": "North exit",
+        "centerline": [
+          [
+            760.0,
+            620.0
+          ],
+          [
+            785.0512,
+            572.9
+          ],
+          [
+            779.9968,
+            561.2
+          ],
+          [
+            775.2928,
+            548.2
+          ],
+          [
+            771.5488,
+            535.2
+          ],
+          [
+            768.7648,
+            522.2
+          ],
+          [
+            766.9408,
+            509.2
+          ],
+          [
+            766.1728,
+            498.8
+          ],
+          [
+            766.0,
+            491.0
+          ]
+        ],
+        "elevations": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "lane_width": 12.0,
+        "forward_lane_count": 1,
+        "reverse_lane_count": 0,
+        "speed_limit_mph": null,
+        "pedestrian_sides": [
+          "left",
+          "right"
+        ],
+        "pedestrian_offset": 3.0,
+        "buildable_id": null,
+        "buildable_state": {
+          "phase": "planning",
+          "condition": 1.0,
+          "inventory": {},
+          "construction_needs": {},
+          "construction_workers": 0,
+          "construction_work": 0.0,
+          "assigned_workers": 0,
+          "construction_delivered": {},
+          "active_work": null
+        },
+        "lanes": [
+          {
+            "name": "North exit forward 1",
+            "direction": "forward",
+            "index": 0,
+            "following_gap": 85.0
+          }
+        ]
+      }
+    ],
+    "intersections": [
+      {
+        "id": "central-roundabout",
+        "kind": "roundabout",
+        "position": [
+          760,
+          620
+        ],
+        "elevation": 0.0,
+        "radius_override": 64,
+        "roundabout_ring_radius": 52,
+        "roundabout_island_radius": 42,
+        "roundabout_outer_band_width": 1.5,
+        "signalized": false,
+        "road_ids": [
+          "East-entry",
+          "East-exit",
+          "South-entry",
+          "South-exit",
+          "West-entry",
+          "West-exit",
+          "North-entry",
+          "North-exit"
+        ],
+        "lane_connections": [
+          {
+            "source_output": {
+              "road_id": "East-entry",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "East-exit",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "right_turn",
+              "angle": 2.326023176235005
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "East-entry",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "South-exit",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "left_turn",
+              "angle": -2.386365804149685
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "East-entry",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "West-exit",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "left_turn",
+              "angle": -0.8155694773547885
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "East-entry",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "North-exit",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "right_turn",
+              "angle": 0.7552268494401082
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "South-entry",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "East-exit",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "right_turn",
+              "angle": 0.7552268494401082
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "South-entry",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "South-exit",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "right_turn",
+              "angle": 2.326023176235005
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "South-entry",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "West-exit",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "left_turn",
+              "angle": -2.386365804149685
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "South-entry",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "North-exit",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "left_turn",
+              "angle": -0.8155694773547885
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "West-entry",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "East-exit",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "left_turn",
+              "angle": -0.8155694773547885
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "West-entry",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "South-exit",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "right_turn",
+              "angle": 0.7552268494401082
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "West-entry",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "West-exit",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "right_turn",
+              "angle": 2.326023176235005
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "West-entry",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "North-exit",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "left_turn",
+              "angle": -2.386365804149685
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "North-entry",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "East-exit",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "left_turn",
+              "angle": -2.386365804149685
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "North-entry",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "South-exit",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "left_turn",
+              "angle": -0.8155694773547885
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "North-entry",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "West-exit",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "right_turn",
+              "angle": 0.7552268494401082
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "North-entry",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "North-exit",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "right_turn",
+              "angle": 2.326023176235005
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          }
+        ]
+      },
+      {
+        "id": "East-split",
+        "kind": "standard",
+        "position": [
+          889.0,
+          620.0
+        ],
+        "elevation": 0.0,
+        "radius_override": null,
+        "roundabout_ring_radius": null,
+        "roundabout_island_radius": null,
+        "roundabout_outer_band_width": null,
+        "signalized": false,
+        "road_ids": [
+          "East-road",
+          "East-entry",
+          "East-exit"
+        ],
+        "lane_connections": [
+          {
+            "source_output": {
+              "road_id": "East-road",
+              "end": "start"
+            },
+            "destination_input": {
+              "road_id": "East-entry",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "through",
+              "angle": 0.13939770619300132
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "East-exit",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "East-road",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "through",
+              "angle": 0.13939770619300132
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          }
+        ]
+      },
+      {
+        "id": "South-split",
+        "kind": "standard",
+        "position": [
+          760.0,
+          749.0
+        ],
+        "elevation": 0.0,
+        "radius_override": null,
+        "roundabout_ring_radius": null,
+        "roundabout_island_radius": null,
+        "roundabout_outer_band_width": null,
+        "signalized": false,
+        "road_ids": [
+          "South-road",
+          "South-entry",
+          "South-exit"
+        ],
+        "lane_connections": [
+          {
+            "source_output": {
+              "road_id": "South-road",
+              "end": "start"
+            },
+            "destination_input": {
+              "road_id": "South-entry",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "through",
+              "angle": 0.13939770619300132
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "South-exit",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "South-road",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "through",
+              "angle": 0.13939770619300132
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          }
+        ]
+      },
+      {
+        "id": "West-split",
+        "kind": "standard",
+        "position": [
+          631.0,
+          620.0
+        ],
+        "elevation": 0.0,
+        "radius_override": null,
+        "roundabout_ring_radius": null,
+        "roundabout_island_radius": null,
+        "roundabout_outer_band_width": null,
+        "signalized": false,
+        "road_ids": [
+          "West-road",
+          "West-entry",
+          "West-exit"
+        ],
+        "lane_connections": [
+          {
+            "source_output": {
+              "road_id": "West-road",
+              "end": "start"
+            },
+            "destination_input": {
+              "road_id": "West-entry",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "through",
+              "angle": 0.13939770619300132
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "West-exit",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "West-road",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "through",
+              "angle": 0.13939770619300132
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          }
+        ]
+      },
+      {
+        "id": "North-split",
+        "kind": "standard",
+        "position": [
+          760.0,
+          491.0
+        ],
+        "elevation": 0.0,
+        "radius_override": null,
+        "roundabout_ring_radius": null,
+        "roundabout_island_radius": null,
+        "roundabout_outer_band_width": null,
+        "signalized": false,
+        "road_ids": [
+          "North-road",
+          "North-entry",
+          "North-exit"
+        ],
+        "lane_connections": [
+          {
+            "source_output": {
+              "road_id": "North-road",
+              "end": "start"
+            },
+            "destination_input": {
+              "road_id": "North-entry",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "through",
+              "angle": 0.13939770619300132
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          },
+          {
+            "source_output": {
+              "road_id": "North-exit",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "North-road",
+              "end": "start"
+            },
+            "maneuver": {
+              "kind": "through",
+              "angle": 0.13939770619300132
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          }
+        ]
+      },
+      {
+        "id": "cul_de_sac:East-road:end",
+        "kind": "cul_de_sac",
+        "position": [
+          1260.0,
+          620.0
+        ],
+        "elevation": 0.0,
+        "radius_override": null,
+        "roundabout_ring_radius": null,
+        "roundabout_island_radius": null,
+        "roundabout_outer_band_width": null,
+        "signalized": false,
+        "road_ids": [
+          "East-road"
+        ],
+        "lane_connections": [
+          {
+            "source_output": {
+              "road_id": "East-road",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "East-road",
+              "end": "end"
+            },
+            "maneuver": {
+              "kind": "u_turn",
+              "angle": 3.141592653589793
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          }
+        ]
+      },
+      {
+        "id": "cul_de_sac:South-road:end",
+        "kind": "cul_de_sac",
+        "position": [
+          760.0,
+          1120.0
+        ],
+        "elevation": 0.0,
+        "radius_override": null,
+        "roundabout_ring_radius": null,
+        "roundabout_island_radius": null,
+        "roundabout_outer_band_width": null,
+        "signalized": false,
+        "road_ids": [
+          "South-road"
+        ],
+        "lane_connections": [
+          {
+            "source_output": {
+              "road_id": "South-road",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "South-road",
+              "end": "end"
+            },
+            "maneuver": {
+              "kind": "u_turn",
+              "angle": -3.141592653589793
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          }
+        ]
+      },
+      {
+        "id": "cul_de_sac:West-road:end",
+        "kind": "cul_de_sac",
+        "position": [
+          0.0,
+          620.0
+        ],
+        "elevation": 0.0,
+        "radius_override": null,
+        "roundabout_ring_radius": null,
+        "roundabout_island_radius": null,
+        "roundabout_outer_band_width": null,
+        "signalized": false,
+        "road_ids": [
+          "West-road"
+        ],
+        "lane_connections": [
+          {
+            "source_output": {
+              "road_id": "West-road",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "West-road",
+              "end": "end"
+            },
+            "maneuver": {
+              "kind": "u_turn",
+              "angle": -3.141592653589793
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          }
+        ]
+      },
+      {
+        "id": "cul_de_sac:North-road:end",
+        "kind": "cul_de_sac",
+        "position": [
+          760.0,
+          120.0
+        ],
+        "elevation": 0.0,
+        "radius_override": null,
+        "roundabout_ring_radius": null,
+        "roundabout_island_radius": null,
+        "roundabout_outer_band_width": null,
+        "signalized": false,
+        "road_ids": [
+          "North-road"
+        ],
+        "lane_connections": [
+          {
+            "source_output": {
+              "road_id": "North-road",
+              "end": "end"
+            },
+            "destination_input": {
+              "road_id": "North-road",
+              "end": "end"
+            },
+            "maneuver": {
+              "kind": "u_turn",
+              "angle": 3.141592653589793
+            },
+            "control": {
+              "kind": "uncontrolled",
+              "controller_id": null
+            }
+          }
+        ]
+      }
+    ],
+    "parcels": [],
+    "parking_lots": [],
+    "buildings": []
+  },
+  "view": {
+    "unit_system": "imperial",
+    "camera": {
+      "x": 502.0,
+      "y": 454.88,
+      "zoom": 1.937984496124031
+    },
+    "camera_3d": {
+      "target": [
+        760,
+        620,
+        0
+      ],
+      "yaw": 0,
+      "pitch": 72,
+      "distance": 774
+    }
+  }
+}

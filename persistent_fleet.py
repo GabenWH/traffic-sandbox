@@ -319,7 +319,7 @@ class PersistentFleet:
             position, heading = space.position, space.heading
         return SimpleNamespace(id=vehicle.id, position=position, heading=heading,
                                length=vehicle.length, width=vehicle.width, color=vehicle.color,
-                               elevation=0.0, parked=True, source_type=vehicle.kind,
+                               elevation=(lot.elevation if vehicle.road_stop_lane_id is None else 0.0), parked=True, source_type=vehicle.kind,
                                appearance=self._appearance(vehicle))
 
     def parked_vehicles(self):
@@ -458,6 +458,50 @@ class PersistentFleet:
             # New departures always reserve through dispatch().
         self.rebuild_indexes()
 
+    def _curb_movement(self, site, space_id, departing):
+        """Join the reserved stall and its adjacent travel lane with a smooth sweep."""
+        from mobility import LaneTraversal, MobilityLink
+        from models import cubic_bezier_points
+        lot = self.sites[site].get("parking_lot")
+        if lot is None or not lot.curbside or not space_id:
+            return None
+        space = lot.space(space_id)
+        road = next((r for r in self.transit.city.roads if r.id == lot.road_id), None)
+        if road is None or space is None:
+            return None
+        candidates = []
+        for lane in road.lanes:
+            hit, lateral = nearest_lane_position(lane, space.position)
+            nearby = lane_position_at_distance(lane, max(0,hit.distance-1)).point
+            ahead = lane_position_at_distance(lane, min(polyline_length(lane.points),hit.distance+1)).point
+            if sum((ahead[i]-nearby[i])*space.heading[i] for i in (0,1)) > 0:
+                candidates.append((lateral,hit))
+        if not candidates:
+            return None
+        _, hit = min(candidates,key=lambda pair: pair[0])
+        span = max(18, space.length*1.25)
+        distance = min(polyline_length(hit.lane.points), max(0,hit.distance+(span if departing else -span)))
+        endpoint = lane_position_at_distance(hit.lane,distance)
+        curb_point = space.position
+        if lot.curb_lane is not None:
+            # Roll clear of the parked pose on the curb lane before crossing
+            # into traffic. The reverse path straightens along it on arrival.
+            curb_station = nearest_lane_position(lot.curb_lane,space.position)[0].distance
+            curb_station += 2 if departing else -2
+            curb_point = lane_position_at_distance(lot.curb_lane,
+                max(0,min(polyline_length(lot.curb_lane.points),curb_station))).point
+        a,b = (curb_point,endpoint.point) if departing else (endpoint.point,curb_point)
+        handle = dist(a,b)*.38
+        dx,dy = space.heading
+        points = [a,*cubic_bezier_points(a,(a[0]+dx*handle,a[1]+dy*handle),
+                                         (b[0]-dx*handle,b[1]-dy*handle),b,steps=12)]
+        if dist(curb_point,space.position)>1e-6:
+            if departing:
+                points.insert(0,space.position)
+            else:
+                points.append(space.position)
+        return endpoint, MobilityLink("lane",LaneTraversal(hit.lane,points))
+
     def dispatch(self, vehicle_id, destination, *, origin_point=None):
         self.last_dispatch_status='unavailable'
         v = self.vehicles[vehicle_id]
@@ -487,7 +531,15 @@ class PersistentFleet:
                 (stopped is None and origin_point is None and self.sites[v.site]['road_position'] is None)):
             self.last_dispatch_status = 'inaccessible'
             return False
+        departure = self._curb_movement(v.site,v.parking_space_id,True) if origin_point is None else None
+        arrival = self._curb_movement(destination,space,False)
+        if ((origin_point is None and v.parking_space_id and
+             getattr(self.sites[v.site].get("parking_lot"), "curb_lane", None) and departure is None)
+                or (space and getattr(lot, "curb_lane", None) and arrival is None)):
+            self.last_dispatch_status = "inaccessible"
+            return False
         key = (self.transit.city.mobility_revision, v.site, destination,
+               v.parking_space_id if departure else None, space if arrival else None,
                None if origin_point is None else tuple(origin_point),
                (stopped.lane.id, stopped.distance) if stopped is not None else None,
                (v.length, v.width) if roadside else None)
@@ -507,7 +559,9 @@ class PersistentFleet:
                     self.last_dispatch_status = 'inaccessible';return False
                 nearest = min(positions, key=lambda x:x[0][1])[1]
                 origins = [nearest_lane_position(lane,origin_point)[0] for lane in nearest.lanes]
-            targets = accesses(destination)
+            if departure:
+                origins = [departure[0]]
+            targets = [arrival[0]] if arrival else accesses(destination)
             if roadside:
                 from truck_stops import loading_position
                 targets = [p for position in targets if (p := loading_position(position, v.length)) is not None]
@@ -529,6 +583,21 @@ class PersistentFleet:
         if route is None:
             self.last_dispatch_status = 'inaccessible'
             return False
+        if departure or arrival:
+            from pathfinding import Path
+            from mobility import vehicle_link_points
+            nodes, edges = list(route.nodes), list(route.edges)
+            for movement, origin in ((departure,True),(arrival,False)):
+                if movement:
+                    endpoint, link = movement
+                    if origin:
+                        nodes.insert(0, ("curb",v.parking_space_id))
+                        edges.insert(0, link)
+                    else:
+                        nodes.append(("curb",space))
+                        edges.append(link)
+            route = Path(tuple(nodes),tuple(edges),route.cost+sum(
+                polyline_length(vehicle_link_points(m[1])) for m in (departure,arrival) if m))
         road_stop = None
         if roadside:
             from truck_stops import route_end_position

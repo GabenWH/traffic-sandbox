@@ -98,6 +98,9 @@ and the signal remains active until the car clears the movement.
 **Roundabouts and uncontrolled intersections:** use the intersection Inspector's
 **Junction type** field (`standard` or `roundabout`). Uncontrolled intersections
 now yield to conflicting traffic and check for space beyond the junction.
+The Inspector's **Routing check** reports missing lane or walking connections,
+broken roundabout routes, and missing or conflicting green phases in generated
+signal plans. The check runs when a junction is created, loaded, or changed.
 Single-lane roundabouts use shared circular lane sections, yield-controlled
 entrances, a 12 mph circulating speed and exit signals. Each car's Inspector has
 an editable **Merge style** (`rolling` or `cautious`) and shows its **Phantom target**.

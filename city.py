@@ -7,9 +7,11 @@ from enum import StrEnum
 from math import dist
 from random import Random
 from uuid import uuid4
+from weakref import WeakMethod
 
 from building_footprints import contains_point, triangulate_ring
 from color_palette import Palette
+from intersection_validation import validate_changed_intersection
 from mobility import (
     VEHICLE_LAYER,
     LanePosition,
@@ -483,7 +485,7 @@ class CityMap:
         """Return the radius required to clear connected road endpoints."""
         cul_de_sac = intersection.kind is IntersectionKind.CUL_DE_SAC
         base = MINIMUM_CUL_DE_SAC_RADIUS if cul_de_sac else (
-            60.0 if intersection.kind is IntersectionKind.ROUNDABOUT
+            60.0 if intersection.kind is IntersectionKind.ROUNDABOUT and intersection.radius_override is None
             else MINIMUM_INTERSECTION_RADIUS
         )
         clearance = CUL_DE_SAC_CLEARANCE if cul_de_sac else INTERSECTION_CLEARANCE
@@ -501,6 +503,10 @@ class CityMap:
 
     def rebuild_mobility_network(self) -> None:
         """Derive junction footprints, lane endpoints, and the vehicle layer."""
+        self._rebuild_junction_geometry()
+        self._rebuild_mobility_layers()
+
+    def _rebuild_junction_geometry(self) -> None:
         lane_metadata = {
             road.id: [
                 {
@@ -508,6 +514,7 @@ class CityMap:
                     "direction": lane.direction,
                     "index": lane.lane_index,
                     "following_gap": lane.following_gap,
+                    "right_only": lane.right_only,
                 }
                 for lane in road.lanes
             ]
@@ -659,16 +666,25 @@ class CityMap:
 
         for intersection in self.intersections:
             intersection.rebuild_lane_connections(INTERSECTION_SNAP_DISTANCE)
-        self._rebuild_vehicle_layer()
-        self.mobility_revision += 1
 
-    def _rebuild_vehicle_layer(self) -> None:
+    def _rebuild_mobility_layers(self) -> None:
         self.mobility.set_layer(
             VEHICLE_LAYER,
             build_vehicle_layer(self.roads, self.intersections),
         )
         self.pedestrian_network = PedestrianNetwork(self.roads, self.intersections)
         self.mobility.set_layer('pedestrians', self.pedestrian_network.layer)
+        self.mobility_revision += 1
+        validate = WeakMethod(self.validate_intersection)
+        for intersection in self.intersections:
+            intersection._validate_in_city = validate
+            self.validate_intersection(intersection)
+
+    def validate_intersection(self, intersection: Intersection) -> tuple[str, ...]:
+        """Refresh diagnostics after an in-place edit of a built junction."""
+        return validate_changed_intersection(
+            intersection, self.mobility.layers[VEHICLE_LAYER], self.pedestrian_network.layer,
+        )
 
     def find_pedestrian_route(self, start: Point, destination: Point):
         """Route between points on current road-owned walkways, in either direction."""

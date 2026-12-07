@@ -289,6 +289,28 @@ class OSMJunctionImportTests(unittest.TestCase):
             covered.update(controller.state_at(tick).movement_ids)
         self.assertEqual(covered, movements)
 
+    def test_multilane_signals_serve_all_lanes_after_world_reload(self):
+        elements = self.cross(highway='traffic_signals')
+        elements[5]['tags']['lanes'] = '4'
+        city, _, _ = self.build(elements)
+        saved = world_to_dict(city, unit_system='imperial', camera_x=0, camera_y=0, camera_zoom=1)
+        city = world_from_dict(json.loads(json.dumps(saved))).city_map
+        junction = self.junction(city)
+        graph = city.mobility.layers[VEHICLE_LAYER].graph
+        movements = [t.edge.value for node in graph.nodes for t in graph.transitions_from(node)
+                     if t.edge.kind == 'lane_connection' and t.edge.value.intersection_id == junction.id]
+        self.assertTrue(any(':lane:' in move.id for move in movements))
+
+        traffic = RoadVehicleSimulation()
+        traffic.sync_network(city)
+        controller = traffic.signal_controllers[junction.id]
+        covered = set()
+        for phase in controller.plan.phases:
+            traffic._prepare_signal_frame(city)
+            covered.update(move.id for move in movements if traffic.signal_is_green(move))
+            traffic.elapsed_time += phase.green_seconds + phase.yellow_seconds + phase.all_red_seconds
+        self.assertEqual(covered, {move.id for move in movements})
+
     def test_custom_runtime_signal_plan_survives_network_rebuild(self):
         city, _, _ = self.build(self.cross(highway='traffic_signals'))
         junction = self.junction(city)

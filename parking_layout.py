@@ -65,10 +65,12 @@ class _Obstacles:
         for cell in self._cells(polygon):
             self.cells[cell].append(index)
 
-    def clear(self, polygon, *, driveway_road=None):
+    def clear(self, polygon, *, driveway_road=None, curb_road=None):
         candidates = {i for cell in self._cells(polygon) for i in self.cells.get(cell, ())}
         for i in candidates:
             kind, ident, other = self.items[i]
+            if kind == 'road' and ident == curb_road:
+                continue
             if driveway_road is not None and (kind == 'driveway' or (kind == 'road' and ident == driveway_road)):
                 continue
             if polygons_overlap(polygon, other):
@@ -87,12 +89,13 @@ def _projection(point, a, b):
 
 class _RoadIndex:
     """Only roads within driveway reach can serve a candidate lot."""
-    def __init__(self,city):
+    def __init__(self,city,ground_road_ids=None):
         self.roads_by_id={road.id:road for road in city.roads}
         self.cells=defaultdict(set);self.segments=[]
+        self.ground_road_ids = ground_road_ids
         self.flat={r.id:all(abs(z)<=1 for z in r.elevations) for r in city.roads}
         for road in city.roads:
-            if not road.lanes:continue
+            if not road.lanes or (ground_road_ids is not None and road.id not in ground_road_ids):continue
             for a,b in zip(road.centerline,road.centerline[1:]):
                 if a==b:continue
                 index=len(self.segments);self.segments.append((road,a,b))
@@ -111,7 +114,7 @@ class _RoadIndex:
         best={}
         for index in candidates:
             road,a,b=self.segments[index];mouth=_projection(point,a,b);distance=dist(point,mouth)
-            if distance>radius or (not self.flat[road.id] and abs(road.elevation_at(mouth))>1):continue
+            if distance>radius or (self.ground_road_ids is None and not self.flat[road.id] and abs(road.elevation_at(mouth))>1):continue
             entry=(distance,road.id,a,b)
             if road.id not in best or entry<best[road.id]:best[road.id]=entry
         return sorted(best.values())[:8]
@@ -180,12 +183,30 @@ def _groups(buildings):
     return groups
 
 
-def _layout(ident, center, angle, cars):
+def _layout(ident, center, angle, cars, residential=False):
     ux, uy = cos(angle), sin(angle)
     vx, vy = -uy, ux
     width, depth = cars*12+14, 48
     def point(x, y):
         return center[0]+ux*x+vx*y, center[1]+uy*x+vy*y
+    if residential:
+        width, depth = 10*cars+2, 26
+        surface = oriented_rectangle(center,(ux,uy),width,depth)
+        spaces = [ParkingSpace(f'{ident}:home:{i}', point(6-width/2+10*i,-2),
+                               angle=angle-pi/2,width=9,length=20) for i in range(cars)]
+        return ParkingLot(ident,spaces,surface), [point(0,depth/2)]
+    if cars >= 6:
+        columns = (cars+2)//2
+        width, depth = columns*12+4, 76
+        surface = oriented_rectangle(center,(ux,uy),width,depth)
+        spaces = []
+        for i in range(cars):
+            row, col = divmod(i,columns)
+            spaces.append(ParkingSpace(f'{ident}:car:{i}',point(8-width/2+12*col,(-27,27)[row]),
+                                       angle=angle+(-pi/2,pi/2)[row]))
+        spaces.append(ParkingSpace(f'{ident}:delivery',point(width/2-8,22),
+                                   angle=angle+pi/2,length=30,width=12))
+        return ParkingLot(ident, spaces, surface), [point(-width/2,0), point(width/2,0)]
     surface = oriented_rectangle(center, (ux,uy), width, depth)
     spaces = [ParkingSpace(f'{ident}:car:{i}', point(-width/2+6+12*i, -14),
                            angle=angle-pi/2) for i in range(cars)]
@@ -205,6 +226,9 @@ def _place(city, group, obstacles, map_bounds, road_index=None):
     roads = _near_roads(city, center,road_index,reach)
     angle = atan2(roads[0][3][1]-roads[0][2][1], roads[0][3][0]-roads[0][2][0]) if roads else 0
     desired = min(24, max(2, sum(max(2, ceil(b.residents/4), ceil(b.jobs/4)) for b in group)))
+    surveyed = road_index is not None and road_index.ground_road_ids is not None
+    residential = all(b.category.value == 'residential' and (surveyed or b.source_tags)
+                      for b in group)
     candidates = []
     road_by_id = road_index.roads_by_id if road_index is not None else {road.id:road for road in city.roads}
     for _,road_id,a,b in roads:
@@ -215,7 +239,7 @@ def _place(city, group, obstacles, map_bounds, road_index=None):
         side = 1 if v[0]*(center[0]-mouth[0])+v[1]*(center[1]-mouth[1]) >= 0 else -1
         # Road edge clearance (3), half the 48-foot lot, and half a foot
         # of separation. Exact frontage candidates also fit narrow yards.
-        setback = road_by_id[road_id].width/2+27.5
+        setback = road_by_id[road_id].width/2 + (13 if residential else 38 if desired>=6 else 24) + 3.5
         for offset in (0,-24,24,-48,48,-72,72,-96,96):
             point = (mouth[0]+u[0]*offset+side*v[0]*setback,
                      mouth[1]+u[1]*offset+side*v[1]*setback)
@@ -235,7 +259,7 @@ def _place(city, group, obstacles, map_bounds, road_index=None):
                 mouth = _projection(point,a,b)
                 if -sin(angle)*(mouth[0]-point[0])+cos(angle)*(mouth[1]-point[1]) < 0:
                     orientation += pi
-            lot, exits = _layout(ident, point, orientation, cars)
+            lot, exits = _layout(ident, point, orientation, cars, residential)
             left, top, right, bottom = map_bounds
             if any(x < left or y < top or x > right or y > bottom for x,y in lot.surface):
                 continue
@@ -249,17 +273,21 @@ def _place(city, group, obstacles, map_bounds, road_index=None):
                     if dist(start, end) > 300:
                         continue
                     road = road_by_id[road_id]
-                    if abs(road.elevation_at(end)) > 1:
+                    elevation = road.elevation_at(end)
+                    if elevation > 1 and not surveyed:
                         continue
                     path = _ribbon(start, end, 10)
                     if (not any(polygons_overlap(path, s.corners) for s in lot.spaces)
                             and obstacles.clear(path, driveway_road=road_id)):
+                        lot.elevation = elevation
                         lot.driveway, lot.road_id = [start,end], road_id
                         return lot
+    if surveyed:
+        return ParkingLot(ident)
     return fallback or ParkingLot(ident)
 
 
-def ensure_parking(city, *, progress=None):
+def ensure_parking(city, *, progress=None, ground_road_ids=None):
     """Assign only unassigned buildings; never move existing lots or vehicles."""
     lot_ids = {lot.id for lot in city.parking_lots}
     pending = [b for b in city.buildings if b.parking_lot_id is None]
@@ -268,7 +296,7 @@ def ensure_parking(city, *, progress=None):
     if not pending:
         return
     obstacles = _Obstacles()
-    road_index=_RoadIndex(city)
+    road_index=_RoadIndex(city,ground_road_ids)
     road_points = [point for road in city.roads for point in road.centerline]
     # OSM projection is centered on the geographic origin, so valid geometry
     # can have negative coordinates even though width/height store its span.
@@ -351,7 +379,7 @@ def parking_access(city, lot, roads_by_id=None):
     def positions(roads):
         choices=[(nearest_lane_position(lane,mouth),road) for road in roads for lane in road.lanes]
         return [(position,road) for (position,distance),road in choices
-                if distance<=road.width/2+2 and abs(road.elevation_at(position.point))<=1]
+                if distance<=road.width/2+2 and abs(road.elevation_at(mouth)-lot.elevation)<=1]
     candidates=positions([authored]) if authored else []
     if not candidates:candidates=positions(city.roads)
     if not candidates:

@@ -36,6 +36,39 @@ class WorldCheckpointTests(unittest.TestCase):
         self.assertEqual(json.loads(legacy.read_text()), self.state)
         self.assertEqual(read_world_file(legacy), self.state)
 
+    def test_right_only_lane_survives_checkpoint_and_rebuild(self):
+        from persistence import world_from_dict
+        city = CityMap()
+        road = city.add_road([(0,0),(400,0)],forward_lane_count=2)
+        road.lanes[1].right_only = True
+        marked = road.lanes[1].id
+        state = world_to_dict(city,unit_system="metric",camera_x=0,camera_y=0,camera_zoom=1)
+        write_world_file(self.path,state)
+        loaded = world_from_dict(read_world_file(self.path)).city_map
+        loaded.rebuild_mobility_network()
+        self.assertEqual([l.id for r in loaded.roads for l in r.lanes if l.right_only],[marked])
+
+    def test_hidden_paint_survives_save_and_old_schema_defaults_to_visible(self):
+        from persistence import world_from_dict
+        city = CityMap()
+        city.add_road([(0, 0), (300, 0)])
+        city.add_road([(150, -100), (150, 100)])
+        junction = city.standard_intersections[0]
+        junction.show_markings = False
+        state = world_to_dict(city, unit_system="metric", camera_x=0, camera_y=0, camera_zoom=1)
+        write_world_file(self.path, state)
+        def loaded_junction():
+            return next(j for j in world_from_dict(read_world_file(self.path)).city_map.intersections
+                        if j.id == junction.id)
+        self.assertFalse(loaded_junction().show_markings)
+        with closing(sqlite3.connect(self.path)) as db:
+            db.execute("DROP TABLE map_lot_elevation")
+            db.execute("DROP TABLE map_right_only_lane")
+            db.execute("DROP TABLE map_hidden_intersection_markings")
+            db.execute("PRAGMA user_version=1")
+            db.commit()
+        self.assertTrue(loaded_junction().show_markings)
+
     def test_unsupported_data_or_failed_replace_preserves_previous_image(self):
         write_world_file(self.path, self.state)
         good = self.path.read_bytes()

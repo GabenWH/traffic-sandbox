@@ -64,6 +64,12 @@ def ensure_western_land_port(city_map: CityMap) -> bool:
 
 def land_port_positions(city_map: CityMap) -> tuple[Point, ...]:
     """Return visible boundary positions where roads enter from the region."""
+    # Imported maps have explicit border junctions and a local projection.
+    # Their x=0 meridian can run through an ordinary street or junction.
+    imported = [j for j in city_map.intersections if j.id.startswith("osm-junction:")]
+    if imported:
+        return tuple(sorted({j.position for j in imported
+                             if j.id.startswith('osm-junction:["portal",')}))
     positions: set[Point] = set()
     for road in city_map.roads:
         for start, end in zip(road.centerline, road.centerline[1:]):

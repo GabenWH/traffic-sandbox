@@ -11,6 +11,13 @@ class LandPortTests(unittest.TestCase):
     def city(self) -> CityMap:
         return CityMap(width=600, height=300, terrain=Terrain(trees=[]))
 
+    def test_projected_map_uses_boundary_portals_instead_of_interior_zero_meridian(self):
+        from models import Intersection
+        city = self.city()
+        city.add_road([(-70, 5), (40, 5)])
+        city.intersections.append(Intersection('osm-junction:["portal","1",0,0.5]', (-70, 5)))
+        self.assertEqual(land_port_positions(city), ((-70, 5),))
+
     def test_internal_road_network_gets_a_routed_west_edge_connector(self) -> None:
         city = self.city()
         city.add_road([(250, 100), (450, 100)])

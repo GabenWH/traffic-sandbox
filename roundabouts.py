@@ -7,7 +7,7 @@ another merge can use. A car already on the circle follows ordinary lane traffic
 from math import atan2, cos, sin, pi, ceil, dist, isfinite
 
 from models import (Lane, LaneConnection, ManeuverDefinition, ManeuverType,
-                    ControlDefinition, ControlType)
+                    ControlDefinition, ControlType, polyline_length)
 
 
 ROUNDABOUT_OUTER_BAND_WIDTH = 3.0
@@ -138,22 +138,26 @@ def add_roundabout_to_layer(layer, junction):
         # needs this target, not any knowledge that the lane belongs to a circle.
         if role == "entry":
             connection.merge_target = ("lane", lanes[i].id)
-            # The outer edge of the junction is not the conflict boundary.
-            # Move the nose's yield line inward while keeping a ten-foot radial
-            # buffer from the ring centerline. This covers the six-foot-wide,
-            # fourteen-foot-long test cars' swept bodies plus clearance.
-            offset = 0.0
-            for a, b in zip(path, path[1:]):
-                if dist(b, junction.position) < radius + 10.0:
-                    break
-                offset += dist(a, b)
-            connection.control_offset = offset
+            # A negative control offset places the waiting nose on the incoming
+            # lane. Keep the yield point inside even a short approach link.
+            connection.control_offset = -min(port.width * .5, polyline_length(port.lanes[0].points) * .5)
         layer.graph.add_edge(start, end, connection.length, MobilityLink("lane_connection", connection))
 
 
 def yield_mark(connection):
     """Use the same position for the painted line and the driver's stop target."""
     remaining = connection.control_offset
+    if remaining < 0:
+        points = connection.source_output.lanes[0].points
+        setback = -remaining
+        for index in range(len(points)-1, 0, -1):
+            a, b = points[index-1], points[index]
+            length = dist(a, b)
+            if length and setback <= length:
+                heading = ((b[0]-a[0])/length, (b[1]-a[1])/length)
+                return (b[0]-heading[0]*setback, b[1]-heading[1]*setback), heading
+            setback -= length
+        return points[0], connection.source_output.heading
     for a, b in zip(connection.path, connection.path[1:]):
         length = dist(a, b)
         if length > 0 and remaining <= length + 1e-9:
@@ -161,3 +165,65 @@ def yield_mark(connection):
             return (a[0]+heading[0]*remaining, a[1]+heading[1]*remaining), heading
         remaining -= length
     return connection.path[-1], connection.source_output.heading
+
+
+def entry_markings(junction, graph):
+    """Yield painted polygons for the center divider tip and each lane's yield teeth."""
+    from mobility import road_output_node
+    from multilane import lane_ports
+
+    if not junction.show_markings:
+        return
+    for group in junction.incoming_ports():
+        ports = lane_ports(group)
+        right = (-group.heading[1], group.heading[0])
+        inner = min(ports, key=lambda p: p.position[0]*right[0] + p.position[1]*right[1])
+        for port in ports:
+            entry = next((t.edge.value for t in graph.transitions_from(road_output_node(port))
+                          if getattr(t.edge.value, "roundabout_role", "") == "entry"), None)
+            if entry is None:
+                continue
+            center, heading = yield_mark(entry)
+            side = (-heading[1], heading[0])
+
+            def paint_point(lateral, along):
+                along -= .18*lateral  # Lead the left edge toward the circulating lane.
+                return (center[0] + side[0]*lateral + heading[0]*along,
+                        center[1] + side[1]*lateral + heading[1]*along)
+
+            # The base follows the bend toward the circulating lane. Leave a
+            # margin on both sides; each triangle points back at the driver.
+            span = port.width * .84
+            pitch = span / 3
+            for index in range(3):
+                offset = (index - 1) * pitch
+                yield "yield", (paint_point(offset - .38*pitch, 0),
+                                paint_point(offset + .38*pitch, 0),
+                                paint_point(offset, -.88*pitch))
+
+            if port is inner and port.road.forward_lane_count and port.road.reverse_lane_count:
+                # A tapered painted splitter finishes the road divider between
+                # the two flows. Round its nose just upstream of the yield teeth.
+                from ui.scene_geometry import road_divider_runs
+                runs = road_divider_runs(port.road, [junction])
+                if not runs:
+                    continue
+                # Follow the visible divider all the way to its clipped end,
+                # including when a curved approach crosses the rim obliquely.
+                ends = [(run[i][:2], run[k][:2]) for run in runs
+                        for i, k in ((0, 1), (-1, -2))]
+                end, upstream = min(ends, key=lambda pair: dist(pair[0], port.position))
+                length = dist(end, upstream)
+                if length < 1e-6:
+                    continue
+                ux, uy = ((end[i] - upstream[i])/length for i in (0, 1))
+                taper = min(length, port.width * .65)
+                start = (end[0]-ux*taper, end[1]-uy*taper)
+                nose = end
+                width = min(port.width*.075, taper*.13)
+                vertices = [start]
+                for step in range(9):
+                    angle = pi*(step/8 - .5)
+                    u, v = width*cos(angle), width*sin(angle)
+                    vertices.append((nose[0]+u*ux-v*uy, nose[1]+u*uy+v*ux))
+                yield "splitter", vertices

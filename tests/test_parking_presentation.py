@@ -17,12 +17,14 @@ class ParkingCanvasTests(unittest.TestCase):
         lot = fleet.sites['a']['parking_lot']
         lot.surface = [(85,75),(145,75),(145,125),(85,125)]
         polygons = []
-        canvas = SimpleNamespace(create_polygon=lambda *p,**kw:polygons.append((p,kw)), delete=lambda *args:None)
+        lines = []
+        canvas = SimpleNamespace(create_line=lambda *p, **kw: lines.append(p), create_polygon=lambda *p,**kw:polygons.append((p,kw)), delete=lambda *args:None)
         host = SimpleNamespace(canvas=canvas,city_map=SimpleNamespace(parking_lots=[lot]),
                                city_simulation=SimpleNamespace(fleet=fleet), camera_zoom=1,
                                world_to_screen=lambda point:point,visible_world_bounds=lambda:(0,0,1000,1000))
         self.assertTrue(hasattr(RendererMixin, '_draw_parking_lots'))
         RendererMixin._draw_parking_lots(host)
+        self.assertEqual(len(lines), 2 * len(lot.spaces))
         RendererMixin._draw_parked_vehicles(host)
         cars = [p for p,kw in polygons if kw.get('tags') == 'parked_vehicles']
         colors = [kw['fill'] for p,kw in polygons if kw.get('tags') == 'parked_vehicles']

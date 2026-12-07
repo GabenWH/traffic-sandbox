@@ -6,7 +6,8 @@ from building_footprints import open_ring,prism_geometry
 from models import BuildablePhase,WorkType,IntersectionKind
 from mobility import vehicle_link_points
 from land_ports import land_port_positions
-from .scene_geometry import road_deck_quads,road_divider_runs,roundabout_deck_quads,cul_de_sac_deck_quads
+from .scene_geometry import right_turn_arrows, width_transition, stop_approaches, island_planting, island_pavers, roundabout_corners, junction_surface, roundabout_approach_faces, roundabout_deck_height
+from .scene_geometry import visible_driveway_surfaces,road_deck_quads,lane_marking_runs,roundabout_deck_quads,cul_de_sac_deck_quads
 
 
 def box_quads(a,b,c,d,e,f):
@@ -35,6 +36,7 @@ class GeometryBuffer:
         pattern=tuple(float(v) for v in dash if float(v)>0)
         if len(pattern)%2:pattern=pattern*2
         cycle=sum(pattern);phase=0.
+        previous_offset = None
         for a,b in zip(points,points[1:]):
             dx,dy=b[0]-a[0],b[axis]-a[axis];length=hypot(dx,dy)
             if not length:continue
@@ -51,6 +53,13 @@ class GeometryBuffer:
                         if q<0:high=-1.;break
                     elif p<0:low=max(low,q/p)
                     else:high=min(high,q/p)
+            if not pattern and low <= 0 <= high and previous_offset is not None:
+                # Bevel both sides at the shared vertex in the projected map.
+                for sign in (-1, 1):
+                    last = tuple(a[j]+sign*previous_offset[j] for j in range(3))
+                    next_edge = tuple(a[j]+sign*offset[j] for j in range(3))
+                    self.faces([(a, last, next_edge)], color)
+            previous_offset = offset
             start=max(0.,low)*length
             stop=min(1.,high)*length-start
             origin=[a[j]+(b[j]-a[j])*start/length for j in range(3)]
@@ -90,13 +99,13 @@ def _wall_daylight(ring):
     return gains
 
 
-def _building(buf,b):
+def _building(buf,b,elevation=0):
     parcel=b.parcel
     rings=[open_ring(r) for r in parcel.footprints] if parcel.footprints else []
     if not rings:
         x,y=parcel.x+parcel.width/2,parcel.y+parcel.height/2
         w,d=parcel.width*.88,parcel.height*.88
-        buf.quads(box_quads(parcel.x,parcel.y,0,parcel.x+parcel.width,parcel.y+parcel.height,2),'#777c80')
+        buf.quads(box_quads(parcel.x,parcel.y,elevation,parcel.x+parcel.width,parcel.y+parcel.height,elevation+2),'#777c80')
         rings=[[(x-w/2,y-d/2),(x+w/2,y-d/2),(x+w/2,y+d/2),(x-w/2,y+d/2)]]
     height=min(48,12+4*sqrt(max(1,b.residents+b.jobs)/4))
     building=b.phase in (BuildablePhase.PLANNING,BuildablePhase.UNDER_CONSTRUCTION)
@@ -106,18 +115,18 @@ def _building(buf,b):
         daylight = _wall_daylight(ring)
         for low,high,color in [(0,2,'#777c80'),(2,top,b.color),*(([(top,top+2,'#454b52')]) if not building else [])]:
             if high<=low:continue
-            walls, faces = prism_geometry(ring, low, high)
+            walls, faces = prism_geometry(ring, elevation+low, elevation+high)
             r, g, b_channel, _ = panda_rgba(color)
             for wall, gain in zip(walls, daylight):
                 buf.quads([wall], (r*gain, g*gain, b_channel*gain))
             buf.faces(faces, color)
         if building:
-            for x,y in ring:buf.line([(x,y,2),(x,y,2+height)],'#ffb000')
-            buf.line([(x,y,2+height) for x,y in ring],'#ffb000',True)
+            for x,y in ring:buf.line([(x,y,elevation+2),(x,y,elevation+2+height)],'#ffb000')
+            buf.line([(x,y,elevation+2+height) for x,y in ring],'#ffb000',True)
         elif not parcel.footprints:
             # Keep the original facade detail, compiled once with the building.
             columns=max(1,min(5,int(w//24)));ww=min(5,w/(columns*2.5));wh=min(5,height/6)
-            for z in (2+height*.38,2+height*.72):
+            for z in (elevation+2+height*.38,elevation+2+height*.72):
                 for column in range(columns):
                     wx=x+(column-(columns-1)/2)*w/(columns+1)
                     for wy in (y-d/2-.15,y+d/2+.15):
@@ -144,60 +153,173 @@ def _tree(buf,index,x,y):
              Palette.TREE_CANOPY if tier%2 or not redwood else Palette.TREE_OUTLINE)
 
 
+def roundabout_trim_meshes(junction):
+    """Batch the approach curves and island stones by material."""
+    materials = {}
+    for rows in roundabout_corners(junction, approach_curb=0):
+        for column, color in ((0, Palette.ROAD_SURFACE), (1, Palette.ROAD_EDGE)):
+            batch = materials.setdefault(color, [])
+            # A small offset covers the former sharp corner at the road seam.
+            for a, b in zip(rows, rows[1:]):
+                quad = (a[column], a[column+1], b[column+1], b[column])
+                batch.append(tuple((x, y, z + .055) for x, y, z in quad))
+    for i, stone in enumerate(island_pavers(junction)):
+        color = Palette.ROUNDABOUT_PAVERS[i % len(Palette.ROUNDABOUT_PAVERS)]
+        materials.setdefault(color, []).append(stone)
+    return materials.items()
+
+
+def _stop_sign(buf, position, right, z):
+    """A raised octagonal sign with a reflective border and driver-facing lettering."""
+    x, y = position
+    rx, ry = right
+    buf.quads(box_quads(x-.11, y-.11, z, x+.11, y+.11, z+5.6), "#a6adb0")
+    def point(u, v, depth=0):
+        return (x-u*rx-depth*ry, y-u*ry+depth*rx, z+7+v)
+    for radius, depth, color in ((1.55, 0, Palette.WHITE), (1.42, .04, Palette.STOP_RED)):
+        rim = [point(radius*cos((i+.5)*pi/4), radius*sin((i+.5)*pi/4), depth)
+               for i in range(8)]
+        buf.faces([(point(0, 0, depth), a, b) for a, b in zip(rim, rim[1:]+rim[:1])], color)
+    letters = [[(1,.88),(.8,1),(.18,1),(0,.88),(0,.62),(.18,.52),(.8,.48),(1,.36),(1,.12),(.8,0),(.15,0),(0,.12)],
+               [(0,1),(1,1),(.5,1),(.5,0)],
+               [(0,.16),(0,.84),(.2,1),(.8,1),(1,.84),(1,.16),(.8,0),(.2,0),(0,.16)],
+               [(0,0),(0,1),(1,1),(1,.5),(0,.5)]]
+    for i, path in enumerate(letters):
+        for (u,v), (w,h) in zip(path,path[1:]):
+            u, w = -1.05+.55*i+.4*u, -1.05+.55*i+.4*w
+            v, h = (v-.5)*.72, (h-.5)*.72
+            length = hypot(w-u,h-v)
+            nx, ny = -(h-v)*.045/length, (w-u)*.045/length
+            buf.quads([(point(u+nx,v+ny,.065), point(w+nx,h+ny,.065),
+                        point(w-nx,h-ny,.065), point(u-nx,v-ny,.065))], Palette.WHITE)
+
+
 def compile_city(city):
     """Return owned contiguous triangle/line buffers, each row XYZ + RGBA."""
     buf=GeometryBuffer()
-    buf.quads([((0,0,-.5),(city.width,0,-.5),(city.width,city.height,-.5),(0,city.height,-.5))],city.terrain.grass_color)
+    left, bottom, right, top = 0., 0., city.width, city.height
     for road in city.roads:
-        decks=road_deck_quads(road);buf.quads(decks,Palette.ROAD_SURFACE)
+        margin = max(road.width, 64)
+        for x, y in road.centerline:
+            left, bottom = min(left, x-margin), min(bottom, y-margin)
+            right, top = max(right, x+margin), max(top, y+margin)
+    buf.quads([((left,bottom,-.5),(right,bottom,-.5),(right,top,-.5),(left,top,-.5))],
+              city.terrain.grass_color)
+    junctions_by_road = {}
+    roundabouts_by_road = {}
+    for junction in city.intersections:
+        for approach in junction.connected_roads:
+            junctions_by_road.setdefault(approach.id, []).append(junction)
+        if junction.kind is IntersectionKind.ROUNDABOUT:
+            for approach in junction.connected_roads:
+                roundabouts_by_road.setdefault(approach.id, []).append(junction)
+    decks_by_road = {}
+    for road in city.roads:
+        decks = decks_by_road[road.id] = road_deck_quads(road)
         sides=[]
         for a,b,c,d in decks:
             sides.extend([(a,d,(d[0],d[1],d[2]-2),(a[0],a[1],a[2]-2)),
                           (b,c,(c[0],c[1],c[2]-2),(b[0],b[1],b[2]-2))])
-        buf.quads(sides,Palette.ROAD_EDGE)
+        if road.id in roundabouts_by_road:
+            for quads, color in ((decks, Palette.ROAD_SURFACE), (sides, Palette.ROAD_EDGE)):
+                faces = roundabout_approach_faces(
+                    quads, roundabouts_by_road[road.id], side_walls=quads is sides,
+                )
+                buf.faces(faces, color)
+        else:
+            buf.quads(decks, Palette.ROAD_SURFACE)
+            buf.quads(sides, Palette.ROAD_EDGE)
         for i,(a,b) in enumerate(zip(road.centerline,road.centerline[1:])):
             for f in ((.25,.75) if dist(a,b)>=40 else (.5,)):
                 h=road.elevations[i]+f*(road.elevations[i+1]-road.elevations[i])
                 if h>=6:
                     x,y=a[0]+f*(b[0]-a[0]),a[1]+f*(b[1]-a[1])
-                    buf.quads(box_quads(x-2.5,y-2.5,0,x+2.5,y+2.5,h),Palette.ROAD_EDGE)
-        if road.forward_lane_count and road.reverse_lane_count:
-            for run in road_divider_runs(road,city.intersections):
-                buf.line([(x,y,z+.2) for x,y,z in run],Palette.ROAD_DIVIDER)
+                    buf.quads(box_quads(x-2.5,y-2.5,0,x+2.5,y+2.5,h-2),Palette.ROAD_EDGE)
+        for opposing, run in lane_marking_runs(road, junctions_by_road.get(road.id, ())):
+            buf.stroke([(x,y,z+.2) for x,y,z in run],
+                       Palette.ROAD_DIVIDER if opposing else Palette.ROAD_MARKING,
+                       .45, () if opposing else (10,20))
     for junction in city.intersections:
         if junction.kind is IntersectionKind.ROUNDABOUT:
             for quads,color in zip(roundabout_deck_quads(junction),
-                [Palette.ROAD_SURFACE,Palette.ROUNDABOUT_APRON,Palette.ROUNDABOUT_ISLAND]):buf.quads(quads,color)
+                [Palette.ROAD_SURFACE,Palette.ROAD_EDGE,Palette.ROUNDABOUT_ISLAND]):buf.quads(quads,color)
+            for color, quads in roundabout_trim_meshes(junction):
+                buf.quads(quads, color)
+            for shade, face in island_planting(junction):
+                buf.faces([face], Palette.SHRUB_FOLIAGE[shade])
         elif junction.kind is not IntersectionKind.CUL_DE_SAC and junction.connected_roads:
-            buf.disc(*junction.position,junction.elevation+.03,junction.radius,Palette.ROAD_SURFACE)
+            corners = [(*p, junction.elevation + .03) for p in junction_surface(junction)]
+            buf.faces([(corners[0], a, b) for a, b in zip(corners[1:], corners[2:])], Palette.ROAD_SURFACE)
         if junction.kind is IntersectionKind.ROUNDABOUT:
-            from roundabouts import yield_mark
-            from mobility import road_output_node
-            graph=city.mobility.layers['vehicles'].graph
-            for port in junction.incoming_ports():
-                entry=next((t.edge.value for t in graph.transitions_from(road_output_node(port))
-                            if getattr(t.edge.value,'roundabout_role','')=='entry'),None)
-                if entry is None:continue
-                p,h=yield_mark(entry);side=(-h[1],h[0]);half=port.width/2
-                buf.stroke([(p[0]-side[0]*half,p[1]-side[1]*half,junction.elevation+.12),
-                            (p[0]+side[0]*half,p[1]+side[1]*half,junction.elevation+.12)],Palette.ROAD_MARKING,2,(3,3))
-        for port in {c.source_output for c in junction.lane_connections if c.control.kind.value=='stop'}:
-            sx,sy=-port.heading[1]*port.width/2,port.heading[0]*port.width/2
-            x,y=port.position
-            buf.stroke([(x-sx,y-sy,junction.elevation+.12),(x+sx,y+sy,junction.elevation+.12)],Palette.ROAD_MARKING,2)
+            from roundabouts import entry_markings
+            graph = city.mobility.layers['vehicles'].graph
+            paint_height = roundabout_deck_height(junction) + .12
+            for kind, points in entry_markings(junction, graph):
+                approach = min(junction.connected_roads, key=lambda road: road.distance_to(points[0]))
+                vertices = [(*p, (approach.elevation_at(p) + .12
+                                  if dist(p, junction.position) > junction.radius else paint_height))
+                            for p in points]
+                if kind == "splitter":
+                    buf.faces([(vertices[0], a, b) for a, b in zip(vertices[1:], vertices[2:])],
+                              Palette.ROAD_DIVIDER)
+                else:
+                    buf.faces([vertices], Palette.ROAD_MARKING)
+        if transition := width_transition(junction):
+            deck, stripes = transition
+            def raised(p, offset):
+                road = min(junction.connected_roads,key=lambda r:r.distance_to(p))
+                return (*p,road.elevation_at(p)+offset)
+            buf.quads([[raised(p,.25) for p in quad] for quad in deck],Palette.ROAD_SURFACE)
+            for opposing, stripe in stripes:
+                buf.stroke([raised(p,.28) for p in stripe],
+                           Palette.ROAD_DIVIDER if opposing else Palette.ROAD_MARKING,
+                           .5, () if opposing else (4,6))
+        for bar, sign, right, z in stop_approaches(junction):
+            if junction.show_markings:
+                buf.stroke([(*p, z+.12) for p in bar], Palette.ROAD_MARKING, 1.5)
+            _stop_sign(buf, sign, right, z)
     for bulb in city.cul_de_sacs:
         pavement,curb=cul_de_sac_deck_quads(bulb)
         buf.quads(pavement,Palette.ROAD_SURFACE)
         buf.quads(curb,Palette.ROAD_EDGE)
     for road in city.roads:
+        for arrow in right_turn_arrows(road):
+            buf.stroke([(*p,road.elevation_at(p)+.32) for p in arrow],Palette.ROAD_MARKING,1.15)
         if road.phase is BuildablePhase.DEMOLISHING:
             buf.stroke([(*p,road.elevation_at(p)+.15) for p in road.centerline],
                        '#ffb000',max(2,road.width/3),(5,4))
+    roads = {r.id: r for r in city.roads}
     for lot in city.parking_lots:
-        for surface in lot.driveway_surfaces+([lot.surface] if lot.surface else []):
-            _,triangles=prism_geometry(surface,.04,.05);buf.faces(triangles,'#606568')
-        for space in lot.spaces:buf.line([(x,y,.08) for x,y in space.corners],'#e9e2c7',True)
-    for building in city.buildings:_building(buf,building)
+        road = roads.get(lot.road_id)
+        if frontage := lot.curb_frontage(road):
+            pavement, rim, stripes = frontage
+            def on_deck(p, offset):
+                return (*p, road.elevation_at(p)+offset)
+            _, faces = prism_geometry(pavement, .01, .035)
+            buf.faces([tuple(on_deck((x,y),z) for x,y,z in face) for face in faces],
+                      Palette.ROAD_SURFACE)
+            buf.stroke([on_deck(p,.08) for p in rim], Palette.ROAD_EDGE, .6)
+            for stripe in stripes:
+                buf.stroke([on_deck(p,.07) for p in stripe], Palette.ROAD_MARKING, .35)
+            continue
+        driveway = visible_driveway_surfaces(lot, decks_by_road.get(lot.road_id, ()))
+        # Each clipped driveway piece is convex, including thin slivers at bends.
+        for piece in driveway:
+            verts = [(*p, lot.elevation+.045) for p in piece]
+            buf.faces([(verts[0], a, b) for a, b in zip(verts[1:], verts[2:])], '#606568')
+        if lot.surface:
+            _, triangles = prism_geometry(lot.surface, lot.elevation+.035, lot.elevation+.045)
+            buf.faces(triangles, '#606568')
+        for space in lot.spaces:
+            if lot.inferred and ':home:' in space.id:
+                continue
+            corners = space.corners
+            # Leave the aisle end of each stall open.
+            for a,b in ((corners[0],corners[1]),(corners[3],corners[2])):
+                buf.stroke([(*a,lot.elevation+.09),(*b,lot.elevation+.09)],Palette.ROAD_MARKING,.34)
+    lot_heights = {lot.id: lot.elevation for lot in city.parking_lots}
+    for building in city.buildings:
+        _building(buf, building, lot_heights.get(building.parking_lot_id, 0))
     for i,(x,y) in enumerate(city.terrain.trees):_tree(buf,i,x,y)
     for x,y in land_port_positions(city):
         for dy in (-14,14):buf.line([(x+12,y+dy,.5),(x+12,y+dy,34)],'#ffd166')

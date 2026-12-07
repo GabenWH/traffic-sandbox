@@ -51,11 +51,20 @@ CREATE TABLE map_lane (
     PRIMARY KEY(road_id,direction,lane_index), UNIQUE(road_id,ordinal)
 ) STRICT;
 
+CREATE TABLE map_lot_elevation (
+    lot_id TEXT PRIMARY KEY REFERENCES map_parking_lot(id), elevation REAL NOT NULL CHECK(elevation>=0)
+) STRICT;
+CREATE TABLE map_right_only_lane (
+    lane_id TEXT PRIMARY KEY REFERENCES map_lane(id)
+) STRICT;
 CREATE TABLE map_intersection (
     id TEXT PRIMARY KEY, ordinal INTEGER NOT NULL UNIQUE CHECK(ordinal>=0), kind TEXT NOT NULL,
     x REAL NOT NULL, y REAL NOT NULL, elevation REAL NOT NULL, radius_override REAL,
     roundabout_ring_radius REAL, roundabout_island_radius REAL, roundabout_outer_band_width REAL,
     signalized INTEGER NOT NULL CHECK(signalized IN (0,1))
+) STRICT;
+CREATE TABLE map_hidden_intersection_markings (
+    intersection_id TEXT PRIMARY KEY REFERENCES map_intersection(id)
 ) STRICT;
 CREATE TABLE map_intersection_road (
     intersection_id TEXT NOT NULL REFERENCES map_intersection(id), road_id TEXT NOT NULL REFERENCES map_road(id),
