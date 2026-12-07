@@ -84,6 +84,28 @@ class CityRuntimeTests(unittest.TestCase):
         self.assertEqual(len(runtime.residents),4)
         with self.assertRaises(ValueError):runtime.invite_household(home.id,1)
 
+    def test_large_household_retains_members_and_respects_available_capacity(self):
+        from contextlib import closing
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from city_simulation import CitySimulation
+        from world_file import read_world_file, write_world_file
+        runtime, home, *_ = neighborhood()
+        self.addCleanup(runtime.close)
+        home.residents = 11
+        runtime.sync_buildings()
+        family = runtime.invite_household(home.id, 11)
+        self.assertEqual(len(family.members), 11)
+        with self.assertRaises(ValueError):
+            runtime.invite_household(home.id, 1)
+        with TemporaryDirectory() as folder:
+            path = Path(folder)/'apartments.sqlite3'
+            write_world_file(path, world_to_dict(runtime.city, unit_system='imperial',
+                             camera_x=0,camera_y=0,camera_zoom=1))
+            with closing(CitySimulation(world_from_dict(read_world_file(path)).city_map)) as restored:
+                self.assertEqual(list(restored.households[family.id].members), list(family.members))
+                self.assertEqual(restored.vacancy(home.id), 0)
+
     def test_economy_and_housing_are_not_recalculated_on_each_frame(self):
         runtime,home,*_=neighborhood()
         runtime.invite_household(home.id,2)

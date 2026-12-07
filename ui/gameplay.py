@@ -47,8 +47,11 @@ class CityGameplayMixin:
         try:
             building=self._gameplay_building()
             if size is None:
-                size=simpledialog.askinteger('Move in household','Number of newcomers (1–4):',
-                    initialvalue=min(4,self.city_simulation.vacancy(building.id)),minvalue=1,maxvalue=4,parent=self.root)
+                available = self.city_simulation.vacancy(building.id)
+                if not available:
+                    raise ValueError('There are no housing vacancies here')
+                size=simpledialog.askinteger('Move in household',f'Number of newcomers (1–{available})',
+                    initialvalue=min(4,available),minvalue=1,maxvalue=available,parent=self.root)
             if size is None:return
             return self.city_simulation.invite_household(building.id,size,car=True)
         except ValueError as error:messagebox.showerror('Move in household',str(error),parent=self.root)

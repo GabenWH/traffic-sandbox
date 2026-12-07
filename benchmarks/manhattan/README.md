@@ -2,6 +2,8 @@
 
 Launch `python freeway_simulator.py --scenario manhattan` for residents who choose between walking and rail. See the [home-to-work benchmark](commutes/README.md). Launch `python freeway_simulator.py --scenario manhattan-replay --viewer tk` to display the MTA station-demand replay. Use `python tools/run_rail_replay.py` for a headless passenger count at 08:00, 09:00 and noon. Both commands use the same map and C++ service. The first launch builds a local SQLite map from the bundled inputs. Later launches reuse it.
 
+The [five-borough benchmark](../nyc-housing/README.md) loads the full 2020 household population and measures C++ walking and subway performance. It includes individual unit outcomes and the MTA hourly comparison.
+
 ## Geography and service
 
 The December 9, 2026 scenario uses the regular MTA subway timetable across 121 Manhattan station complexes. Trips that leave and re-enter the selected area are split into separate segments. The commuter rail layer includes LIRR service through Penn Station and Grand Central Madison, and Metro-North service through Grand Central, Harlem–125th Street and Marble Hill. Each includes the first scheduled stop beyond a selected station, so trains can enter and leave the map. Each feed keeps its own station IDs and transfer rules. The three feeds provide 8,745 dated trip segments in total. New Jersey Transit, PATH, Amtrak and surface bus schedules are outside this snapshot. [MTA schedule downloads](https://www.mta.info/developers)

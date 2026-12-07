@@ -342,7 +342,7 @@ def restore_city(city,raw):
         members=[];occupancy=Counter()
         for info in data['households']:
             info=dict(info);info['memory']=HousingMemory(**info['memory']);h=Household(**info)
-            if h.id in households or h.home not in city.sites or not h.members or len(h.members)>4:
+            if h.id in households or h.home not in city.sites or not h.members:
                 raise ValueError('Invalid saved household')
             if (not set(h.arrived) <= set(h.members) or len(set(h.arrived)) != len(h.arrived)
                     or (h.arrived and not h.moving_to)):

@@ -307,8 +307,8 @@ class CitySimulation(ServiceTown):
     def invite_household(self, home, size=4, *, car=False):
         self._settle_households(self.time)
         self._settle_economy(self.time)
-        if isinstance(size,bool) or not isinstance(size,int) or size<1 or size>4 or self.vacancy(home)<size:
-            raise ValueError('Household needs 1..4 people and a suitable housing vacancy')
+        if isinstance(size,bool) or not isinstance(size,int) or size<1 or self.vacancy(home)<size:
+            raise ValueError('Household needs at least one person and enough housing vacancies')
         hid = f'household-{self._next_household}'
         members = list(range(self._next_person, self._next_person + size))
         people = [Resident(pid, home, i < max(1, int(size*.6)), mode='bus', workplace=None)

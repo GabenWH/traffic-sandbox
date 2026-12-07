@@ -1,0 +1,61 @@
+{
+  "case": "stress",
+  "load": "sweep",
+  "housing_units": 3618635,
+  "occupied_units": 3370448,
+  "residents": 8585462,
+  "roster_seconds": 0.111,
+  "sql_seconds": 46.332,
+  "housing_peak_rss_mib": 1465.6,
+  "sql_mib": 1025.0,
+  "movement": {
+    "100": {
+      "active": 85855,
+      "spawn_s": 0.117,
+      "peak_rss_mib": 1517.5,
+      "ticks": 200,
+      "mean_ms": 1.0538,
+      "p50_ms": 0.9766,
+      "p95_ms": 1.413,
+      "p99_ms": 2.3705,
+      "max_ms": 3.0065,
+      "simulated_seconds_per_wall_second": 47.449
+    },
+    "10": {
+      "active": 858547,
+      "spawn_s": 2.377,
+      "peak_rss_mib": 1596.0,
+      "ticks": 200,
+      "mean_ms": 8.2037,
+      "p50_ms": 7.5373,
+      "p95_ms": 10.5704,
+      "p99_ms": 13.8126,
+      "max_ms": 73.1716,
+      "simulated_seconds_per_wall_second": 6.095
+    },
+    "one-per-home": {
+      "active": 3370448,
+      "spawn_s": 5.773,
+      "peak_rss_mib": 1813.3,
+      "ticks": 200,
+      "mean_ms": 33.9135,
+      "p50_ms": 32.7425,
+      "p95_ms": 41.6433,
+      "p99_ms": 52.2683,
+      "max_ms": 66.3975,
+      "simulated_seconds_per_wall_second": 1.474
+    },
+    "all": {
+      "active": 8585462,
+      "spawn_s": 12.992,
+      "peak_rss_mib": 2645.3,
+      "ticks": 200,
+      "mean_ms": 81.2876,
+      "p50_ms": 78.4915,
+      "p95_ms": 97.0209,
+      "p99_ms": 128.5512,
+      "max_ms": 140.3306,
+      "simulated_seconds_per_wall_second": 0.615
+    }
+  }
+}
