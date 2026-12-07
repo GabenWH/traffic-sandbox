@@ -8,6 +8,7 @@ struct NTConnection {
     int intersection, control, maneuver, role, target;
     double hx, hy, px, py;
 };
+struct NTRailPose { int trip, load, color, car; double x, y, hx, hy, z, grade; };
 struct NTPoint { double x, y; };
 // Pedestrian-only paths and active walkers share the same native clock as cars.
 struct NTPedestrianState { int id, lane, waiting; double distance, x, y, hx, hy; };
@@ -100,6 +101,8 @@ int nt_step(void*, double);
 int nt_pedestrian_lane(void*, const NTPoint*, int, double);
 int nt_pedestrian_spawn(void*, int, int, double);
 int nt_pedestrian_place(void*, int, double, int);
+double nt_walk_free_interval(void*, double);
+int nt_walk_free_step(void*, double);
 int nt_pedestrian_count(void*);
 int nt_pedestrian_waits(void*);
 const NTPedestrianState* nt_pedestrian_states(void*, int*);
@@ -136,5 +139,6 @@ void nt_routing_graph_destroy(void*);
 void* nt_routing_tree(void*, const int*, const double*, int, const double*, int);
 void nt_routing_tree_destroy(void*);
 int nt_routing_path(void*, const int*, const double*, int, int*, int, int*, int*, double*);
+int nt_routing_distances(void*, double*, int);
 int nt_routing_cost(void*, const int*, const double*, int, double*);
 }

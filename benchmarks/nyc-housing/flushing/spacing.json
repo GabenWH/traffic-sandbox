@@ -1,0 +1,8 @@
+{
+  "frames": 240,
+  "unique_walkers": 607,
+  "raw_pair_frames_under_three_feet": 16136,
+  "adjusted_pair_frames_under_three_feet": 0,
+  "minimum_center_spacing_ft": 3.00902608352674,
+  "walkers_requiring_extra_separation": 109
+}

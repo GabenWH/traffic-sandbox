@@ -1,0 +1,216 @@
+{
+  "case": "commute",
+  "load": "08:00\u201309:00",
+  "housing_units": 3618635,
+  "occupied_units": 3370448,
+  "residents": 8585462,
+  "roster_seconds": 0.091,
+  "sql_seconds": 45.226,
+  "housing_peak_rss_mib": 1465.7,
+  "sql_mib": 1025.0,
+  "compile_live_lanes_s": 5.878,
+  "requested_commutes": 651290,
+  "jobs_with_both_ends_in_nyc": 2853194,
+  "no_available_resident": 5854,
+  "no_route": 31109,
+  "scheduled_individuals": 614327,
+  "chose_rail": 535651,
+  "chose_walk": 78676,
+  "registered_entries": 535651,
+  "arrived_at_work": 614327,
+  "final": {
+    "entered": 535651,
+    "waiting": 0,
+    "aboard": 0,
+    "completed": 535651,
+    "unserved": 0,
+    "boards": 1153353,
+    "transfers": 617702,
+    "builds": 440
+  },
+  "end_second": 50887,
+  "measured": {
+    "ticks": 72000,
+    "mean_ms": 7.3383,
+    "p50_ms": 7.4512,
+    "p95_ms": 11.2791,
+    "p99_ms": 16.7343,
+    "max_ms": 240.4032,
+    "simulated_seconds_per_wall_second": 6.814
+  },
+  "peak_walkers_in_measured_hour": 174231,
+  "peak_walkers_including_drain": 174231,
+  "peak_aboard_including_drain": 185514,
+  "peak_queue_including_drain": 79559,
+  "five_minute_samples": [
+    {
+      "service_second": 29100,
+      "walkers": 62083,
+      "aboard": 1012,
+      "timings": {
+        "ticks": 6000,
+        "mean_ms": 2.3053,
+        "p50_ms": 1.729,
+        "p95_ms": 9.7314,
+        "p99_ms": 14.509,
+        "max_ms": 31.8788,
+        "simulated_seconds_per_wall_second": 21.689
+      }
+    },
+    {
+      "service_second": 29400,
+      "walkers": 101987,
+      "aboard": 14182,
+      "timings": {
+        "ticks": 6000,
+        "mean_ms": 4.505,
+        "p50_ms": 4.2301,
+        "p95_ms": 6.6023,
+        "p99_ms": 12.5715,
+        "max_ms": 81.913,
+        "simulated_seconds_per_wall_second": 11.099
+      }
+    },
+    {
+      "service_second": 29700,
+      "walkers": 125512,
+      "aboard": 43773,
+      "timings": {
+        "ticks": 6000,
+        "mean_ms": 5.5679,
+        "p50_ms": 5.3468,
+        "p95_ms": 6.8764,
+        "p99_ms": 9.9587,
+        "max_ms": 78.7534,
+        "simulated_seconds_per_wall_second": 8.98
+      }
+    },
+    {
+      "service_second": 30000,
+      "walkers": 143154,
+      "aboard": 79768,
+      "timings": {
+        "ticks": 6000,
+        "mean_ms": 8.2213,
+        "p50_ms": 7.3219,
+        "p95_ms": 12.3511,
+        "p99_ms": 20.2659,
+        "max_ms": 162.0078,
+        "simulated_seconds_per_wall_second": 6.082
+      }
+    },
+    {
+      "service_second": 30300,
+      "walkers": 159148,
+      "aboard": 113836,
+      "timings": {
+        "ticks": 6000,
+        "mean_ms": 7.6679,
+        "p50_ms": 7.3554,
+        "p95_ms": 9.28,
+        "p99_ms": 12.389,
+        "max_ms": 90.6405,
+        "simulated_seconds_per_wall_second": 6.521
+      }
+    },
+    {
+      "service_second": 30600,
+      "walkers": 174231,
+      "aboard": 141695,
+      "timings": {
+        "ticks": 6000,
+        "mean_ms": 8.453,
+        "p50_ms": 7.9791,
+        "p95_ms": 10.5491,
+        "p99_ms": 15.9747,
+        "max_ms": 86.5888,
+        "simulated_seconds_per_wall_second": 5.915
+      }
+    },
+    {
+      "service_second": 30900,
+      "walkers": 160524,
+      "aboard": 164777,
+      "timings": {
+        "ticks": 6000,
+        "mean_ms": 9.3928,
+        "p50_ms": 8.6221,
+        "p95_ms": 12.5768,
+        "p99_ms": 20.8485,
+        "max_ms": 240.4032,
+        "simulated_seconds_per_wall_second": 5.323
+      }
+    },
+    {
+      "service_second": 31200,
+      "walkers": 153869,
+      "aboard": 180597,
+      "timings": {
+        "ticks": 6000,
+        "mean_ms": 8.5286,
+        "p50_ms": 7.7957,
+        "p95_ms": 12.2766,
+        "p99_ms": 16.7356,
+        "max_ms": 148.4418,
+        "simulated_seconds_per_wall_second": 5.863
+      }
+    },
+    {
+      "service_second": 31500,
+      "walkers": 155156,
+      "aboard": 180554,
+      "timings": {
+        "ticks": 6000,
+        "mean_ms": 8.6123,
+        "p50_ms": 7.5879,
+        "p95_ms": 13.6209,
+        "p99_ms": 20.4306,
+        "max_ms": 129.2066,
+        "simulated_seconds_per_wall_second": 5.806
+      }
+    },
+    {
+      "service_second": 31800,
+      "walkers": 155777,
+      "aboard": 181383,
+      "timings": {
+        "ticks": 6000,
+        "mean_ms": 8.2594,
+        "p50_ms": 7.6798,
+        "p95_ms": 11.3805,
+        "p99_ms": 17.2744,
+        "max_ms": 109.2813,
+        "simulated_seconds_per_wall_second": 6.054
+      }
+    },
+    {
+      "service_second": 32100,
+      "walkers": 159007,
+      "aboard": 177606,
+      "timings": {
+        "ticks": 6000,
+        "mean_ms": 8.4709,
+        "p50_ms": 7.7384,
+        "p95_ms": 12.7991,
+        "p99_ms": 18.415,
+        "max_ms": 155.3815,
+        "simulated_seconds_per_wall_second": 5.903
+      }
+    },
+    {
+      "service_second": 32400,
+      "walkers": 159755,
+      "aboard": 179790,
+      "timings": {
+        "ticks": 6000,
+        "mean_ms": 8.075,
+        "p50_ms": 7.7105,
+        "p95_ms": 9.8041,
+        "p99_ms": 14.7136,
+        "max_ms": 96.3995,
+        "simulated_seconds_per_wall_second": 6.192
+      }
+    }
+  ],
+  "peak_rss_mib": 2014.2
+}

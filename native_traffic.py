@@ -152,6 +152,8 @@ def _library():
         'nt_step': (C.c_int, [C.c_void_p, C.c_double]),
         'nt_pedestrian_lane': (C.c_int, [C.c_void_p, C.POINTER(_Point), C.c_int, C.c_double]),
         'nt_pedestrian_spawn': (C.c_int, [C.c_void_p, C.c_int, C.c_int, C.c_double]),
+        'nt_walk_free_interval': (C.c_double, [C.c_void_p, C.c_double]),
+        'nt_walk_free_step': (C.c_int, [C.c_void_p, C.c_double]),
         'nt_pedestrian_count': (C.c_int, [C.c_void_p]),
         'nt_pedestrian_place': (C.c_int, [C.c_void_p, C.c_int, C.c_double, C.c_int]),
         'nt_pedestrian_waits': (C.c_int, [C.c_void_p]),

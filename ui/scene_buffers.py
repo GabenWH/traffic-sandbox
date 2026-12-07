@@ -194,17 +194,29 @@ def _stop_sign(buf, position, right, z):
                         point(w-nx,h-ny,.065), point(u-nx,v-ny,.065))], Palette.WHITE)
 
 
-def compile_city(city):
+def compile_city(city, *, rail_cutaway=False, show_land_ports=True):
     """Return owned contiguous triangle/line buffers, each row XYZ + RGBA."""
     buf=GeometryBuffer()
+    if rail_cutaway and getattr(city,'rail_network',None):
+        from .rail_structures import build_rail
+        build_rail(buf,city,cutaway=True)
+        return buf.arrays()
     left, bottom, right, top = 0., 0., city.width, city.height
     for road in city.roads:
         margin = max(road.width, 64)
         for x, y in road.centerline:
             left, bottom = min(left, x-margin), min(bottom, y-margin)
             right, top = max(right, x+margin), max(top, y+margin)
-    buf.quads([((left,bottom,-.5),(right,bottom,-.5),(right,top,-.5),(left,top,-.5))],
-              city.terrain.grass_color)
+    if getattr(city,'rail_network',None):
+        from .rail_layer import tracks
+        from .rail_structures import ground_with_approaches
+        for _,_,(x0,y0,x1,y1) in tracks(city):
+            left,bottom=min(left,x0-80),min(bottom,y0-80)
+            right,top=max(right,x1+80),max(top,y1+80)
+        ground_with_approaches(buf,city,(left,bottom,right,top))
+    else:
+        buf.quads([((left,bottom,-.5),(right,bottom,-.5),(right,top,-.5),(left,top,-.5))],
+                  city.terrain.grass_color)
     junctions_by_road = {}
     roundabouts_by_road = {}
     for junction in city.intersections:
@@ -321,11 +333,14 @@ def compile_city(city):
     for building in city.buildings:
         _building(buf, building, lot_heights.get(building.parking_lot_id, 0))
     for i,(x,y) in enumerate(city.terrain.trees):_tree(buf,i,x,y)
-    for x,y in land_port_positions(city):
+    for x,y in (land_port_positions(city) if show_land_ports else ()):
         for dy in (-14,14):buf.line([(x+12,y+dy,.5),(x+12,y+dy,34)],'#ffd166')
         buf.line([(x+12,y-14,34),(x+12,y+14,34)],'#ffd166')
         buf.line([(x-18,y,1),(x+5,y,1),(x-3,y-8,1)],'#ffd166')
         buf.line([(x+5,y,1),(x-3,y+8,1)],'#ffd166')
+    if getattr(city,'rail_network',None):
+        from .rail_structures import build_rail
+        build_rail(buf,city)
     return buf.arrays()
 
 

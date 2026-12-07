@@ -4,6 +4,7 @@ Decisions live on a simulated-time event queue. update() never polls buildings,
 residents or housing at the movement frequency. Geometry edits notify sync.
 """
 from collections import Counter, deque, OrderedDict
+from transit import NoTransitPath
 from dataclasses import asdict
 from types import MappingProxyType
 from math import exp, isfinite, dist,ceil
@@ -306,8 +307,8 @@ class CitySimulation(ServiceTown):
     def invite_household(self, home, size=4, *, car=False):
         self._settle_households(self.time)
         self._settle_economy(self.time)
-        if isinstance(size,bool) or not isinstance(size,int) or size<1 or size>4 or self.vacancy(home)<size:
-            raise ValueError('Household needs 1..4 people and a suitable housing vacancy')
+        if isinstance(size,bool) or not isinstance(size,int) or size<1 or self.vacancy(home)<size:
+            raise ValueError('Household needs at least one person and enough housing vacancies')
         hid = f'household-{self._next_household}'
         members = list(range(self._next_person, self._next_person + size))
         people = [Resident(pid, home, i < max(1, int(size*.6)), mode='bus', workplace=None)
@@ -404,6 +405,9 @@ class CitySimulation(ServiceTown):
         self._once(f'return:{p.id}:{day}', end, 'return_person', p.id)
 
     def travel_seconds(self, origin, destination):
+        if self.transit.rail and getattr(self,'_rail_access_time',None)!=self.transit.time:
+            self._access_times.clear()
+            self._rail_access_time=self.transit.time
         key=(tuple(origin),tuple(destination))
         if key not in self._access_times:
             try:self._access_times[key]=self.transit.journey_path(origin,destination).cost
@@ -622,6 +626,9 @@ class CitySimulation(ServiceTown):
         parking_attempt=p.mode=='car' and not (returning and p.worksite and p.id not in self.visits)
         if parking_attempt:self.fleet.last_dispatch_status=None
         try:success=self._depart(p,returning)
+        except NoTransitPath:
+            success=False
+            status='no_walk_path' if p.mode=='walk' else 'route_failed'
         except (ValueError,RuntimeError,KeyError):
             success=False
             status='inaccessible' if parking_attempt else 'route_failed'
@@ -671,7 +678,7 @@ class CitySimulation(ServiceTown):
                 if p.mode!='car' or status!='departed':limits.consume(self.time)
                 self._commute_departures+=1
             else:
-                if status in ('full','inaccessible','no_fuel'):
+                if status in ('full','inaccessible','no_fuel','no_walk_path'):
                     self.parking_trips.defer(pid,'commute',returning,reason=status)
                 else:self._pending_departures[pid]=(returning,self.time+.25)
 
@@ -783,6 +790,9 @@ class CitySimulation(ServiceTown):
             self._settle_households(self.time)
             self._settle_economy(self.time)
             self._logistics();self._wake_economy()
+        elif kind=='rail_open':
+            self.transit._advance_rail()
+            self.parking_trips.wake_network()
         elif kind=='construction':
             self.counters['construction']+=1
             self.construction.observe_arrivals(self._construction_arrivals)

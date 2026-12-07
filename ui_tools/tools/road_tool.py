@@ -371,7 +371,8 @@ class BuildTool(CanvasToolDropdown):
     name = "Build"
 
     def create_canvas_tools(self) -> list[CanvasTool]:
-        return [RoadTool(self.host), BuildingTool(self.host)]
+        from .rail_tool import RailTool
+        return [RoadTool(self.host), BuildingTool(self.host), RailTool(self.host)]
 
 
 TOOL_CLASS = BuildTool

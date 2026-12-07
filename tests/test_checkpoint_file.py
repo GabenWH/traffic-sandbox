@@ -62,9 +62,19 @@ class WorldCheckpointTests(unittest.TestCase):
                         if j.id == junction.id)
         self.assertFalse(loaded_junction().show_markings)
         with closing(sqlite3.connect(self.path)) as db:
+            rail_tables = db.execute("SELECT name FROM sqlite_schema WHERE type='table' AND "
+                                    "(name GLOB 'map_rail_*' OR name GLOB 'cp_rail_*')").fetchall()
+            for (name,) in rail_tables:
+                db.execute('DROP TABLE '+name)
             db.execute("DROP TABLE map_lot_elevation")
             db.execute("DROP TABLE map_right_only_lane")
             db.execute("DROP TABLE map_hidden_intersection_markings")
+            # This fixture started as a current checkpoint. Restore the v1
+            # resident table's original four-member constraint as well.
+            db.execute("DROP TABLE resident_relation")
+            schema=(Path(__file__).resolve().parents[1]/"household_schema.sql").read_text()
+            old="CREATE TABLE resident_relation"+schema.split("CREATE TABLE resident_relation",1)[1]
+            db.executescript(old.replace("order >= 0","order BETWEEN 0 AND 3"))
             db.execute("PRAGMA user_version=1")
             db.commit()
         self.assertTrue(loaded_junction().show_markings)

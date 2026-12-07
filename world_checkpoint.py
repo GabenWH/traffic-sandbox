@@ -11,10 +11,10 @@ from checkpoint_construction import write_construction, read_construction
 from checkpoint_transport import write_transport, read_transport
 
 APPLICATION_ID = int.from_bytes(b"TSWC", "big")
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 7
 SCHEMAS = ("gameplay_schema", "household_schema", "supply_schema", "schedule_schema",
            "riding_schema", "driver_schema", "freight_schema", "checkpoint_meta",
-           "checkpoint_map", "checkpoint_city", "checkpoint_transport", "checkpoint_construction")
+           "checkpoint_map", "checkpoint_city", "checkpoint_transport", "checkpoint_construction", "checkpoint_rail")
 SQL_ROOT = Path(__file__).resolve().parent
 
 
@@ -48,13 +48,21 @@ def _check(db):
         raise ValueError("This SQLite file is not a playable Traffic Simulator world checkpoint.")
     version = db.execute("PRAGMA user_version").fetchone()[0]
     expected = _expected_schema()
+    if version < 7:
+        expected = tuple((*row[:3], row[3].replace("member_order >= 0", "member_order BETWEEN 0 AND 3")
+                               .replace("arrival_order >= 0", "arrival_order BETWEEN 0 AND 3"))
+                         if row[1] == "resident_relation" else row for row in expected)
+    if version < 6:
+        expected = tuple(row for row in expected if row[1] not in ('map_rail_walk','cp_rail_crossing','map_rail_opening','map_rail_walk_mode'))
+    if version < 5:
+        expected = tuple(row for row in expected if not row[1].startswith(('map_rail_', 'cp_rail_')))
     if version < 4:
         expected = tuple(row for row in expected if row[1] != "map_lot_elevation")
     if version < 3:
         expected = tuple(row for row in expected if row[1] != "map_right_only_lane")
     if version == 1:
         expected = tuple(row for row in expected if row[1] != "map_hidden_intersection_markings")
-    if version not in (1, 2, 3, SCHEMA_VERSION) or _schema(db) != expected:
+    if version not in (1, 2, 3, 4, 5, 6, SCHEMA_VERSION) or _schema(db) != expected:
         raise ValueError("Unsupported or modified world checkpoint schema.")
     if db.execute("PRAGMA quick_check").fetchone()[0] != "ok":
         raise ValueError("SQLite checkpoint integrity check failed.")

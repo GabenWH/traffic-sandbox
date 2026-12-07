@@ -24,6 +24,7 @@ def _library():
         'nt_routing_tree_destroy':(None,[C.c_void_p]),
         'nt_routing_path':(C.c_int,[C.c_void_p,C.POINTER(C.c_int),C.POINTER(C.c_double),C.c_int,
                                    C.POINTER(C.c_int),C.c_int,C.POINTER(C.c_int),C.POINTER(C.c_int),C.POINTER(C.c_double)]),
+        'nt_routing_distances':(C.c_int,[C.c_void_p,C.POINTER(C.c_double),C.c_int]),
         'nt_routing_cost':(C.c_int,[C.c_void_p,C.POINTER(C.c_int),C.POINTER(C.c_double),C.c_int,C.POINTER(C.c_double)]),
     }
     for name,(result,args) in signatures.items():
@@ -63,6 +64,12 @@ class NativeRouteTree:
     def __init__(self,lib,handle,size):
         self._lib,self._handle,self._size=lib,handle,size
         self._release=finalize(self,lib.nt_routing_tree_destroy,handle)
+
+    def distances(self):
+        values = np.empty(self._size,dtype=np.float64)
+        if self._lib.nt_routing_distances(self._handle,values.ctypes.data_as(C.POINTER(C.c_double)),len(values))<0:
+            raise ValueError(self._lib.nt_error().decode())
+        return values
 
     def cost(self,origins):
         """Read shared distances without allocating/reconstructing an edge path."""
