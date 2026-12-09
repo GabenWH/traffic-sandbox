@@ -18,11 +18,13 @@ def parse_args(argv=None):
     world = parser.add_mutually_exclusive_group()
     world.add_argument('--open-map', type=Path, metavar='PATH',
                        help='Open a saved SQLite or JSON map at startup')
-    world.add_argument('--scenario', choices=('arcata', 'owned'),
-                       help='Generate an Arcata or owned-car workday and display it')
+    world.add_argument('--scenario', choices=('arcata', 'owned', 'nyc-parcels'),
+                       help='Open an Arcata or owned-car workday, or the NYC visual gallery')
     parser.add_argument('--households', type=int, metavar='N',
                         help='Number of households in a generated scenario (default: 16000)')
     options = parser.parse_args(argv)
+    if options.scenario == 'nyc-parcels' and (options.households is not None or options.viewer == 'tk' or options.inspect_sql):
+        parser.error('nyc-parcels opens a static Panda3D gallery and uses its saved survey')
     if options.households is not None and (not options.scenario or options.households < 1):
         parser.error('--households requires --scenario and a positive count')
     if options.households is None:
@@ -66,6 +68,9 @@ def install_scenario(game, scenario, households):
 
 def main(argv=None):
     options = parse_args(argv)
+    if options.scenario == 'nyc-parcels':
+        from nyc_city_preview import main as open_nyc
+        return open_nyc()
     if options.open_map is not None and not options.open_map.is_file():
         raise SystemExit(f"Could not open map {options.open_map}: expected an existing file")
     app = tk.Tk()

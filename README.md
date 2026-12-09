@@ -18,6 +18,11 @@ python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 ```
 
+Open the SQL-backed New York City visual map with `python3 nyc_city_preview.py` or
+`python3 freeway_simulator.py --scenario nyc-parcels`. It includes five neighborhood
+views, the East River waterfront and mapped subway entrances. See the
+[gallery controls, data sources and native setup](docs/NYC_VISUAL_MAP.md).
+
 Start with the Tk map to run without the Panda3D C++ SDK:
 
 ```bash
