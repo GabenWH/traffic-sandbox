@@ -1,6 +1,6 @@
 """Headless matched service timing. Measurements finish the complete tick before stopping its clock."""
 import argparse
-from crossings import enable
+from crossings import enable, fleet_path
 import ctypes as C
 import hashlib
 import json
@@ -24,6 +24,7 @@ def run(pack,mode,ticks,warm,viewer=None):
     h=np.asarray([ns,n,route_base,adj_base,offers_base,active_base,na,*pack.get("watch",[-1,-1])],dtype='i4')
     arrays=[np.concatenate((rows.ravel(),routes,adj,offers,active,pack.get("alternatives",np.full((len(routes),2),-1,dtype="i4")).ravel())),cars,
           np.zeros((ns,10),'i4'),np.zeros(n*8+(n+30)//31+512 if mode=='metal' else n*8,'i4'),np.zeros(40,'i4'),np.zeros(LIMIT*6+12*(ticks+warm),'i4')]
+    arrays[4][36]=pack.get("bus_count",0)
     arrays[4][3]=np.count_nonzero(cars[:,0]<0)
     read_bytes = 0
     setup = read_ms = None
@@ -60,7 +61,7 @@ def run(pack,mode,ticks,warm,viewer=None):
     traces=arrays[5][LIMIT*6:].reshape(-1,12);assert np.all(traces[:,1]+traces[:,2]-traces[:,3]==n-arrays[4][3]+stats[0]-stats[1])
     assert np.count_nonzero(cars[:,0]>=0)==traces[-1,1]
     during=events[events[:,0]>=warm];timed=traces[warm:]
-    data=dict(pedestrians=bool(pack.get("pedestrians")),renderer=renderer,setup_ms=setup,readback_ms=read_ms,readback_bytes=int(read_bytes),upload_bytes=sum(x.nbytes for x in arrays) if mode!='scalar' else 0,
+    data=dict(reviewed=bool(pack.get('reviewed')),manhattan="signal_lanes" in pack,pedestrians=bool(pack.get("pedestrians")),renderer=renderer,setup_ms=setup,readback_ms=read_ms,readback_bytes=int(read_bytes),upload_bytes=sum(x.nbytes for x in arrays) if mode!='scalar' else 0,
       p_ms=pctls(latency),submission_ms=pctls(submission),sync_ms=pctls(fences),total_service_s=float(np.sum(latency))/1e9,
       motion_min=int(timed[:,0].min()),active_min=int(timed[:,1].min()),active_peak=int(timed[:,1].max()),active_end=int(timed[-1,1]),
       stopped_end=int(timed[-1,4]),stopped_median=float(np.median(timed[:,4])),completed=int(np.count_nonzero(during[:,2]==-2)),refilled=int(np.count_nonzero(during[:,2]==-1)),
@@ -72,15 +73,25 @@ def pctls(ns):
     return dict(zip(('p50','p95','p99'),(np.percentile(ns,[50,95,99])/1e6).tolist()))
 if __name__=='__main__':
     cli = argparse.ArgumentParser()
+    cli.add_argument('--transit-roads',action='store_true',help='Replay bus and crossing inputs without the renderer or rail service')
     cli.add_argument('--no-crossings',action='store_true',help='Disable pedestrian demand')
     cli.add_argument('--fleet', type=int, choices=(8000,200000), default=8000)
     cli.add_argument('--mode',choices=('scalar','metal','baseline'),required=True);cli.add_argument('--ticks',type=int,default=1600);cli.add_argument('--warmup',type=int,default=20);cli.add_argument('--trials',type=int,default=3);cli.add_argument('--output',type=Path,required=True);args=cli.parse_args()
     args.output.mkdir(parents=True,exist_ok=True)
     if min(args.ticks,args.trials) < 1 or args.warmup < 0 or (args.ticks+args.warmup+1)*args.fleet >= 2**31-1:
         cli.error('Invalid tick count or trial count, or junction key would overflow')
-    with np.load('build/pack.npz' if args.fleet == 8000 else 'build/nyc-200k.npz') as p:
+    with np.load('build/pack.npz' if args.fleet == 8000 else fleet_path()) as p:
         pk={k:p[k] for k in p.files}
-    if not args.no_crossings:
+    if args.transit_roads:
+        if args.fleet!=200000:
+            cli.error('--transit-roads requires --fleet 200000')
+        from multimodal import Walks, attach_buses
+        attach_buses(pk)
+        if not args.no_crossings:
+            Walks(pk)
+        if (args.ticks+args.warmup+1)*len(pk['cars'])>=2**31-1:
+            cli.error('Junction key would overflow')
+    elif not args.no_crossings:
         enable(pk)
     for i in range(args.trials):
         result,ev,tr,lat,cars=run(pk,args.mode,args.ticks,args.warmup)

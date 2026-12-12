@@ -1,0 +1,53 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manhattan • Turn comparisons</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f6;color:#162e40;font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{background:#102536;color:white;padding:15px 4vw;display:flex;align-items:center;gap:14px;flex-wrap:wrap}header b{font-size:18px;letter-spacing:-.4px}header span{color:#abbdc9}
+main{width:min(1140px,94vw);margin:0 auto 35px}nav,.head,.cap,.legend{display:flex;align-items:center;gap:10px}
+nav{margin:16px 0;flex-wrap:wrap}select,button{font:inherit;color:inherit;border:1px solid #cdd6db;border-radius:8px;background:white;padding:8px 12px;cursor:pointer}
+button:hover{border-color:#029e83}select{min-width:0;max-width:100%;flex:1}button[aria-pressed=true]{background:#156454;color:white}
+article{background:white;border-radius:15px;border:1px solid #dfe5e9;padding:22px;--ink:#00785d;--accent:#59edbe;--shade:#e0f6ef}
+.Hold{--ink:#94580c;--accent:#ffd17c;--shade:#fff3d7}
+.head{font-size:13px;font-weight:600;letter-spacing:1.2px;color:#617482;justify-content:space-between}a{color:#37657b;letter-spacing:0;text-decoration:none}
+h2{font-size:clamp(20px,2.4vw,29px);margin:5px 0 16px;letter-spacing:-.6px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}section{overflow:hidden;background:#112737;border-radius:10px;color:#f0f5f7}
+.cap{padding:12px 15px;justify-content:space-between;background:#1a3344;font-size:14px}
+.cap b{color:#ff9c8d;text-transform:uppercase;letter-spacing:1.2px;font-size:12px}section+section b{color:var(--accent)}
+.cap span{font-size:13px;color:#d1dde3}
+svg{display:block;width:100%;background-image:radial-gradient(#294353 1px,transparent 1px);background-size:17px 17px}
+svg text{font-weight:650;text-anchor:middle;dominant-baseline:middle;fill:#fff;paint-order:stroke;stroke:#112737;stroke-width:3.6;stroke-linejoin:round}
+h3{font-size:15px;margin:0;padding:12px 15px;background:#1a3344;font-weight:550}
+.summary{display:flex;align-items:baseline;gap:12px;margin-top:18px}.summary b{flex:none;background:var(--shade);color:var(--ink);padding:5px 9px;font-size:13px;border-radius:6px}.summary p{margin:0}
+.note{margin:12px 0 0;color:#536c7b;font-style:italic}.note:before{content:"Review note   ";font-style:normal;font-weight:600;color:#335367}
+footer{font-size:12px;color:#657987;margin-top:14px}article+article{display:none}
+.legend{flex-wrap:wrap;margin:15px 0;font-size:13px;color:#496174;gap:18px}.legend i{display:inline-block;width:16px;height:4px;margin:0 6px 3px 0;border-radius:2px}
+.muted .other{opacity:.15}details{font-size:14px;color:#415f6e}summary{cursor:pointer}
+@media(max-width:720px){.pair{grid-template-columns:1fr}nav select{flex-basis:100%}.summary{display:block}.summary p{margin-top:10px}article{padding:12px}}
+@page{size:landscape;margin:10mm}
+@media print{body{background:white;print-color-adjust:exact;-webkit-print-color-adjust:exact}main{width:100%;margin:0}header,nav,.legend,details{display:none}article{display:block!important;break-after:page;border:0;padding:0}article:last-of-type{break-after:auto}.pair{grid-template-columns:1fr 1fr}svg{max-height:80mm}.head a{pointer-events:none}h2{font-size:23px}}
+</style>
+<header><b>Manhattan / Intersection lab</b><span>First-pass generation · 25 comparisons</span></header>
+<main>
+<nav><button id="prev" aria-label="Previous junction">←</button><select id="picker" aria-label="Select a junction"></select><button id="next" aria-label="Next junction">→</button><button id="dim" aria-pressed="false">Dim other turns</button><button onclick="window.print()">Print all</button></nav>
+<!--CASES-->
+<div class="legend"><span><i style="background:#ff8472"></i>Original issue</span><span><i style="background:#19b58a"></i>Proposed change</span><span><i style="background:#e1a033"></i>Needs confirmation</span><span><i style="background:#95aab8"></i>Other paths</span></div>
+<details><summary>How the comparisons were generated</summary>
+<p>Both views use the reviewer's original bearings, lane order and standard arm lengths. The original view redraws its cubic paths. Arrows give lane direction. Short dashed stubs indicate a lane without a matching connection. The proposed view tests alternative connections, refits narrow curves or changes the review classification. An amber dashed curve is a hypothesis only.</p>
+<p>These proposals use the 24 exported reviews plus the Holland Tunnel example. Uncertain cases keep their recorded links. Radii are expressed in drawn lane widths because the diagram is schematic. The road network, signals and GPU routes are unchanged. New links still need source verification, vehicle clearance checks, conflict checks and a traffic replay.</p>
+</details></main>
+<script>
+const cards=[...document.querySelectorAll('article')],pick=document.querySelector('select')
+cards.forEach((c,i)=>pick.add(new Option(String(i+1).padStart(2,'0')+'   '+c.querySelector('h2').textContent+'  ·  '+c.querySelector('.summary b').textContent,c.id)))
+function show(i){
+ i=(i+cards.length)%cards.length
+ cards.forEach((c,k)=>c.style.display=k===i?'block':'none')
+ pick.selectedIndex=i
+ try{history.replaceState(null,'','#'+cards[i].id)}catch{}
+}
+pick.onchange=()=>show(pick.selectedIndex)
+document.querySelector('#prev').onclick=()=>show(pick.selectedIndex-1)
+document.querySelector('#next').onclick=()=>show(pick.selectedIndex+1)
+document.querySelector('#dim').onclick=function(){this.setAttribute('aria-pressed',document.body.classList.toggle('muted'))}
+document.onkeydown=e=>{if(e.target===pick)return;if(e.key==='ArrowLeft')show(pick.selectedIndex-1);if(e.key==='ArrowRight')show(pick.selectedIndex+1)}
+show(Math.max(0,cards.findIndex(c=>c.id===location.hash.slice(1))))
+</script></html>

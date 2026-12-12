@@ -26,6 +26,22 @@ def fixture(lengths, movements, routes, positions):
 
 
 class Clearance(unittest.TestCase):
+    def test_bus_dwell_and_following_clearance(self):
+        data = fixture([200], [], [[0],[0]], [100,67])
+        cars = np.pad(data['cars'],((0,0),(0,4)))
+        cars[:,8] = -1
+        cars[0,7] = -1
+        cars[0,10] = 1
+        cars[1,2] = 469
+        data['cars'] = cars
+        data['alternatives'][0] = [100*256,10]
+        *_, stopped = run(data,'scalar',11,0)
+        self.assertEqual(stopped[0,1],100*256)
+        self.assertEqual(stopped[1,1],int(67.5*256))
+        _,events,_,_,moving = run(data,'scalar',12,0)
+        self.assertGreater(moving[0,1],stopped[0,1])
+        self.assertEqual(events.tolist(),[[0,0,-6,0,0,100*256]])
+
     def test_crossing_heat_slows_stops_and_releases(self):
         data = fixture([200,200], [(0,1)], [[0,2,1]], [198])
         data['cars'][0,2] = 469
@@ -36,6 +52,33 @@ class Clearance(unittest.TestCase):
         data['rows'][0,4] = 3
         events = run(data,'scalar',24,0)[1]
         self.assertEqual(events[:,0].tolist(), [20])
+
+    def test_right_turn_carries_speed_across_both_boundaries(self):
+        data = fixture([200,200], [(0,1)], [[0,2,1]], [199])
+        data['rows'][2,7] = 2
+        data['cars'][0,2] = 469
+        for tick in (1,8):
+            car = run(data,'scalar',tick,0)[-1][0]
+            self.assertEqual(car[2],469)
+            self.assertEqual(car[1],tick*469-(256 if tick==1 else 13*256))
+
+    def test_green_queue_follows_without_second_stop(self):
+        data = fixture([200,500], [(0,1)], [[0,2,1]]*3, [200,180,160])
+        data['rows'][2,7] = 2
+        data['rows'][2,12] = 2
+        data['rows'][2,4:7] = [500,10,450]
+        class Trace:
+            def render_cpu(self, advance, cars, pack, count):
+                self.frames = []
+                for tick in range(count):
+                    advance(tick)
+                    self.frames.append(cars.copy())
+        trace = Trace()
+        events = run(data,'scalar',210,0,trace)[1]
+        self.assertEqual(events[:,1].tolist(),[0,1,2])
+        self.assertEqual(events[0,0],10)
+        for speeds in np.array(trace.frames)[:,:,2].T:
+            self.assertTrue(np.all(speeds[np.argmax(speeds>0):]>0))
 
     def test_lane_change_needs_exit(self):
         data = fixture([400,400,300], [(0,2),(1,2)], [[0,3,2],[0,3,2]], [50,80])

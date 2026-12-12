@@ -49,7 +49,11 @@ struct Context {
     invocation(ctx, params[9], int(id), stats[19]);
 }
 """
-    return header + tick + "\n" + entry
+    # Specialize the pass at compile time so simple passes don't carry
+    # the register pressure of the entire tick.
+    return header + tick + "\n" + "".join(
+        entry.replace("road_tick(", f"road_tick_{i}(").replace("params[9]", str(i))
+        for i in range(12))
 
 
 def run_metal_executable(params, arrays, count, baseline=False, viewer=None):

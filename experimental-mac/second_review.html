@@ -1,0 +1,149 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Manhattan | Intersection lab · Round 2</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#edf2f4;color:#152d3c}
+header{background:#102635;color:white;padding:12px 4vw;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header strong{font-size:18px;letter-spacing:-.4px}header span{color:#9fc2cf}header button{background:#203e4e;color:#fff;border-color:#42616e}
+main{width:min(1230px,95%);margin:14px auto 28px}button,select,input{font:inherit;padding:8px 11px;border-radius:7px;background:white;border:1px solid #cbd8dd;color:inherit;cursor:pointer;min-width:0}
+button:hover,select:hover{border-color:#05886d}button[aria-pressed=true]{background:#0c715d;color:white}
+nav,.flex,.bar,.actions,.key{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.grow{flex:1}
+#picker{min-width:220px;font-weight:550}article{background:white;padding:18px 22px;border-radius:14px;border:1px solid #d9e2e6;margin:12px 0}
+h1{font-size:clamp(18px,2.3vw,27px);letter-spacing:-.5px;line-height:1.18;margin:5px 0 13px}small,.fine,.key{font-size:12px;color:#587080}
+.pill{color:#096554;background:#d6f5eb;border-radius:5px;font-weight:650;padding:4px 8px;font-size:12px}
+.Review .pill{background:#fff0d1;color:#844e04}
+a{color:#19637b;text-decoration:none}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+figure{margin:0;background:#102536;border-radius:10px;overflow:hidden;min-width:0;color:white}
+.bar{padding:10px 13px;background:#1e3849}.bar strong{color:#ff9c88;font-size:12px;text-transform:uppercase;letter-spacing:1px}
+figure+figure .bar strong{color:#6eeac8}.Review figure+figure .bar strong{color:#ffcf76}
+.bar span{margin-left:auto;font-size:12px;color:#d5e4eb}
+svg{width:100%;height:clamp(235px,36vh,362px);display:block;background-image:radial-gradient(#254559 1px,transparent 1px);background-size:18px 18px}
+svg text{font-weight:650;fill:white;dominant-baseline:middle;text-anchor:middle;stroke:#102536;stroke-width:3.6;stroke-linejoin:round;paint-order:stroke}
+.dim .common,.dim .other{opacity:.14}
+.metrics{display:flex;background:#1d3748;padding:10px 0;align-items:center;min-height:63px;justify-content:space-evenly;font-variant-numeric:tabular-nums}.metrics div{padding:0 6px}.metrics small{color:#aec6d3;display:block;font-size:11px}.metrics b{font-size:17px;font-weight:600}
+.summary{padding:13px 0 0}.summary b{font-size:16px}.summary p{margin:4px 0}
+.key{margin:8px 0 0;gap:15px}.key i{display:inline-block;height:4px;width:15px;vertical-align:middle;margin-right:5px}
+.note{font-style:italic;color:#536e7d}.fine{margin:6px 0}.tools{margin:0 auto 10px}
+#variant{max-width:100%}#memo{min-width:180px;cursor:text}details{background:#fff;border-radius:8px;padding:12px 18px;margin:12px 0}
+summary{cursor:pointer;font-weight:600}td,th{text-align:left;padding:7px;border-bottom:1px solid #e3e9ed}table{border-collapse:collapse;width:100%}
+.print{display:none}.actions{margin:10px 0 0}.actions button{font-size:13px}
+@media(max-width:790px){.grid{grid-template-columns:1fr}article{padding:12px}.metrics b{font-size:15px}.bar{padding:8px}nav select{max-width:100%}nav #picker{order:-1;flex-basis:100%}svg{height:auto}}
+@page{size:landscape;margin:10mm}
+@media print{body{background:white;print-color-adjust:exact;-webkit-print-color-adjust:exact}header,main{display:none}.print{display:block}article{padding:0;margin:0;border:none;break-after:page}article:last-child{break-after:auto}.grid{grid-template-columns:1fr 1fr}svg{height:76mm}h1{font-size:22px}.metrics b{font-size:15px}.metrics small{font-size:10px}.actions{display:none}.summary{font-size:13px}.summary b{font-size:15px}.dim .common{opacity:1}}
+</style>
+<header><strong>Manhattan / Intersection lab</strong><span class="grow">Turn permissions</span><span id="progress"></span><button id="download">Export decisions</button><button onclick="window.print()">Print diagrams</button></header>
+<main>
+<nav><button id="prev" aria-label="Previous">←</button><select id="picker" class="grow" aria-label="Junction"></select><button id="next" aria-label="Next">→</button>
+<select id="filter" aria-label="Filter"><option value="">All 25</option><option value="risk">Possible restrictions</option><option value="sign">Sign conflicts</option><option value="Review">Needs review · 12</option><option value="Lane">Lane repairs · 4</option><option value="Classify">Reclassify · 7</option><option value="Display">Display repair</option><option value="Keep">Accepted</option></select>
+<button id="dim" aria-pressed="false">Dim other paths</button></nav>
+<div id="revision"></div>
+EVIDENCE_PANEL
+<div id="view"></div>
+<div class="flex tools"><span>Compare with</span><select id="ref" aria-label="Reference"><option>Original map</option><option>Round 1 preview</option></select><span class="grow"></span><label for="variant">Candidate</label><select id="variant"></select></div>
+<div id="gate" aria-live="polite"></div>
+<div class="actions"><button id="approve">Approve candidate</button><button>Keep original</button><button>Needs work</button><input id="memo" placeholder="Notes for this candidate…" aria-label="Notes" class="grow"><small id="saved"></small></div>
+<details><summary>Candidate scores and test limits</summary><div id="breakdown"></div>
+<p>Each layout was tested in isolation on the C++ and Metal road ticks for three 80-second runs. Each incoming lane was assigned nine cars and one bus per run, with different turn sequences. Approaches are standardized to 400 ft and exits drain into long empty roads. A request with no route counts as unserved. Mean entry time includes all requests, capped at 80 seconds. Totals are synthetic and cannot predict citywide throughput.</p>
+<p>Connections get up to 25 points, including access to a shared center lane. Geometry gets 20 based on the tightest drawn radius, with full credit at three lane widths. Service gets 20 for the fraction entering. Fewer competing pairs and faster entries get 10 each. Retaining original links and timing gets up to 10. Selected curves must move forward and clear a half-width radius on the diagram. Scores are comparisons, not acceptance probabilities.</p>
+<p>New paths inherit timing and traversal length from a similar link. The experiment preserves conflict reservations and adds conservative conflicts for shared exits and nearby schematic paths. Buses use longer spacing. The model does not test swept bodies, curb clearance, upstream storage, pedestrian heat or coordinated neighboring signals. Verify those and lane permissions before production use. The first preview was visual only, so it has no simulation results.</p>
+<p>Review choices are local to this browser and file. The PDF shows the original and top proposal for every junction. Use the export button to keep your decisions.</p>
+</details>
+</main><div id="print" class="print"></div>
+<script>
+const all=CASE_DATA
+const evidence=EVIDENCE_DATA
+EVIDENCE_SCRIPT
+const $=s=>document.getElementById(s),escape=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+const imported=IMPORTED_NOTES
+let queue=all,r=all[0],key='manhattan-options-2',notes={...imported}
+try{Object.assign(notes,JSON.parse(localStorage.getItem(key)||'{}'))}catch{}
+// Preserve historical notes but never carry approval across changed evidence or geometry.
+for(const x of all){
+ const prior=notes[x.n]
+ if(prior?.decision!=='Approve candidate')continue
+ const current=x.alternatives[prior.variant-1]&&check(x,prior.variant-1)
+ if(!current||current.blocked||current.fingerprint!==prior.review?.fingerprint||
+    (current.issues.length&&!prior.acknowledged)){
+   prior.previousDecision=prior.decision
+   prior.decision=''
+   prior.acknowledged=false
+ }
+}
+const names={Review:'Needs confirmation',Keep:'Keep original',Lane:'Lane candidate',Classify:'Reclassify',Display:'Restore missing arm'}
+function panel(title,sub,svg,c){
+ let stats=c?[['Entries',c.served],['Mean entry',c.mean.toFixed(1)+' s'],['Unlinked lanes',c.unused],['Review score',c.rejected?'Flagged':c.score.toFixed(1)]]:[['Round 1','Visual preview only']]
+ return '<figure><div class="bar"><strong>'+title+'</strong><span>'+sub+'</span></div>'+svg+'<div class="metrics">'+stats.map(x=>'<div><small>'+x[0]+'</small><b>'+x[1]+'</b></div>').join('')+'</div></figure>'
+}
+function card(x,i,old){
+ const c=x.alternatives[i],base=x.base,isReview=x.kind==='Review'
+ const timing=p=>p.phases.length?p.phases[0][0]/20+' s cycle':'No signal cycle'
+ const left=old?panel('Round 1','Previous proposal',x.previous,null):panel('Original',timing(base),x.original,base)
+ const right=panel(i?'Alternative '+(i+1):imported[x.n]?.decision==='Needs work'?'Revised':'Round 2',c.timing==='Phase shift'?'Shifted · '+timing(c):timing(c),c.svg,c)
+ let headline=check(x,i).issues.length?'Simulation hypothesis · permission requires review':i?c.method+' · '+c.timing:x.headline
+ let detail=i?'This variant tests '+c.links.length+' new lane connections. Compare the service and unlinked lane counts with the original. '+(x.source?'Keep the source constraint in view.':''):x.reason
+ let meta=[c.links.length?'Proposed lanes '+c.links.join(', '):'',c.fits.length?'Refit '+c.fits.join(', '):'',x.source?'Map evidence · '+x.source:''].filter(Boolean).join(' &nbsp; / &nbsp; ')
+ return '<article class="'+x.kind+'"><div class="flex"><span class="pill">'+names[x.kind]+'</span><small class="grow">'+(queue.indexOf(x)+1)+' / '+queue.length+' &nbsp; · &nbsp; '+x.alternatives.length+' option'+(x.alternatives.length===1?'':'s')+'</small><a href="junctions.html#'+x.n+'" target="_blank" rel="noopener">Node '+x.n+' ↗</a></div><h1>'+escape(x.name)+'</h1>'+banner(x,i)+'<div class="grid">'+left+right+'</div><div class="key"><span><i style="background:#ff9178"></i>Flagged</span><span><i style="background:'+(isReview?'#e6a333':'#19ab89')+'"></i>'+(isReview?'Conditional':'Proposed')+'</span><span>Dashed curve = new link</span><span>Short bars = unmatched lane</span><span>Entry test · 3 × 80 s</span></div><div class="summary"><b>'+escape(headline)+'</b><p>'+escape(detail)+'</p>'+(meta?'<div class="fine">'+meta+'</div>':'')+(x.note?'<div class="note">Your note · “'+escape(x.note)+'”</div>':'')+'</div></article>'
+}
+function refresh(){
+ const i=$('variant').selectedIndex, c=r.alternatives[i]
+ const prev=imported[r.n]
+ $('revision').innerHTML=prev?.decision==='Needs work'?'<div class="risk"><b>Your note</b> · '+escape(prev.note)+' &nbsp; <a target="_blank" rel="noopener" href="round-2-decisions.html#case-'+r.n+'">Compare with prior proposal ↗</a></div>':''
+ $('view').innerHTML=card(r,i,$('ref').selectedIndex===1)
+ renderEvidence(i)
+ renderGate(i)
+ const labels=['Connections / 25','Curve / 20','Service / 20','Conflicts + delay / 20','Source / 10']
+ $('breakdown').innerHTML='<table><tr><th>Criterion</th><th>Original</th><th>Option '+(i+1)+'</th></tr>'+labels.map((s,k)=>'<tr><td>'+s+'</td><td>'+r.base.parts[k]+'</td><td>'+c.parts[k]+'</td></tr>').join('')+'<tr><td>Competing pairs</td><td>'+r.base.pairs+'</td><td>'+c.pairs+'</td></tr><tr><td>Minimum drawn radius in lane widths</td><td>'+rad(r.base)+'</td><td>'+rad(c)+'</td></tr></table>'
+ $('memo').value=notes[r.n]?.variant===i+1?notes[r.n].note:''
+ mark()
+}
+function rad(c){return c.worst===99?'≥ 99':c.worst}
+function pending(x){return !['Approve candidate','Keep original'].includes(notes[x.n]?.decision)}
+function mark(){
+ const left=all.filter(pending).length
+ $('progress').textContent=(all.length-left)+' settled · '+left+' remaining'
+ if($('pending'))$('pending').textContent='Remaining · '+left
+ const v=notes[r.n]
+ for(const b of document.querySelectorAll('.actions button'))b.setAttribute('aria-pressed',v?.variant===$('variant').selectedIndex+1&&v?.decision===b.textContent)
+ $('saved').textContent=v?(v.reviewer==='Codex'?'Delegated · option ':'Saved · option ')+v.variant+' · '+(v.decision||'Note'):''
+}
+function save(decision){
+ const variant=$('variant').selectedIndex+1, prior=notes[r.n]
+ const review=check(r,variant-1)
+ const approving=decision===$('approve').textContent
+ if(approving && (review.blocked || (review.issues.length && !$('ack')?.checked)))return
+ notes[r.n]={reviewer:'User',node:r.n,name:r.name,variant,review,acknowledged:approving?!!$('ack')?.checked:!decision&&prior?.variant===variant&&!!prior.acknowledged,decision:decision??(prior?.variant===variant?prior.decision:''),note:$('memo').value}
+ mark()
+ try{localStorage.setItem(key,JSON.stringify(notes))}catch{$('saved').textContent='Export before closing'}
+ if(decision&&$('filter').value==='pending'&&!pending(r))populate()
+}
+function go(i){
+ r=queue[(i+queue.length)%queue.length];$('picker').value=String(r.n)
+ $('variant').replaceChildren(...r.alternatives.map((v,k)=>new Option(check(r,k).status+' · '+v.label,k)))
+ $('variant').selectedIndex=Math.max(0,Math.min(r.alternatives.length-1,(notes[r.n]?.variant||1)-1))
+ refresh();try{history.replaceState(null,'','#'+r.n)}catch{}
+}
+function populate(){
+ const f=$('filter').value
+ queue=all.filter(x=>!f||(f==='pending'&&pending(x))||x.kind===f||(f==='risk'&&riskLabel(x))||(f==='sign'&&hasSign(x)))
+ if(!queue.length){$('filter').value='';return populate()}
+ $('print').innerHTML=queue.map(x=>card(x,0,false)).join('')
+ $('picker').replaceChildren(...queue.map((x,k)=>new Option((k+1)+' · '+riskLabel(x)+x.name+'   ·   '+x.n,x.n)))
+ go(Math.max(0,queue.findIndex(x=>x.n===+location.hash.slice(1))))
+}
+$('filter').onchange=populate;$('picker').onchange=()=>go($('picker').selectedIndex)
+$('ref').onchange=$('variant').onchange=refresh
+$('prev').onclick=()=>go(queue.indexOf(r)-1);$('next').onclick=()=>go(queue.indexOf(r)+1)
+$('dim').onclick=function(){this.setAttribute('aria-pressed',document.body.classList.toggle('dim'))}
+$('memo').oninput=()=>save()
+document.querySelectorAll('.actions button').forEach(b=>b.onclick=()=>save(b.textContent))
+document.onkeydown=e=>{if(/SELECT|INPUT/.test(e.target.tagName))return;if(e.key==='ArrowLeft')$('prev').click();if(e.key==='ArrowRight')$('next').click()}
+$('download').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(Object.values(notes),null,2)],{type:'application/json'}));a.download='Manhattan-round-2.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+if(Object.keys(imported).length){
+ const opt=new Option('Remaining','pending')
+ opt.id='pending'
+ $('filter').prepend(opt)
+ const linked=all.find(x=>x.n===+location.hash.slice(1))
+ $('filter').value=linked&&!pending(linked)?'':'pending'
+}
+populate()
+</script></html>

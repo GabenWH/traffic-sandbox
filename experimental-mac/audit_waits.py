@@ -93,8 +93,14 @@ if __name__ == '__main__':
     directory = Path(sys.argv[1])
     with np.load(directory/'trial-1.npz') as trial:
         cars = trial['final_cars']
-    with np.load('build/nyc-200k.npz' if len(cars)==200000 else 'build/pack.npz') as pack:
-        result = audit(pack, cars)
+    meta = json.loads((directory/'trial-1.json').read_text())
+    name = ('build/manhattan-reviewed.npz' if meta.get('reviewed') else 'build/manhattan.npz') if meta.get('manhattan') else 'build/nyc-200k.npz'
+    with np.load(name if len(cars)>=200000 else 'build/pack.npz') as data:
+        pack = dict(data)
+    if len(cars)>200000:
+        from multimodal import attach_buses
+        attach_buses(pack)
+    result = audit(pack, cars)
     report = json.dumps(result,indent=2)
     print(report)
     (directory/'waits.json').write_text(report+'\n')

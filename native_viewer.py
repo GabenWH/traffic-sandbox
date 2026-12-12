@@ -131,7 +131,7 @@ def _library():
     flags=shlex.split(os.environ.get('PANDA3D_CXXFLAGS',''))
     libraries=[]
     for name in ('panda','pandaexpress','p3dtoolconfig','p3dtool'):
-        candidates=[library/f'lib{name}.so.1.10',library/f'lib{name}.so',library/f'lib{name}.dylib']
+        candidates=[library/f'lib{name}.so.1.10',library/f'lib{name}.so',library/f'lib{name}.1.10.dylib',library/f'lib{name}.dylib']
         path=next((p for p in candidates if p.exists()),None)
         if path is None:raise RuntimeError(f'Matching Panda library lib{name} was not found in {library}')
         libraries.append(path)

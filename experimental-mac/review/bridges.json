@@ -1,0 +1,7447 @@
+{
+ "base_mesh_sha256": "ac1f261669a2259679094d4456f3bb958aca8a65d3c7443458a95c0ccbf067b7",
+ "district_mesh_sha256": "a0c216d294feff19bfc975283bc1373123c605be2576197479b4bc2db761cc64",
+ "faces_sha256": "527514b5234acdd60e40f28c4c2235e811874cdca10104fc55136089d43130b9",
+ "sections": [
+  {
+   "section": 23958,
+   "bridge": "Manhattan",
+   "corridor": "M-lower",
+   "outcome": "estimated profile",
+   "entry": 502640,
+   "exit": 502576,
+   "lanes": [
+    25186,
+    25187,
+    25188
+   ],
+   "movements": [
+    340397,
+    340398,
+    340399,
+    340404,
+    340405,
+    340406
+   ],
+   "after_entry_scene_ft": 40.42161,
+   "after_exit_scene_ft": 32.69736,
+   "confidence": "lower"
+  },
+  {
+   "section": 23961,
+   "bridge": "Manhattan",
+   "corridor": "M-lower",
+   "outcome": "estimated profile",
+   "entry": 502736,
+   "exit": 502640,
+   "lanes": [
+    25191,
+    25192,
+    25193
+   ],
+   "movements": [
+    340404,
+    340405,
+    340406,
+    340419,
+    340420,
+    340421
+   ],
+   "after_entry_scene_ft": 50.8646,
+   "after_exit_scene_ft": 40.42161,
+   "confidence": "moderate"
+  },
+  {
+   "section": 23967,
+   "bridge": "Manhattan",
+   "corridor": "M-lower",
+   "outcome": "estimated profile",
+   "entry": 505390,
+   "exit": 502736,
+   "lanes": [
+    25198,
+    25199,
+    25200
+   ],
+   "movements": [
+    340419,
+    340420,
+    340421,
+    340652,
+    340653,
+    340654
+   ],
+   "after_entry_scene_ft": 63.60271,
+   "after_exit_scene_ft": 50.8646,
+   "confidence": "moderate"
+  },
+  {
+   "section": 24106,
+   "bridge": "Manhattan",
+   "corridor": "M-lower",
+   "outcome": "estimated profile",
+   "entry": 505422,
+   "exit": 505390,
+   "lanes": [
+    25279,
+    25280,
+    25281
+   ],
+   "movements": [
+    340652,
+    340653,
+    340654,
+    340656,
+    340657,
+    340658
+   ],
+   "after_entry_scene_ft": 78.47634,
+   "after_exit_scene_ft": 63.60271,
+   "confidence": "moderate"
+  },
+  {
+   "section": 24108,
+   "bridge": "Manhattan",
+   "corridor": "M-lower",
+   "outcome": "estimated profile",
+   "entry": 505614,
+   "exit": 505422,
+   "lanes": [
+    25282,
+    25283,
+    25284
+   ],
+   "movements": [
+    340656,
+    340657,
+    340658,
+    340685,
+    340686,
+    340687
+   ],
+   "after_entry_scene_ft": 100.04515,
+   "after_exit_scene_ft": 78.47634,
+   "confidence": "moderate"
+  },
+  {
+   "section": 24268,
+   "bridge": "Manhattan",
+   "corridor": "M-lower",
+   "outcome": "estimated profile",
+   "entry": 508302,
+   "exit": 508142,
+   "lanes": [
+    25415,
+    25416
+   ],
+   "movements": [
+    341043,
+    341044,
+    341061,
+    341062
+   ],
+   "after_entry_scene_ft": 27.99486,
+   "after_exit_scene_ft": 33.48872,
+   "confidence": "moderate"
+  },
+  {
+   "section": 24305,
+   "bridge": "Manhattan",
+   "corridor": "M-lower",
+   "outcome": "estimated profile",
+   "entry": 508846,
+   "exit": 508750,
+   "lanes": [
+    25440,
+    25441
+   ],
+   "movements": [
+    341106,
+    341107,
+    341112,
+    341113
+   ],
+   "after_entry_scene_ft": 86.30573,
+   "after_exit_scene_ft": 100.50766,
+   "confidence": "moderate"
+  },
+  {
+   "section": 24333,
+   "bridge": "Manhattan",
+   "corridor": "M-lower",
+   "outcome": "estimated profile",
+   "entry": 509266,
+   "exit": 509234,
+   "lanes": [
+    25462,
+    25463
+   ],
+   "movements": [
+    341157,
+    341158,
+    341159,
+    341160,
+    341161
+   ],
+   "after_entry_scene_ft": 124.08305,
+   "after_exit_scene_ft": 129.17127,
+   "confidence": "moderate"
+  },
+  {
+   "section": 133677,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-BK",
+   "outcome": "estimated profile",
+   "entry": 2730096,
+   "exit": 3311504,
+   "lanes": [
+    133716,
+    133717
+   ],
+   "movements": [
+    613216,
+    613217,
+    660971,
+    660972
+   ],
+   "after_entry_scene_ft": 81.45351,
+   "after_exit_scene_ft": 75.28737,
+   "confidence": "moderate"
+  },
+  {
+   "section": 137456,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-MN",
+   "outcome": "estimated profile",
+   "entry": 2698836,
+   "exit": 505520,
+   "lanes": [
+    138738,
+    138739
+   ],
+   "movements": [
+    340681,
+    340682,
+    609106,
+    609107
+   ],
+   "after_entry_scene_ft": 141.81312,
+   "after_exit_scene_ft": 140.53225,
+   "confidence": "moderate"
+  },
+  {
+   "section": 143235,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-BK",
+   "outcome": "estimated profile",
+   "entry": 3036052,
+   "exit": 3036020,
+   "lanes": [
+    148166,
+    148167
+   ],
+   "movements": [
+    643093,
+    643094,
+    643095,
+    643096
+   ],
+   "after_entry_scene_ft": 149.37826,
+   "after_exit_scene_ft": 144.59233,
+   "confidence": "moderate"
+  },
+  {
+   "section": 143236,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-BK",
+   "outcome": "estimated profile",
+   "entry": 3036020,
+   "exit": 2739280,
+   "lanes": [
+    148168,
+    148169
+   ],
+   "movements": [
+    614482,
+    614483,
+    643093,
+    643094
+   ],
+   "after_entry_scene_ft": 144.59233,
+   "after_exit_scene_ft": 143.22303,
+   "confidence": "moderate"
+  },
+  {
+   "section": 143237,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-MN",
+   "outcome": "estimated profile",
+   "entry": 3035952,
+   "exit": 2734224,
+   "lanes": [
+    148170,
+    148171
+   ],
+   "movements": [
+    613786,
+    613787,
+    643089,
+    643090
+   ],
+   "after_entry_scene_ft": 129.76479,
+   "after_exit_scene_ft": 131.43757,
+   "confidence": "moderate"
+  },
+  {
+   "section": 143238,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-MN",
+   "outcome": "estimated profile",
+   "entry": 3035568,
+   "exit": 3035664,
+   "lanes": [
+    148172,
+    148173
+   ],
+   "movements": [
+    643056,
+    643057,
+    643066,
+    643067
+   ],
+   "after_entry_scene_ft": 85.46876,
+   "after_exit_scene_ft": 91.05239,
+   "confidence": "moderate"
+  },
+  {
+   "section": 143239,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-MN",
+   "outcome": "estimated profile",
+   "entry": 3035664,
+   "exit": 2734096,
+   "lanes": [
+    148174,
+    148175
+   ],
+   "movements": [
+    613775,
+    613776,
+    643066,
+    643067
+   ],
+   "after_entry_scene_ft": 91.05239,
+   "after_exit_scene_ft": 96.39312,
+   "confidence": "moderate"
+  },
+  {
+   "section": 143240,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-MN",
+   "outcome": "estimated profile",
+   "entry": 2738928,
+   "exit": 3035568,
+   "lanes": [
+    148176,
+    148177
+   ],
+   "movements": [
+    614410,
+    614411,
+    643056,
+    643057
+   ],
+   "after_entry_scene_ft": 77.51799,
+   "after_exit_scene_ft": 85.46876,
+   "confidence": "moderate"
+  },
+  {
+   "section": 143241,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-BK",
+   "outcome": "estimated profile",
+   "entry": 3035344,
+   "exit": 2728048,
+   "lanes": [
+    148178,
+    148179
+   ],
+   "movements": [
+    612954,
+    612955,
+    643043,
+    643044
+   ],
+   "after_entry_scene_ft": 98.98728,
+   "after_exit_scene_ft": 92.64739,
+   "confidence": "moderate"
+  },
+  {
+   "section": 143242,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-BK",
+   "outcome": "estimated profile",
+   "entry": 3311504,
+   "exit": 3034452,
+   "lanes": [
+    148180,
+    148181
+   ],
+   "movements": [
+    642966,
+    642967,
+    660971,
+    660972
+   ],
+   "after_entry_scene_ft": 75.28737,
+   "after_exit_scene_ft": 71.45551,
+   "confidence": "moderate"
+  },
+  {
+   "section": 143269,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-BK",
+   "outcome": "estimated profile",
+   "entry": 3034452,
+   "exit": 2731092,
+   "lanes": [
+    148212,
+    148213
+   ],
+   "movements": [
+    613364,
+    613365,
+    642966,
+    642967
+   ],
+   "after_entry_scene_ft": 71.45551,
+   "after_exit_scene_ft": 69.91284,
+   "confidence": "moderate"
+  },
+  {
+   "section": 143271,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-MN",
+   "outcome": "estimated profile",
+   "entry": 508336,
+   "exit": 2729812,
+   "lanes": [
+    148217,
+    148218
+   ],
+   "movements": [
+    341065,
+    341066,
+    613188,
+    613189
+   ],
+   "after_entry_scene_ft": 51.0018,
+   "after_exit_scene_ft": 63.46438,
+   "confidence": "moderate"
+  },
+  {
+   "section": 143272,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-MN",
+   "outcome": "estimated profile",
+   "entry": 3034192,
+   "exit": 508336,
+   "lanes": [
+    148219,
+    148220
+   ],
+   "movements": [
+    341065,
+    341066,
+    642948,
+    642949
+   ],
+   "after_entry_scene_ft": 45.14972,
+   "after_exit_scene_ft": 51.0018,
+   "confidence": "moderate"
+  },
+  {
+   "section": 143273,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-BK",
+   "outcome": "estimated profile",
+   "entry": 2725172,
+   "exit": 2725968,
+   "lanes": [
+    148221,
+    148222
+   ],
+   "movements": [
+    612546,
+    612547,
+    612666,
+    612667
+   ],
+   "after_entry_scene_ft": 68.53703,
+   "after_exit_scene_ft": 54.39208,
+   "confidence": "moderate"
+  },
+  {
+   "section": 143274,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-MN",
+   "outcome": "estimated profile",
+   "entry": 2740560,
+   "exit": 3034192,
+   "lanes": [
+    148223,
+    148224
+   ],
+   "movements": [
+    614635,
+    614636,
+    642948,
+    642949
+   ],
+   "after_entry_scene_ft": 38.72581,
+   "after_exit_scene_ft": 45.14972,
+   "confidence": "moderate"
+  },
+  {
+   "section": 143371,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-MN",
+   "outcome": "estimated profile",
+   "entry": 3031508,
+   "exit": 2738896,
+   "lanes": [
+    148420,
+    148421
+   ],
+   "movements": [
+    614407,
+    614408,
+    642673,
+    642674
+   ],
+   "after_entry_scene_ft": 66.51224,
+   "after_exit_scene_ft": 72.71868,
+   "confidence": "moderate"
+  },
+  {
+   "section": 144694,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-BK",
+   "outcome": "estimated profile",
+   "entry": 2701392,
+   "exit": 2698128,
+   "lanes": [
+    150825,
+    150826
+   ],
+   "movements": [
+    609021,
+    609022,
+    609403,
+    609404
+   ],
+   "after_entry_scene_ft": 36.15889,
+   "after_exit_scene_ft": 51.17524,
+   "confidence": "moderate"
+  },
+  {
+   "section": 151275,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-MN",
+   "outcome": "estimated profile",
+   "entry": 2823700,
+   "exit": 2701492,
+   "lanes": [
+    161504,
+    161505
+   ],
+   "movements": [
+    609415,
+    609416,
+    625402,
+    625403
+   ],
+   "after_entry_scene_ft": 143.28718,
+   "after_exit_scene_ft": 142.54602,
+   "confidence": "moderate"
+  },
+  {
+   "section": 154085,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-BK",
+   "outcome": "estimated profile",
+   "entry": 2728048,
+   "exit": 2730128,
+   "lanes": [
+    166541,
+    166542
+   ],
+   "movements": [
+    612954,
+    612955,
+    613219,
+    613220
+   ],
+   "after_entry_scene_ft": 92.64739,
+   "after_exit_scene_ft": 87.04784,
+   "confidence": "moderate"
+  },
+  {
+   "section": 154098,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-MN",
+   "outcome": "estimated profile",
+   "entry": 2738896,
+   "exit": 2738928,
+   "lanes": [
+    166566,
+    166567
+   ],
+   "movements": [
+    614407,
+    614408,
+    614410,
+    614411
+   ],
+   "after_entry_scene_ft": 72.71868,
+   "after_exit_scene_ft": 77.51799,
+   "confidence": "moderate"
+  },
+  {
+   "section": 154099,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-MN",
+   "outcome": "estimated profile",
+   "entry": 2732692,
+   "exit": 3031508,
+   "lanes": [
+    166568,
+    166569
+   ],
+   "movements": [
+    613556,
+    613557,
+    642673,
+    642674
+   ],
+   "after_entry_scene_ft": 65.15714,
+   "after_exit_scene_ft": 66.51224,
+   "confidence": "moderate"
+  },
+  {
+   "section": 154102,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-BK",
+   "outcome": "estimated profile",
+   "entry": 2738832,
+   "exit": 2732336,
+   "lanes": [
+    166574,
+    166575
+   ],
+   "movements": [
+    613515,
+    613516,
+    614404,
+    614405
+   ],
+   "after_entry_scene_ft": 132.69422,
+   "after_exit_scene_ft": 130.99176,
+   "confidence": "moderate"
+  },
+  {
+   "section": 154245,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-MN",
+   "outcome": "estimated profile",
+   "entry": 2734192,
+   "exit": 3035952,
+   "lanes": [
+    166839,
+    166840
+   ],
+   "movements": [
+    613783,
+    613784,
+    643089,
+    643090
+   ],
+   "after_entry_scene_ft": 120.28035,
+   "after_exit_scene_ft": 129.76479,
+   "confidence": "moderate"
+  },
+  {
+   "section": 154246,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-MN",
+   "outcome": "estimated profile",
+   "entry": 2734064,
+   "exit": 2734192,
+   "lanes": [
+    166841,
+    166842
+   ],
+   "movements": [
+    613772,
+    613773,
+    613783,
+    613784
+   ],
+   "after_entry_scene_ft": 104.70282,
+   "after_exit_scene_ft": 120.28035,
+   "confidence": "moderate"
+  },
+  {
+   "section": 154248,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-MN",
+   "outcome": "estimated profile",
+   "entry": 2734096,
+   "exit": 2734064,
+   "lanes": [
+    166843,
+    166844
+   ],
+   "movements": [
+    613772,
+    613773,
+    613775,
+    613776
+   ],
+   "after_entry_scene_ft": 96.39312,
+   "after_exit_scene_ft": 104.70282,
+   "confidence": "moderate"
+  },
+  {
+   "section": 154285,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-MN",
+   "outcome": "estimated profile",
+   "entry": 2729812,
+   "exit": 2732692,
+   "lanes": [
+    166904,
+    166905
+   ],
+   "movements": [
+    613188,
+    613189,
+    613556,
+    613557
+   ],
+   "after_entry_scene_ft": 63.46438,
+   "after_exit_scene_ft": 65.15714,
+   "confidence": "moderate"
+  },
+  {
+   "section": 154294,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-BK",
+   "outcome": "estimated profile",
+   "entry": 2732336,
+   "exit": 2728112,
+   "lanes": [
+    166923,
+    166924
+   ],
+   "movements": [
+    612959,
+    612960,
+    613515,
+    613516
+   ],
+   "after_entry_scene_ft": 130.99176,
+   "after_exit_scene_ft": 120.90803,
+   "confidence": "moderate"
+  },
+  {
+   "section": 154317,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-BK",
+   "outcome": "estimated profile",
+   "entry": 2731092,
+   "exit": 2725172,
+   "lanes": [
+    166957,
+    166958
+   ],
+   "movements": [
+    612546,
+    612547,
+    613364,
+    613365
+   ],
+   "after_entry_scene_ft": 69.91284,
+   "after_exit_scene_ft": 68.53703,
+   "confidence": "moderate"
+  },
+  {
+   "section": 154336,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-BK",
+   "outcome": "estimated profile",
+   "entry": 2730128,
+   "exit": 2730096,
+   "lanes": [
+    166987,
+    166988
+   ],
+   "movements": [
+    613216,
+    613217,
+    613219,
+    613220
+   ],
+   "after_entry_scene_ft": 87.04784,
+   "after_exit_scene_ft": 81.45351,
+   "confidence": "moderate"
+  },
+  {
+   "section": 154377,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-BK",
+   "outcome": "estimated profile",
+   "entry": 2728112,
+   "exit": 2728080,
+   "lanes": [
+    167056,
+    167057
+   ],
+   "movements": [
+    612957,
+    612958,
+    612959,
+    612960
+   ],
+   "after_entry_scene_ft": 120.90803,
+   "after_exit_scene_ft": 108.00966,
+   "confidence": "moderate"
+  },
+  {
+   "section": 154378,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-BK",
+   "outcome": "estimated profile",
+   "entry": 2728080,
+   "exit": 3035344,
+   "lanes": [
+    167058,
+    167059
+   ],
+   "movements": [
+    612957,
+    612958,
+    643043,
+    643044
+   ],
+   "after_entry_scene_ft": 108.00966,
+   "after_exit_scene_ft": 98.98728,
+   "confidence": "moderate"
+  },
+  {
+   "section": 154432,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-MN",
+   "outcome": "estimated profile",
+   "entry": 2724912,
+   "exit": 2694100,
+   "lanes": [
+    167145,
+    167146
+   ],
+   "movements": [
+    608600,
+    608601,
+    612513,
+    612514
+   ],
+   "after_entry_scene_ft": 142.41267,
+   "after_exit_scene_ft": 143.31296,
+   "confidence": "moderate"
+  },
+  {
+   "section": 154981,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-MN",
+   "outcome": "estimated profile",
+   "entry": 2701808,
+   "exit": 2701456,
+   "lanes": [
+    168271,
+    168272
+   ],
+   "movements": [
+    609413,
+    609414,
+    609459,
+    609460
+   ],
+   "after_entry_scene_ft": 49.09179,
+   "after_exit_scene_ft": 34.08885,
+   "confidence": "moderate"
+  },
+  {
+   "section": 154982,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-MN",
+   "outcome": "estimated profile",
+   "entry": 2695664,
+   "exit": 2701808,
+   "lanes": [
+    168273,
+    168274
+   ],
+   "movements": [
+    608770,
+    608771,
+    609459,
+    609460
+   ],
+   "after_entry_scene_ft": 68.28726,
+   "after_exit_scene_ft": 49.09179,
+   "confidence": "moderate"
+  },
+  {
+   "section": 154995,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-BK",
+   "outcome": "estimated profile",
+   "entry": 2698160,
+   "exit": 2700112,
+   "lanes": [
+    168303,
+    168304
+   ],
+   "movements": [
+    609025,
+    609026,
+    609259,
+    609260
+   ],
+   "after_entry_scene_ft": 69.70375,
+   "after_exit_scene_ft": 85.62144,
+   "confidence": "moderate"
+  },
+  {
+   "section": 154997,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-MN",
+   "outcome": "estimated profile",
+   "entry": 2701492,
+   "exit": 2698836,
+   "lanes": [
+    168307,
+    168308
+   ],
+   "movements": [
+    609106,
+    609107,
+    609415,
+    609416
+   ],
+   "after_entry_scene_ft": 142.54602,
+   "after_exit_scene_ft": 141.81312,
+   "confidence": "moderate"
+  },
+  {
+   "section": 155007,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-BK",
+   "outcome": "estimated profile",
+   "entry": 2701424,
+   "exit": 2695732,
+   "lanes": [
+    168322,
+    168323
+   ],
+   "movements": [
+    608781,
+    608782,
+    609409,
+    609410
+   ],
+   "after_entry_scene_ft": 140.31585,
+   "after_exit_scene_ft": 141.4747,
+   "confidence": "moderate"
+  },
+  {
+   "section": 155008,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-BK",
+   "outcome": "estimated profile",
+   "entry": 2700080,
+   "exit": 2694992,
+   "lanes": [
+    168324,
+    168325
+   ],
+   "movements": [
+    608690,
+    608691,
+    609255,
+    609256
+   ],
+   "after_entry_scene_ft": 100.16936,
+   "after_exit_scene_ft": 120.45296,
+   "confidence": "moderate"
+  },
+  {
+   "section": 155047,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-BK",
+   "outcome": "estimated profile",
+   "entry": 2700112,
+   "exit": 2700080,
+   "lanes": [
+    168378,
+    168379
+   ],
+   "movements": [
+    609255,
+    609256,
+    609259,
+    609260
+   ],
+   "after_entry_scene_ft": 85.62144,
+   "after_exit_scene_ft": 100.16936,
+   "confidence": "moderate"
+  },
+  {
+   "section": 155088,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-BK",
+   "outcome": "estimated profile",
+   "entry": 2695732,
+   "exit": 2692500,
+   "lanes": [
+    168450,
+    168451
+   ],
+   "movements": [
+    608406,
+    608407,
+    608781,
+    608782
+   ],
+   "after_entry_scene_ft": 141.4747,
+   "after_exit_scene_ft": 142.26584,
+   "confidence": "moderate"
+  },
+  {
+   "section": 155090,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-MN",
+   "outcome": "estimated profile",
+   "entry": 2694256,
+   "exit": 2691600,
+   "lanes": [
+    168454,
+    168455
+   ],
+   "movements": [
+    608323,
+    608324,
+    608612,
+    608613
+   ],
+   "after_entry_scene_ft": 121.07393,
+   "after_exit_scene_ft": 101.3237,
+   "confidence": "moderate"
+  },
+  {
+   "section": 155091,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-BK",
+   "outcome": "estimated profile",
+   "entry": 2698128,
+   "exit": 2698160,
+   "lanes": [
+    168456,
+    168457
+   ],
+   "movements": [
+    609021,
+    609022,
+    609025,
+    609026
+   ],
+   "after_entry_scene_ft": 51.17524,
+   "after_exit_scene_ft": 69.70375,
+   "confidence": "moderate"
+  },
+  {
+   "section": 155138,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-MN",
+   "outcome": "estimated profile",
+   "entry": 2691568,
+   "exit": 2695664,
+   "lanes": [
+    168542,
+    168543
+   ],
+   "movements": [
+    608320,
+    608321,
+    608770,
+    608771
+   ],
+   "after_entry_scene_ft": 85.91788,
+   "after_exit_scene_ft": 68.28726,
+   "confidence": "moderate"
+  },
+  {
+   "section": 155168,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-MN",
+   "outcome": "estimated profile",
+   "entry": 2694100,
+   "exit": 2694068,
+   "lanes": [
+    168596,
+    168597
+   ],
+   "movements": [
+    608598,
+    608599,
+    608600,
+    608601
+   ],
+   "after_entry_scene_ft": 143.31296,
+   "after_exit_scene_ft": 148.43965,
+   "confidence": "moderate"
+  },
+  {
+   "section": 155185,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-BK",
+   "outcome": "estimated profile",
+   "entry": 2692500,
+   "exit": 2823636,
+   "lanes": [
+    168629,
+    168630
+   ],
+   "movements": [
+    608406,
+    608407,
+    625391,
+    625392
+   ],
+   "after_entry_scene_ft": 142.26584,
+   "after_exit_scene_ft": 143.04382,
+   "confidence": "moderate"
+  },
+  {
+   "section": 155198,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-MN",
+   "outcome": "estimated profile",
+   "entry": 2691600,
+   "exit": 2691568,
+   "lanes": [
+    168648,
+    168649
+   ],
+   "movements": [
+    608320,
+    608321,
+    608323,
+    608324
+   ],
+   "after_entry_scene_ft": 101.3237,
+   "after_exit_scene_ft": 85.91788,
+   "confidence": "moderate"
+  },
+  {
+   "section": 162664,
+   "bridge": "Manhattan",
+   "corridor": "M-lower",
+   "outcome": "estimated profile",
+   "entry": 2823666,
+   "exit": 505234,
+   "lanes": [
+    180162,
+    180163,
+    180164
+   ],
+   "movements": [
+    340647,
+    340648,
+    340649,
+    625396,
+    625397,
+    625398
+   ],
+   "after_entry_scene_ft": 122.95856,
+   "after_exit_scene_ft": 122.18226,
+   "confidence": "moderate"
+  },
+  {
+   "section": 162672,
+   "bridge": "Manhattan",
+   "corridor": "M-lower",
+   "outcome": "estimated profile",
+   "entry": 2695698,
+   "exit": 505486,
+   "lanes": [
+    180176,
+    180177,
+    180178
+   ],
+   "movements": [
+    340674,
+    340675,
+    340676,
+    608775,
+    608776,
+    608777
+   ],
+   "after_entry_scene_ft": 121.4505,
+   "after_exit_scene_ft": 120.28513,
+   "confidence": "moderate"
+  },
+  {
+   "section": 162673,
+   "bridge": "Manhattan",
+   "corridor": "M-lower",
+   "outcome": "estimated profile",
+   "entry": 505234,
+   "exit": 2695698,
+   "lanes": [
+    180179,
+    180180,
+    180181
+   ],
+   "movements": [
+    340647,
+    340648,
+    340649,
+    608775,
+    608776,
+    608777
+   ],
+   "after_entry_scene_ft": 122.18226,
+   "after_exit_scene_ft": 121.4505,
+   "confidence": "moderate"
+  },
+  {
+   "section": 162770,
+   "bridge": "Manhattan",
+   "corridor": "M-lower",
+   "outcome": "estimated profile",
+   "entry": 3311472,
+   "exit": 3034672,
+   "lanes": [
+    180289,
+    180290
+   ],
+   "movements": [
+    642991,
+    642992,
+    660969,
+    660970
+   ],
+   "after_entry_scene_ft": 54.28834,
+   "after_exit_scene_ft": 59.57398,
+   "confidence": "moderate"
+  },
+  {
+   "section": 162771,
+   "bridge": "Manhattan",
+   "corridor": "M-lower",
+   "outcome": "estimated profile",
+   "entry": 3033554,
+   "exit": 3311472,
+   "lanes": [
+    180291,
+    180292
+   ],
+   "movements": [
+    642902,
+    642903,
+    660969,
+    660970
+   ],
+   "after_entry_scene_ft": 49.00257,
+   "after_exit_scene_ft": 54.28834,
+   "confidence": "moderate"
+  },
+  {
+   "section": 162772,
+   "bridge": "Manhattan",
+   "corridor": "M-lower",
+   "outcome": "estimated profile",
+   "entry": 508178,
+   "exit": 3033554,
+   "lanes": [
+    180293,
+    180294
+   ],
+   "movements": [
+    341045,
+    341046,
+    642902,
+    642903
+   ],
+   "after_entry_scene_ft": 47.58486,
+   "after_exit_scene_ft": 49.00257,
+   "confidence": "moderate"
+  },
+  {
+   "section": 162777,
+   "bridge": "Manhattan",
+   "corridor": "M-lower",
+   "outcome": "estimated profile",
+   "entry": 2729778,
+   "exit": 508178,
+   "lanes": [
+    180298,
+    180299
+   ],
+   "movements": [
+    341045,
+    341046,
+    613184,
+    613185
+   ],
+   "after_entry_scene_ft": 46.09054,
+   "after_exit_scene_ft": 47.58486,
+   "confidence": "moderate"
+  },
+  {
+   "section": 162778,
+   "bridge": "Manhattan",
+   "corridor": "M-lower",
+   "outcome": "estimated profile",
+   "entry": 508142,
+   "exit": 2729778,
+   "lanes": [
+    180300,
+    180301
+   ],
+   "movements": [
+    341043,
+    341044,
+    613184,
+    613185
+   ],
+   "after_entry_scene_ft": 33.48872,
+   "after_exit_scene_ft": 46.09054,
+   "confidence": "moderate"
+  },
+  {
+   "section": 162789,
+   "bridge": "Manhattan",
+   "corridor": "M-lower",
+   "outcome": "estimated profile",
+   "entry": 3034254,
+   "exit": 508302,
+   "lanes": [
+    180304,
+    180305
+   ],
+   "movements": [
+    341061,
+    341062,
+    642953,
+    642954
+   ],
+   "after_entry_scene_ft": 23.83284,
+   "after_exit_scene_ft": 27.99486,
+   "confidence": "moderate"
+  },
+  {
+   "section": 162804,
+   "bridge": "Manhattan",
+   "corridor": "M-lower",
+   "outcome": "estimated profile",
+   "entry": 3035822,
+   "exit": 508590,
+   "lanes": [
+    180311,
+    180312
+   ],
+   "movements": [
+    341095,
+    341096,
+    643083,
+    643084
+   ],
+   "after_entry_scene_ft": 110.32405,
+   "after_exit_scene_ft": 111.99463,
+   "confidence": "moderate"
+  },
+  {
+   "section": 162805,
+   "bridge": "Manhattan",
+   "corridor": "M-lower",
+   "outcome": "estimated profile",
+   "entry": 508750,
+   "exit": 3035822,
+   "lanes": [
+    180313,
+    180314
+   ],
+   "movements": [
+    341106,
+    341107,
+    643083,
+    643084
+   ],
+   "after_entry_scene_ft": 100.50766,
+   "after_exit_scene_ft": 110.32405,
+   "confidence": "moderate"
+  },
+  {
+   "section": 162808,
+   "bridge": "Manhattan",
+   "corridor": "M-lower",
+   "outcome": "estimated profile",
+   "entry": 3034672,
+   "exit": 3035502,
+   "lanes": [
+    180316,
+    180317
+   ],
+   "movements": [
+    642991,
+    642992,
+    643053,
+    643054
+   ],
+   "after_entry_scene_ft": 59.57398,
+   "after_exit_scene_ft": 66.13986,
+   "confidence": "moderate"
+  },
+  {
+   "section": 162809,
+   "bridge": "Manhattan",
+   "corridor": "M-lower",
+   "outcome": "estimated profile",
+   "entry": 3035502,
+   "exit": 3034990,
+   "lanes": [
+    180318,
+    180319
+   ],
+   "movements": [
+    643016,
+    643017,
+    643053,
+    643054
+   ],
+   "after_entry_scene_ft": 66.13986,
+   "after_exit_scene_ft": 71.56344,
+   "confidence": "moderate"
+  },
+  {
+   "section": 162813,
+   "bridge": "Manhattan",
+   "corridor": "M-lower",
+   "outcome": "estimated profile",
+   "entry": 3034990,
+   "exit": 508782,
+   "lanes": [
+    180322,
+    180323
+   ],
+   "movements": [
+    341108,
+    341109,
+    643016,
+    643017
+   ],
+   "after_entry_scene_ft": 71.56344,
+   "after_exit_scene_ft": 77.87983,
+   "confidence": "moderate"
+  },
+  {
+   "section": 162814,
+   "bridge": "Manhattan",
+   "corridor": "M-lower",
+   "outcome": "estimated profile",
+   "entry": 508782,
+   "exit": 508846,
+   "lanes": [
+    180324,
+    180325
+   ],
+   "movements": [
+    341108,
+    341109,
+    341112,
+    341113
+   ],
+   "after_entry_scene_ft": 77.87983,
+   "after_exit_scene_ft": 86.30573,
+   "confidence": "moderate"
+  },
+  {
+   "section": 162823,
+   "bridge": "Manhattan",
+   "corridor": "M-lower",
+   "outcome": "estimated profile",
+   "entry": 3035982,
+   "exit": 509266,
+   "lanes": [
+    180328,
+    180329
+   ],
+   "movements": [
+    341160,
+    341161,
+    643091,
+    643092
+   ],
+   "after_entry_scene_ft": 122.79779,
+   "after_exit_scene_ft": 124.08305,
+   "confidence": "moderate"
+  },
+  {
+   "section": 188442,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-BK",
+   "outcome": "estimated profile",
+   "entry": 2726000,
+   "exit": 3360176,
+   "lanes": [
+    204725,
+    204726
+   ],
+   "movements": [
+    612670,
+    612671,
+    664127,
+    664128
+   ],
+   "after_entry_scene_ft": 41.87115,
+   "after_exit_scene_ft": 39.25569,
+   "confidence": "moderate"
+  },
+  {
+   "section": 188443,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-BK",
+   "outcome": "estimated profile",
+   "entry": 3360176,
+   "exit": 2731952,
+   "lanes": [
+    204727,
+    204728
+   ],
+   "movements": [
+    613460,
+    613461,
+    664127,
+    664128
+   ],
+   "after_entry_scene_ft": 39.25569,
+   "after_exit_scene_ft": 34.4881,
+   "confidence": "moderate"
+  },
+  {
+   "section": 191188,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-MN",
+   "outcome": "estimated profile",
+   "entry": 3404272,
+   "exit": 2740560,
+   "lanes": [
+    207145,
+    207146
+   ],
+   "movements": [
+    614635,
+    614636,
+    665660,
+    665661
+   ],
+   "after_entry_scene_ft": 35.46505,
+   "after_exit_scene_ft": 38.72581,
+   "confidence": "moderate"
+  },
+  {
+   "section": 191189,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-MN",
+   "outcome": "estimated profile",
+   "entry": 2739568,
+   "exit": 3404272,
+   "lanes": [
+    207147,
+    207148
+   ],
+   "movements": [
+    614518,
+    614519,
+    665660,
+    665661
+   ],
+   "after_entry_scene_ft": 29.79857,
+   "after_exit_scene_ft": 35.46505,
+   "confidence": "moderate"
+  },
+  {
+   "section": 191242,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-BK",
+   "outcome": "estimated profile",
+   "entry": 2725968,
+   "exit": 3404112,
+   "lanes": [
+    207257,
+    207258
+   ],
+   "movements": [
+    612666,
+    612667,
+    665656,
+    665657
+   ],
+   "after_entry_scene_ft": 54.39208,
+   "after_exit_scene_ft": 46.86938,
+   "confidence": "moderate"
+  },
+  {
+   "section": 191243,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-BK",
+   "outcome": "estimated profile",
+   "entry": 3404112,
+   "exit": 2726000,
+   "lanes": [
+    207259,
+    207260
+   ],
+   "movements": [
+    612670,
+    612671,
+    665656,
+    665657
+   ],
+   "after_entry_scene_ft": 46.86938,
+   "after_exit_scene_ft": 41.87115,
+   "confidence": "moderate"
+  },
+  {
+   "section": 191522,
+   "bridge": "Manhattan",
+   "corridor": "M-lower",
+   "outcome": "estimated profile",
+   "entry": 3404174,
+   "exit": 3034254,
+   "lanes": [
+    207815,
+    207816
+   ],
+   "movements": [
+    642953,
+    642954,
+    665658,
+    665659
+   ],
+   "after_entry_scene_ft": 21.47983,
+   "after_exit_scene_ft": 23.83284,
+   "confidence": "moderate"
+  },
+  {
+   "section": 191523,
+   "bridge": "Manhattan",
+   "corridor": "M-lower",
+   "outcome": "estimated profile",
+   "entry": 511982,
+   "exit": 3404174,
+   "lanes": [
+    207817,
+    207818
+   ],
+   "movements": [
+    341400,
+    341401,
+    665658,
+    665659
+   ],
+   "after_entry_scene_ft": 18.06256,
+   "after_exit_scene_ft": 21.47983,
+   "confidence": "moderate"
+  },
+  {
+   "section": 243642,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-BK",
+   "outcome": "estimated profile",
+   "entry": 2823636,
+   "exit": 289042708,
+   "lanes": [
+    217046,
+    217047
+   ],
+   "movements": [
+    625391,
+    625392,
+    687783,
+    687784
+   ],
+   "after_entry_scene_ft": 143.04382,
+   "after_exit_scene_ft": 143.57026,
+   "confidence": "moderate"
+  },
+  {
+   "section": 243643,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-BK",
+   "outcome": "estimated profile",
+   "entry": 289042708,
+   "exit": 2692468,
+   "lanes": [
+    217048,
+    217049
+   ],
+   "movements": [
+    608404,
+    608405,
+    687783,
+    687784
+   ],
+   "after_entry_scene_ft": 143.57026,
+   "after_exit_scene_ft": 143.83966,
+   "confidence": "moderate"
+  },
+  {
+   "section": 243647,
+   "bridge": "Manhattan",
+   "corridor": "M-lower",
+   "outcome": "estimated profile",
+   "entry": 289042738,
+   "exit": 2823666,
+   "lanes": [
+    217050,
+    217051,
+    217052
+   ],
+   "movements": [
+    625396,
+    625397,
+    625398,
+    687785,
+    687786,
+    687787
+   ],
+   "after_entry_scene_ft": 123.438,
+   "after_exit_scene_ft": 122.95856,
+   "confidence": "moderate"
+  },
+  {
+   "section": 243648,
+   "bridge": "Manhattan",
+   "corridor": "M-lower",
+   "outcome": "estimated profile",
+   "entry": 505202,
+   "exit": 289042738,
+   "lanes": [
+    217053,
+    217054,
+    217055
+   ],
+   "movements": [
+    340644,
+    340645,
+    340646,
+    687785,
+    687786,
+    687787
+   ],
+   "after_entry_scene_ft": 123.81426,
+   "after_exit_scene_ft": 123.438,
+   "confidence": "moderate"
+  },
+  {
+   "section": 243650,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-MN",
+   "outcome": "estimated profile",
+   "entry": 289042772,
+   "exit": 2823700,
+   "lanes": [
+    217056,
+    217057
+   ],
+   "movements": [
+    625402,
+    625403,
+    687788,
+    687789
+   ],
+   "after_entry_scene_ft": 143.74185,
+   "after_exit_scene_ft": 143.28718,
+   "confidence": "moderate"
+  },
+  {
+   "section": 243651,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-MN",
+   "outcome": "estimated profile",
+   "entry": 2694132,
+   "exit": 289042772,
+   "lanes": [
+    217058,
+    217059
+   ],
+   "movements": [
+    608602,
+    608603,
+    687788,
+    687789
+   ],
+   "after_entry_scene_ft": 144.02237,
+   "after_exit_scene_ft": 143.74185,
+   "confidence": "moderate"
+  },
+  {
+   "section": 283553,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-MN",
+   "outcome": "estimated profile",
+   "entry": 289304048,
+   "exit": 2694256,
+   "lanes": [
+    226769,
+    226770
+   ],
+   "movements": [
+    608612,
+    608613,
+    694339,
+    694340
+   ],
+   "after_entry_scene_ft": 136.54075,
+   "after_exit_scene_ft": 121.07393,
+   "confidence": "moderate"
+  },
+  {
+   "section": 283554,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-MN",
+   "outcome": "estimated profile",
+   "entry": 505520,
+   "exit": 289304048,
+   "lanes": [
+    226771,
+    226772
+   ],
+   "movements": [
+    340681,
+    340682,
+    694339,
+    694340
+   ],
+   "after_entry_scene_ft": 140.53225,
+   "after_exit_scene_ft": 136.54075,
+   "confidence": "moderate"
+  },
+  {
+   "section": 283557,
+   "bridge": "Manhattan",
+   "corridor": "M-lower",
+   "outcome": "estimated profile",
+   "entry": 289304078,
+   "exit": 505614,
+   "lanes": [
+    226773,
+    226774,
+    226775
+   ],
+   "movements": [
+    340685,
+    340686,
+    340687,
+    694341,
+    694342,
+    694343
+   ],
+   "after_entry_scene_ft": 115.89278,
+   "after_exit_scene_ft": 100.04515,
+   "confidence": "moderate"
+  },
+  {
+   "section": 283558,
+   "bridge": "Manhattan",
+   "corridor": "M-lower",
+   "outcome": "estimated profile",
+   "entry": 505486,
+   "exit": 289304078,
+   "lanes": [
+    226776,
+    226777,
+    226778
+   ],
+   "movements": [
+    340674,
+    340675,
+    340676,
+    694341,
+    694342,
+    694343
+   ],
+   "after_entry_scene_ft": 120.28513,
+   "after_exit_scene_ft": 115.89278,
+   "confidence": "moderate"
+  },
+  {
+   "section": 283559,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-BK",
+   "outcome": "estimated profile",
+   "entry": 2694992,
+   "exit": 289304112,
+   "lanes": [
+    226779,
+    226780
+   ],
+   "movements": [
+    608690,
+    608691,
+    694344,
+    694345
+   ],
+   "after_entry_scene_ft": 120.45296,
+   "after_exit_scene_ft": 135.61717,
+   "confidence": "moderate"
+  },
+  {
+   "section": 283560,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-BK",
+   "outcome": "estimated profile",
+   "entry": 289304112,
+   "exit": 2701424,
+   "lanes": [
+    226781,
+    226782
+   ],
+   "movements": [
+    609409,
+    609410,
+    694344,
+    694345
+   ],
+   "after_entry_scene_ft": 135.61717,
+   "after_exit_scene_ft": 140.31585,
+   "confidence": "moderate"
+  },
+  {
+   "section": 299992,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-BK",
+   "outcome": "estimated profile",
+   "entry": 2731952,
+   "exit": 289508720,
+   "lanes": [
+    232965,
+    232966
+   ],
+   "movements": [
+    613460,
+    613461,
+    698593,
+    698594
+   ],
+   "after_entry_scene_ft": 34.4881,
+   "after_exit_scene_ft": 32.34209,
+   "confidence": "moderate"
+  },
+  {
+   "section": 299996,
+   "bridge": "Manhattan",
+   "corridor": "M-lower",
+   "outcome": "estimated profile",
+   "entry": 289508750,
+   "exit": 511982,
+   "lanes": [
+    232967,
+    232968
+   ],
+   "movements": [
+    341400,
+    341401,
+    698595,
+    698596
+   ],
+   "after_entry_scene_ft": 16.85823,
+   "after_exit_scene_ft": 18.06256,
+   "confidence": "moderate"
+  },
+  {
+   "section": 299998,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-MN",
+   "outcome": "estimated profile",
+   "entry": 289508784,
+   "exit": 2739568,
+   "lanes": [
+    232969,
+    232970
+   ],
+   "movements": [
+    614518,
+    614519,
+    698597,
+    698598
+   ],
+   "after_entry_scene_ft": 28.17957,
+   "after_exit_scene_ft": 29.79857,
+   "confidence": "moderate"
+  },
+  {
+   "section": 306904,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-BK",
+   "outcome": "estimated profile",
+   "entry": 289579860,
+   "exit": 289591060,
+   "lanes": [
+    235092,
+    235093
+   ],
+   "movements": [
+    699911,
+    699912,
+    700017,
+    700018
+   ],
+   "after_entry_scene_ft": 157.99408,
+   "after_exit_scene_ft": 156.51052,
+   "confidence": "lower"
+  },
+  {
+   "section": 306905,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-BK",
+   "outcome": "estimated profile",
+   "entry": 289591060,
+   "exit": 3036052,
+   "lanes": [
+    235094,
+    235095
+   ],
+   "movements": [
+    643095,
+    643096,
+    700017,
+    700018
+   ],
+   "after_entry_scene_ft": 156.51052,
+   "after_exit_scene_ft": 149.37826,
+   "confidence": "lower"
+  },
+  {
+   "section": 306909,
+   "bridge": "Manhattan",
+   "corridor": "M-lower",
+   "outcome": "estimated profile",
+   "entry": 289591090,
+   "exit": 289579890,
+   "lanes": [
+    235096,
+    235097,
+    235098
+   ],
+   "movements": [
+    699913,
+    699914,
+    699915,
+    700019,
+    700020,
+    700021
+   ],
+   "after_entry_scene_ft": 137.54376,
+   "after_exit_scene_ft": 138.53231,
+   "confidence": "lower"
+  },
+  {
+   "section": 306910,
+   "bridge": "Manhattan",
+   "corridor": "M-lower",
+   "outcome": "estimated profile",
+   "entry": 509234,
+   "exit": 289591090,
+   "lanes": [
+    235099,
+    235100,
+    235101
+   ],
+   "movements": [
+    341157,
+    341158,
+    341159,
+    700019,
+    700020,
+    700021
+   ],
+   "after_entry_scene_ft": 129.17127,
+   "after_exit_scene_ft": 137.54376,
+   "confidence": "lower"
+  },
+  {
+   "section": 306912,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-MN",
+   "outcome": "estimated profile",
+   "entry": 289591124,
+   "exit": 289579924,
+   "lanes": [
+    235102,
+    235103
+   ],
+   "movements": [
+    699916,
+    699917,
+    700022,
+    700023
+   ],
+   "after_entry_scene_ft": 156.45796,
+   "after_exit_scene_ft": 157.96336,
+   "confidence": "lower"
+  },
+  {
+   "section": 306913,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-MN",
+   "outcome": "estimated profile",
+   "entry": 2694068,
+   "exit": 289591124,
+   "lanes": [
+    235104,
+    235105
+   ],
+   "movements": [
+    608598,
+    608599,
+    700022,
+    700023
+   ],
+   "after_entry_scene_ft": 148.43965,
+   "after_exit_scene_ft": 156.45796,
+   "confidence": "lower"
+  },
+  {
+   "section": 308267,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-MN",
+   "outcome": "estimated profile",
+   "entry": 289606900,
+   "exit": 288022868,
+   "lanes": [
+    235396,
+    235397
+   ],
+   "movements": [
+    669208,
+    669209,
+    700194,
+    700195
+   ],
+   "after_entry_scene_ft": 157.84719,
+   "after_exit_scene_ft": 153.92486,
+   "confidence": "lower"
+  },
+  {
+   "section": 308268,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-MN",
+   "outcome": "estimated profile",
+   "entry": 289579924,
+   "exit": 289606900,
+   "lanes": [
+    235398,
+    235399
+   ],
+   "movements": [
+    699916,
+    699917,
+    700194,
+    700195
+   ],
+   "after_entry_scene_ft": 157.96336,
+   "after_exit_scene_ft": 157.84719,
+   "confidence": "lower"
+  },
+  {
+   "section": 308272,
+   "bridge": "Manhattan",
+   "corridor": "M-lower",
+   "outcome": "estimated profile",
+   "entry": 289606930,
+   "exit": 288022834,
+   "lanes": [
+    235400,
+    235401,
+    235402
+   ],
+   "movements": [
+    669205,
+    669206,
+    669207,
+    700196,
+    700197,
+    700198
+   ],
+   "after_entry_scene_ft": 138.21957,
+   "after_exit_scene_ft": 134.0902,
+   "confidence": "lower"
+  },
+  {
+   "section": 308273,
+   "bridge": "Manhattan",
+   "corridor": "M-lower",
+   "outcome": "estimated profile",
+   "entry": 289579890,
+   "exit": 289606930,
+   "lanes": [
+    235403,
+    235404,
+    235405
+   ],
+   "movements": [
+    699913,
+    699914,
+    699915,
+    700196,
+    700197,
+    700198
+   ],
+   "after_entry_scene_ft": 138.53231,
+   "after_exit_scene_ft": 138.21957,
+   "confidence": "lower"
+  },
+  {
+   "section": 308275,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-BK",
+   "outcome": "estimated profile",
+   "entry": 288022804,
+   "exit": 289606964,
+   "lanes": [
+    235406,
+    235407
+   ],
+   "movements": [
+    669203,
+    669204,
+    700199,
+    700200
+   ],
+   "after_entry_scene_ft": 154.86269,
+   "after_exit_scene_ft": 158.13239,
+   "confidence": "lower"
+  },
+  {
+   "section": 308276,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-BK",
+   "outcome": "estimated profile",
+   "entry": 289606964,
+   "exit": 289579860,
+   "lanes": [
+    235408,
+    235409
+   ],
+   "movements": [
+    699911,
+    699912,
+    700199,
+    700200
+   ],
+   "after_entry_scene_ft": 158.13239,
+   "after_exit_scene_ft": 157.99408,
+   "confidence": "lower"
+  },
+  {
+   "section": 345493,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-BK",
+   "outcome": "estimated profile",
+   "entry": 3379500,
+   "exit": 290017808,
+   "lanes": [
+    253126,
+    253127
+   ],
+   "movements": [
+    664486,
+    664487,
+    710428,
+    710429
+   ],
+   "after_entry_scene_ft": 9.64022,
+   "after_exit_scene_ft": 32.68424,
+   "confidence": "moderate"
+  },
+  {
+   "section": 345494,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-BK",
+   "outcome": "estimated profile",
+   "entry": 290017808,
+   "exit": 2701392,
+   "lanes": [
+    253128,
+    253129
+   ],
+   "movements": [
+    609403,
+    609404,
+    710428,
+    710429
+   ],
+   "after_entry_scene_ft": 32.68424,
+   "after_exit_scene_ft": 36.15889,
+   "confidence": "moderate"
+  },
+  {
+   "section": 345495,
+   "bridge": "Manhattan",
+   "corridor": "M-lower",
+   "outcome": "estimated profile",
+   "entry": 290017840,
+   "exit": 3297452,
+   "lanes": [
+    253130,
+    253131,
+    253132
+   ],
+   "movements": [
+    660168,
+    660169,
+    660170,
+    710430,
+    710431,
+    710432
+   ],
+   "after_entry_scene_ft": 29.88928,
+   "after_exit_scene_ft": 9.86215,
+   "confidence": "moderate"
+  },
+  {
+   "section": 345496,
+   "bridge": "Manhattan",
+   "corridor": "M-lower",
+   "outcome": "estimated profile",
+   "entry": 502576,
+   "exit": 290017840,
+   "lanes": [
+    253133,
+    253134,
+    253135
+   ],
+   "movements": [
+    340397,
+    340398,
+    340399,
+    710430,
+    710431,
+    710432
+   ],
+   "after_entry_scene_ft": 32.69736,
+   "after_exit_scene_ft": 29.88928,
+   "confidence": "lower"
+  },
+  {
+   "section": 345497,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-MN",
+   "outcome": "estimated profile",
+   "entry": 290017872,
+   "exit": 3379532,
+   "lanes": [
+    253136,
+    253137
+   ],
+   "movements": [
+    664488,
+    664489,
+    710433,
+    710434
+   ],
+   "after_entry_scene_ft": 28.89283,
+   "after_exit_scene_ft": 6.77067,
+   "confidence": "moderate"
+  },
+  {
+   "section": 345498,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-MN",
+   "outcome": "estimated profile",
+   "entry": 2701456,
+   "exit": 290017872,
+   "lanes": [
+    253138,
+    253139
+   ],
+   "movements": [
+    609413,
+    609414,
+    710433,
+    710434
+   ],
+   "after_entry_scene_ft": 34.08885,
+   "after_exit_scene_ft": 28.89283,
+   "confidence": "moderate"
+  },
+  {
+   "section": 345503,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-BK",
+   "outcome": "estimated profile",
+   "entry": 289508720,
+   "exit": 290017936,
+   "lanes": [
+    253140,
+    253141
+   ],
+   "movements": [
+    698593,
+    698594,
+    710435,
+    710436
+   ],
+   "after_entry_scene_ft": 32.34209,
+   "after_exit_scene_ft": 28.28294,
+   "confidence": "moderate"
+  },
+  {
+   "section": 345507,
+   "bridge": "Manhattan",
+   "corridor": "M-lower",
+   "outcome": "estimated profile",
+   "entry": 290017966,
+   "exit": 289508750,
+   "lanes": [
+    253142,
+    253143
+   ],
+   "movements": [
+    698595,
+    698596,
+    710437,
+    710438
+   ],
+   "after_entry_scene_ft": 14.87989,
+   "after_exit_scene_ft": 16.85823,
+   "confidence": "moderate"
+  },
+  {
+   "section": 345511,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-MN",
+   "outcome": "estimated profile",
+   "entry": 290018064,
+   "exit": 289508784,
+   "lanes": [
+    253146,
+    253147
+   ],
+   "movements": [
+    698597,
+    698598,
+    710439,
+    710440
+   ],
+   "after_entry_scene_ft": 26.0928,
+   "after_exit_scene_ft": 28.17957,
+   "confidence": "moderate"
+  },
+  {
+   "section": 345605,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-BK",
+   "outcome": "estimated profile",
+   "entry": 290017936,
+   "exit": 290019468,
+   "lanes": [
+    253232,
+    253233
+   ],
+   "movements": [
+    710435,
+    710436,
+    710488,
+    710489
+   ],
+   "after_entry_scene_ft": 28.28294,
+   "after_exit_scene_ft": 20.91496,
+   "confidence": "moderate"
+  },
+  {
+   "section": 345615,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-MN",
+   "outcome": "estimated profile",
+   "entry": 290019628,
+   "exit": 290018064,
+   "lanes": [
+    253262,
+    253263
+   ],
+   "movements": [
+    710439,
+    710440,
+    710506,
+    710507
+   ],
+   "after_entry_scene_ft": 18.88811,
+   "after_exit_scene_ft": 26.0928,
+   "confidence": "moderate"
+  },
+  {
+   "section": 9009099,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-BK",
+   "outcome": "estimated profile",
+   "entry": 2692468,
+   "exit": 288022804,
+   "lanes": [
+    273557,
+    273558
+   ],
+   "movements": [
+    608404,
+    608405,
+    669203,
+    669204
+   ],
+   "after_entry_scene_ft": 143.83966,
+   "after_exit_scene_ft": 154.86269,
+   "confidence": "moderate"
+  },
+  {
+   "section": 9009101,
+   "bridge": "Manhattan",
+   "corridor": "M-lower",
+   "outcome": "estimated profile",
+   "entry": 288022834,
+   "exit": 505202,
+   "lanes": [
+    273559,
+    273560,
+    273561
+   ],
+   "movements": [
+    340644,
+    340645,
+    340646,
+    669205,
+    669206,
+    669207
+   ],
+   "after_entry_scene_ft": 134.0902,
+   "after_exit_scene_ft": 123.81426,
+   "confidence": "lower"
+  },
+  {
+   "section": 9009103,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-MN",
+   "outcome": "estimated profile",
+   "entry": 288022868,
+   "exit": 2694132,
+   "lanes": [
+    273562,
+    273563
+   ],
+   "movements": [
+    608602,
+    608603,
+    669208,
+    669209
+   ],
+   "after_entry_scene_ft": 153.92486,
+   "after_exit_scene_ft": 144.02237,
+   "confidence": "moderate"
+  },
+  {
+   "section": 9012211,
+   "bridge": "Manhattan",
+   "corridor": "M-lower",
+   "outcome": "estimated profile",
+   "entry": 288295726,
+   "exit": 3035982,
+   "lanes": [
+    275183,
+    275184
+   ],
+   "movements": [
+    643091,
+    643092,
+    681703,
+    681704
+   ],
+   "after_entry_scene_ft": 118.29852,
+   "after_exit_scene_ft": 122.79779,
+   "confidence": "moderate"
+  },
+  {
+   "section": 9012212,
+   "bridge": "Manhattan",
+   "corridor": "M-lower",
+   "outcome": "estimated profile",
+   "entry": 508590,
+   "exit": 288295726,
+   "lanes": [
+    275185,
+    275186
+   ],
+   "movements": [
+    341095,
+    341096,
+    681703,
+    681704
+   ],
+   "after_entry_scene_ft": 111.99463,
+   "after_exit_scene_ft": 118.29852,
+   "confidence": "moderate"
+  },
+  {
+   "section": 9012213,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-BK",
+   "outcome": "estimated profile",
+   "entry": 2739280,
+   "exit": 288295760,
+   "lanes": [
+    275187,
+    275188
+   ],
+   "movements": [
+    614482,
+    614483,
+    681705,
+    681706
+   ],
+   "after_entry_scene_ft": 143.22303,
+   "after_exit_scene_ft": 138.85152,
+   "confidence": "moderate"
+  },
+  {
+   "section": 9012214,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-BK",
+   "outcome": "estimated profile",
+   "entry": 288295760,
+   "exit": 2738832,
+   "lanes": [
+    275189,
+    275190
+   ],
+   "movements": [
+    614404,
+    614405,
+    681705,
+    681706
+   ],
+   "after_entry_scene_ft": 138.85152,
+   "after_exit_scene_ft": 132.69422,
+   "confidence": "moderate"
+  },
+  {
+   "section": 9012215,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-MN",
+   "outcome": "estimated profile",
+   "entry": 288295792,
+   "exit": 2724912,
+   "lanes": [
+    275191,
+    275192
+   ],
+   "movements": [
+    612513,
+    612514,
+    681707,
+    681708
+   ],
+   "after_entry_scene_ft": 137.88957,
+   "after_exit_scene_ft": 142.41267,
+   "confidence": "moderate"
+  },
+  {
+   "section": 9012216,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-MN",
+   "outcome": "estimated profile",
+   "entry": 2734224,
+   "exit": 288295792,
+   "lanes": [
+    275193,
+    275194
+   ],
+   "movements": [
+    613786,
+    613787,
+    681707,
+    681708
+   ],
+   "after_entry_scene_ft": 131.43757,
+   "after_exit_scene_ft": 137.88957,
+   "confidence": "moderate"
+  },
+  {
+   "section": 139917,
+   "bridge": "Queensboro",
+   "corridor": "Q-Queens",
+   "outcome": "held at baseline",
+   "entry": 3127188,
+   "exit": 3125652,
+   "lanes": [
+    142701,
+    142702
+   ],
+   "movements": [
+    650014,
+    650015,
+    650103,
+    650104
+   ],
+   "after_entry_scene_ft": 0.0,
+   "after_exit_scene_ft": 0.0,
+   "confidence": "unresolved"
+  },
+  {
+   "section": 139924,
+   "bridge": "Queensboro",
+   "corridor": "Q-Queens",
+   "outcome": "held at baseline",
+   "entry": 3126740,
+   "exit": 2654512,
+   "lanes": [
+    142706,
+    142707
+   ],
+   "movements": [
+    602571,
+    602572,
+    650084,
+    650085
+   ],
+   "after_entry_scene_ft": 0.0,
+   "after_exit_scene_ft": 0.0,
+   "confidence": "unresolved"
+  },
+  {
+   "section": 139925,
+   "bridge": "Queensboro",
+   "corridor": "Q-Queens",
+   "outcome": "held at baseline",
+   "entry": 3126676,
+   "exit": 3126740,
+   "lanes": [
+    142708,
+    142709
+   ],
+   "movements": [
+    650080,
+    650081,
+    650084,
+    650085
+   ],
+   "after_entry_scene_ft": 0.0,
+   "after_exit_scene_ft": 0.0,
+   "confidence": "unresolved"
+  },
+  {
+   "section": 139926,
+   "bridge": "Queensboro",
+   "corridor": "Q-Queens",
+   "outcome": "held at baseline",
+   "entry": 3113812,
+   "exit": 3126676,
+   "lanes": [
+    142710,
+    142711
+   ],
+   "movements": [
+    648919,
+    648920,
+    650080,
+    650081
+   ],
+   "after_entry_scene_ft": 0.0,
+   "after_exit_scene_ft": 0.0,
+   "confidence": "unresolved"
+  },
+  {
+   "section": 139928,
+   "bridge": "Queensboro",
+   "corridor": "Q-Queens",
+   "outcome": "held at baseline",
+   "entry": 3125652,
+   "exit": 3127380,
+   "lanes": [
+    142712,
+    142713
+   ],
+   "movements": [
+    650014,
+    650015,
+    650105,
+    650106
+   ],
+   "after_entry_scene_ft": 0.0,
+   "after_exit_scene_ft": 0.0,
+   "confidence": "unresolved"
+  },
+  {
+   "section": 139929,
+   "bridge": "Queensboro",
+   "corridor": "Q-Queens",
+   "outcome": "held at baseline",
+   "entry": 3127380,
+   "exit": 3123668,
+   "lanes": [
+    142714,
+    142715
+   ],
+   "movements": [
+    649841,
+    649842,
+    650105,
+    650106
+   ],
+   "after_entry_scene_ft": 0.0,
+   "after_exit_scene_ft": 0.0,
+   "confidence": "unresolved"
+  },
+  {
+   "section": 139930,
+   "bridge": "Queensboro",
+   "corridor": "Q-Manhattan",
+   "outcome": "held at baseline",
+   "entry": 3111600,
+   "exit": 3145972,
+   "lanes": [
+    142716,
+    142717
+   ],
+   "movements": [
+    648716,
+    648717,
+    651538,
+    651539
+   ],
+   "after_entry_scene_ft": 0.0,
+   "after_exit_scene_ft": 0.0,
+   "confidence": "unresolved"
+  },
+  {
+   "section": 233777,
+   "bridge": "Queensboro",
+   "corridor": "Q-Manhattan",
+   "outcome": "held at baseline",
+   "entry": 288973616,
+   "exit": 3111600,
+   "lanes": [
+    215053,
+    215054
+   ],
+   "movements": [
+    648716,
+    648717,
+    686513,
+    686514
+   ],
+   "after_entry_scene_ft": 0.0,
+   "after_exit_scene_ft": 0.0,
+   "confidence": "unresolved"
+  },
+  {
+   "section": 233778,
+   "bridge": "Queensboro",
+   "corridor": "Q-Manhattan",
+   "outcome": "held at baseline",
+   "entry": 288083376,
+   "exit": 288973616,
+   "lanes": [
+    215055,
+    215056
+   ],
+   "movements": [
+    672204,
+    672205,
+    686513,
+    686514
+   ],
+   "after_entry_scene_ft": 0.0,
+   "after_exit_scene_ft": 0.0,
+   "confidence": "unresolved"
+  },
+  {
+   "section": 233787,
+   "bridge": "Queensboro",
+   "corridor": "Q-Queens",
+   "outcome": "held at baseline",
+   "entry": 2654512,
+   "exit": 288973744,
+   "lanes": [
+    215057,
+    215058
+   ],
+   "movements": [
+    602571,
+    602572,
+    686515,
+    686516
+   ],
+   "after_entry_scene_ft": 0.0,
+   "after_exit_scene_ft": 0.0,
+   "confidence": "unresolved"
+  },
+  {
+   "section": 233788,
+   "bridge": "Queensboro",
+   "corridor": "Q-Queens",
+   "outcome": "held at baseline",
+   "entry": 288973744,
+   "exit": 288083472,
+   "lanes": [
+    215059,
+    215060
+   ],
+   "movements": [
+    672207,
+    672208,
+    686515,
+    686516
+   ],
+   "after_entry_scene_ft": 0.0,
+   "after_exit_scene_ft": 0.0,
+   "confidence": "unresolved"
+  },
+  {
+   "section": 252175,
+   "bridge": "Queensboro",
+   "corridor": "Q-Queens",
+   "outcome": "held at baseline",
+   "entry": 288256916,
+   "exit": 3113812,
+   "lanes": [
+    218727,
+    218728
+   ],
+   "movements": [
+    648919,
+    648920,
+    681149,
+    681150
+   ],
+   "after_entry_scene_ft": 0.0,
+   "after_exit_scene_ft": 0.0,
+   "confidence": "unresolved"
+  },
+  {
+   "section": 346347,
+   "bridge": "Queensboro",
+   "corridor": "Q-Queens",
+   "outcome": "held at baseline",
+   "entry": 3123668,
+   "exit": 290031732,
+   "lanes": [
+    253917,
+    253918
+   ],
+   "movements": [
+    649841,
+    649842,
+    710861,
+    710862
+   ],
+   "after_entry_scene_ft": 0.0,
+   "after_exit_scene_ft": 0.0,
+   "confidence": "unresolved"
+  },
+  {
+   "section": 346348,
+   "bridge": "Queensboro",
+   "corridor": "Q-Queens",
+   "outcome": "held at baseline",
+   "entry": 290031732,
+   "exit": 288256916,
+   "lanes": [
+    253919,
+    253920
+   ],
+   "movements": [
+    681149,
+    681150,
+    710861,
+    710862
+   ],
+   "after_entry_scene_ft": 0.0,
+   "after_exit_scene_ft": 0.0,
+   "confidence": "unresolved"
+  },
+  {
+   "section": 9009893,
+   "bridge": "Queensboro",
+   "corridor": "Q-Manhattan",
+   "outcome": "held at baseline",
+   "entry": 3112176,
+   "exit": 288083376,
+   "lanes": [
+    274350,
+    274351
+   ],
+   "movements": [
+    648780,
+    648781,
+    672204,
+    672205
+   ],
+   "after_entry_scene_ft": 0.0,
+   "after_exit_scene_ft": 0.0,
+   "confidence": "unresolved"
+  },
+  {
+   "section": 9009899,
+   "bridge": "Queensboro",
+   "corridor": "Q-Queens",
+   "outcome": "held at baseline",
+   "entry": 288083472,
+   "exit": 3112208,
+   "lanes": [
+    274352,
+    274353
+   ],
+   "movements": [
+    648782,
+    648783,
+    672207,
+    672208
+   ],
+   "after_entry_scene_ft": 0.0,
+   "after_exit_scene_ft": 0.0,
+   "confidence": "unresolved"
+  },
+  {
+   "section": 133972,
+   "bridge": "Williamsburg",
+   "corridor": "W-MN",
+   "outcome": "estimated profile",
+   "entry": 2991376,
+   "exit": 2991408,
+   "lanes": [
+    134168,
+    134169,
+    134170,
+    134171
+   ],
+   "movements": [
+    639322,
+    639323,
+    639324,
+    639325,
+    639328,
+    639329,
+    639330,
+    639331
+   ],
+   "after_entry_scene_ft": 57.65987,
+   "after_exit_scene_ft": 48.11289,
+   "confidence": "moderate"
+  },
+  {
+   "section": 133973,
+   "bridge": "Williamsburg",
+   "corridor": "W-MN",
+   "outcome": "estimated profile",
+   "entry": 2991408,
+   "exit": 2991472,
+   "lanes": [
+    134172,
+    134173,
+    134174,
+    134175
+   ],
+   "movements": [
+    639328,
+    639329,
+    639330,
+    639331,
+    639334,
+    639335,
+    639336,
+    639337
+   ],
+   "after_entry_scene_ft": 48.11289,
+   "after_exit_scene_ft": 39.07701,
+   "confidence": "moderate"
+  },
+  {
+   "section": 136052,
+   "bridge": "Williamsburg",
+   "corridor": "W-MN",
+   "outcome": "estimated profile",
+   "entry": 2841360,
+   "exit": 3248848,
+   "lanes": [
+    136687,
+    136688
+   ],
+   "movements": [
+    626822,
+    626823,
+    657569,
+    657570
+   ],
+   "after_entry_scene_ft": 102.83969,
+   "after_exit_scene_ft": 101.8289,
+   "confidence": "moderate"
+  },
+  {
+   "section": 136053,
+   "bridge": "Williamsburg",
+   "corridor": "W-MN",
+   "outcome": "estimated profile",
+   "entry": 3248848,
+   "exit": 2692528,
+   "lanes": [
+    136689,
+    136690
+   ],
+   "movements": [
+    608409,
+    608410,
+    657569,
+    657570
+   ],
+   "after_entry_scene_ft": 101.8289,
+   "after_exit_scene_ft": 101.21954,
+   "confidence": "moderate"
+  },
+  {
+   "section": 136054,
+   "bridge": "Williamsburg",
+   "corridor": "W-MN",
+   "outcome": "estimated profile",
+   "entry": 2517808,
+   "exit": 3248752,
+   "lanes": [
+    136691,
+    136692
+   ],
+   "movements": [
+    581909,
+    581910,
+    657560,
+    657561
+   ],
+   "after_entry_scene_ft": 102.83972,
+   "after_exit_scene_ft": 101.84733,
+   "confidence": "moderate"
+  },
+  {
+   "section": 136055,
+   "bridge": "Williamsburg",
+   "corridor": "W-MN",
+   "outcome": "estimated profile",
+   "entry": 3248752,
+   "exit": 2492464,
+   "lanes": [
+    136693,
+    136694
+   ],
+   "movements": [
+    577285,
+    577286,
+    657560,
+    657561
+   ],
+   "after_entry_scene_ft": 101.84733,
+   "after_exit_scene_ft": 101.22313,
+   "confidence": "moderate"
+  },
+  {
+   "section": 136056,
+   "bridge": "Williamsburg",
+   "corridor": "W-BK",
+   "outcome": "estimated profile",
+   "entry": 3248816,
+   "exit": 3248688,
+   "lanes": [
+    136695,
+    136696
+   ],
+   "movements": [
+    657552,
+    657553,
+    657566,
+    657567
+   ],
+   "after_entry_scene_ft": 101.77996,
+   "after_exit_scene_ft": 102.8376,
+   "confidence": "moderate"
+  },
+  {
+   "section": 136057,
+   "bridge": "Williamsburg",
+   "corridor": "W-BK",
+   "outcome": "estimated profile",
+   "entry": 2523248,
+   "exit": 3248816,
+   "lanes": [
+    136697,
+    136698
+   ],
+   "movements": [
+    582737,
+    582738,
+    657566,
+    657567
+   ],
+   "after_entry_scene_ft": 101.06051,
+   "after_exit_scene_ft": 101.77996,
+   "confidence": "moderate"
+  },
+  {
+   "section": 136058,
+   "bridge": "Williamsburg",
+   "corridor": "W-BK",
+   "outcome": "estimated profile",
+   "entry": 3248784,
+   "exit": 3248720,
+   "lanes": [
+    136699,
+    136700
+   ],
+   "movements": [
+    657557,
+    657558,
+    657563,
+    657564
+   ],
+   "after_entry_scene_ft": 101.75876,
+   "after_exit_scene_ft": 102.81951,
+   "confidence": "moderate"
+  },
+  {
+   "section": 136059,
+   "bridge": "Williamsburg",
+   "corridor": "W-BK",
+   "outcome": "estimated profile",
+   "entry": 2700688,
+   "exit": 3248784,
+   "lanes": [
+    136701,
+    136702
+   ],
+   "movements": [
+    609309,
+    609310,
+    657563,
+    657564
+   ],
+   "after_entry_scene_ft": 101.01674,
+   "after_exit_scene_ft": 101.75876,
+   "confidence": "moderate"
+  },
+  {
+   "section": 137477,
+   "bridge": "Williamsburg",
+   "corridor": "W-BK",
+   "outcome": "estimated profile",
+   "entry": 3213360,
+   "exit": 3213488,
+   "lanes": [
+    138764,
+    138765,
+    138766,
+    138767
+   ],
+   "movements": [
+    655227,
+    655228,
+    655229,
+    655230,
+    655237,
+    655238,
+    655239,
+    655240
+   ],
+   "after_entry_scene_ft": 5.75593,
+   "after_exit_scene_ft": 9.87155,
+   "confidence": "moderate"
+  },
+  {
+   "section": 137640,
+   "bridge": "Williamsburg",
+   "corridor": "W-MN",
+   "outcome": "estimated profile",
+   "entry": 2991600,
+   "exit": 3212080,
+   "lanes": [
+    138993,
+    138994,
+    138995,
+    138996
+   ],
+   "movements": [
+    639349,
+    639350,
+    639351,
+    639352,
+    655156,
+    655157,
+    655158,
+    655159,
+    655160,
+    655161,
+    655162,
+    655163
+   ],
+   "after_entry_scene_ft": 8.25688,
+   "after_exit_scene_ft": 4.89975,
+   "confidence": "moderate"
+  },
+  {
+   "section": 144678,
+   "bridge": "Williamsburg",
+   "corridor": "W-MN",
+   "outcome": "estimated profile",
+   "entry": 2991568,
+   "exit": 2991600,
+   "lanes": [
+    150811,
+    150812,
+    150813,
+    150814
+   ],
+   "movements": [
+    639345,
+    639346,
+    639347,
+    639348,
+    639349,
+    639350,
+    639351,
+    639352
+   ],
+   "after_entry_scene_ft": 21.23596,
+   "after_exit_scene_ft": 8.25688,
+   "confidence": "moderate"
+  },
+  {
+   "section": 144679,
+   "bridge": "Williamsburg",
+   "corridor": "W-MN",
+   "outcome": "estimated profile",
+   "entry": 2991536,
+   "exit": 2991568,
+   "lanes": [
+    150815,
+    150816,
+    150817,
+    150818
+   ],
+   "movements": [
+    639340,
+    639341,
+    639342,
+    639343,
+    639345,
+    639346,
+    639347,
+    639348
+   ],
+   "after_entry_scene_ft": 31.09982,
+   "after_exit_scene_ft": 21.23596,
+   "confidence": "moderate"
+  },
+  {
+   "section": 144680,
+   "bridge": "Williamsburg",
+   "corridor": "W-MN",
+   "outcome": "estimated profile",
+   "entry": 2991472,
+   "exit": 2991536,
+   "lanes": [
+    150819,
+    150820,
+    150821,
+    150822
+   ],
+   "movements": [
+    639334,
+    639335,
+    639336,
+    639337,
+    639340,
+    639341,
+    639342,
+    639343
+   ],
+   "after_entry_scene_ft": 39.07701,
+   "after_exit_scene_ft": 31.09982,
+   "confidence": "moderate"
+  },
+  {
+   "section": 144691,
+   "bridge": "Williamsburg",
+   "corridor": "W-BK",
+   "outcome": "estimated profile",
+   "entry": 2695440,
+   "exit": 2723856,
+   "lanes": [
+    150823,
+    150824
+   ],
+   "movements": [
+    608741,
+    608742,
+    612354,
+    612355
+   ],
+   "after_entry_scene_ft": 104.49691,
+   "after_exit_scene_ft": 90.10306,
+   "confidence": "moderate"
+  },
+  {
+   "section": 154114,
+   "bridge": "Williamsburg",
+   "corridor": "W-BK",
+   "outcome": "estimated profile",
+   "entry": 2726736,
+   "exit": 2737424,
+   "lanes": [
+    166591,
+    166592,
+    166593,
+    166594
+   ],
+   "movements": [
+    612771,
+    612772,
+    612773,
+    612774,
+    614228,
+    614229,
+    614230,
+    614231
+   ],
+   "after_entry_scene_ft": 40.61007,
+   "after_exit_scene_ft": 26.59432,
+   "confidence": "moderate"
+  },
+  {
+   "section": 154150,
+   "bridge": "Williamsburg",
+   "corridor": "W-BK",
+   "outcome": "estimated profile",
+   "entry": 2737424,
+   "exit": 2736144,
+   "lanes": [
+    166646,
+    166647,
+    166648,
+    166649
+   ],
+   "movements": [
+    614071,
+    614072,
+    614073,
+    614074,
+    614228,
+    614229,
+    614230,
+    614231
+   ],
+   "after_entry_scene_ft": 26.59432,
+   "after_exit_scene_ft": 17.53346,
+   "confidence": "moderate"
+  },
+  {
+   "section": 154178,
+   "bridge": "Williamsburg",
+   "corridor": "W-MN",
+   "outcome": "estimated profile",
+   "entry": 2732720,
+   "exit": 2730800,
+   "lanes": [
+    166699,
+    166700,
+    166701,
+    166702
+   ],
+   "movements": [
+    613324,
+    613325,
+    613326,
+    613327,
+    613560,
+    613561,
+    613562,
+    613563
+   ],
+   "after_entry_scene_ft": 17.50804,
+   "after_exit_scene_ft": 26.32302,
+   "confidence": "moderate"
+  },
+  {
+   "section": 154186,
+   "bridge": "Williamsburg",
+   "corridor": "W-BK",
+   "outcome": "estimated profile",
+   "entry": 2736144,
+   "exit": 2736172,
+   "lanes": [
+    166713,
+    166714,
+    166715,
+    166716
+   ],
+   "movements": [
+    614071,
+    614072,
+    614073,
+    614074,
+    614075,
+    614076,
+    614077,
+    614078,
+    614079,
+    614080,
+    614081,
+    614082
+   ],
+   "after_entry_scene_ft": 17.53346,
+   "after_exit_scene_ft": 6.50989,
+   "confidence": "moderate"
+  },
+  {
+   "section": 154274,
+   "bridge": "Williamsburg",
+   "corridor": "W-MN",
+   "outcome": "estimated profile",
+   "entry": 2733008,
+   "exit": 2698704,
+   "lanes": [
+    166880,
+    166881
+   ],
+   "movements": [
+    609096,
+    609097,
+    613609,
+    613610
+   ],
+   "after_entry_scene_ft": 90.16164,
+   "after_exit_scene_ft": 104.49428,
+   "confidence": "moderate"
+  },
+  {
+   "section": 154284,
+   "bridge": "Williamsburg",
+   "corridor": "W-MN",
+   "outcome": "estimated profile",
+   "entry": 2732748,
+   "exit": 2732720,
+   "lanes": [
+    166900,
+    166901,
+    166902,
+    166903
+   ],
+   "movements": [
+    613560,
+    613561,
+    613562,
+    613563,
+    613564,
+    613565,
+    613566,
+    613567,
+    613568,
+    613569,
+    613570,
+    613571
+   ],
+   "after_entry_scene_ft": 7.1001,
+   "after_exit_scene_ft": 17.50804,
+   "confidence": "moderate"
+  },
+  {
+   "section": 154324,
+   "bridge": "Williamsburg",
+   "corridor": "W-MN",
+   "outcome": "estimated profile",
+   "entry": 2730800,
+   "exit": 2726288,
+   "lanes": [
+    166969,
+    166970,
+    166971,
+    166972
+   ],
+   "movements": [
+    612710,
+    612711,
+    612712,
+    612713,
+    612714,
+    612715,
+    612716,
+    612717,
+    613324,
+    613325,
+    613326,
+    613327
+   ],
+   "after_entry_scene_ft": 26.32302,
+   "after_exit_scene_ft": 40.38513,
+   "confidence": "moderate"
+  },
+  {
+   "section": 154395,
+   "bridge": "Williamsburg",
+   "corridor": "W-BK",
+   "outcome": "estimated profile",
+   "entry": 2725008,
+   "exit": 2726736,
+   "lanes": [
+    167087,
+    167088,
+    167089,
+    167090
+   ],
+   "movements": [
+    612520,
+    612521,
+    612522,
+    612523,
+    612771,
+    612772,
+    612773,
+    612774
+   ],
+   "after_entry_scene_ft": 58.71062,
+   "after_exit_scene_ft": 40.61007,
+   "confidence": "moderate"
+  },
+  {
+   "section": 154404,
+   "bridge": "Williamsburg",
+   "corridor": "W-MN",
+   "outcome": "estimated profile",
+   "entry": 2726288,
+   "exit": 2726256,
+   "lanes": [
+    167103,
+    167104
+   ],
+   "movements": [
+    612706,
+    612707,
+    612710,
+    612712,
+    612714,
+    612716
+   ],
+   "after_entry_scene_ft": 40.38513,
+   "after_exit_scene_ft": 59.08022,
+   "confidence": "moderate"
+  },
+  {
+   "section": 154991,
+   "bridge": "Williamsburg",
+   "corridor": "W-BK",
+   "outcome": "estimated profile",
+   "entry": 2697456,
+   "exit": 2699312,
+   "lanes": [
+    168290,
+    168291,
+    168292,
+    168293
+   ],
+   "movements": [
+    608963,
+    608964,
+    608965,
+    608966,
+    609172,
+    609173,
+    609174,
+    609175
+   ],
+   "after_entry_scene_ft": 38.99417,
+   "after_exit_scene_ft": 48.0081,
+   "confidence": "moderate"
+  },
+  {
+   "section": 155030,
+   "bridge": "Williamsburg",
+   "corridor": "W-BK",
+   "outcome": "estimated profile",
+   "entry": 2699376,
+   "exit": 2700688,
+   "lanes": [
+    168359,
+    168360
+   ],
+   "movements": [
+    609186,
+    609187,
+    609309,
+    609310
+   ],
+   "after_entry_scene_ft": 93.37807,
+   "after_exit_scene_ft": 101.01674,
+   "confidence": "moderate"
+  },
+  {
+   "section": 155066,
+   "bridge": "Williamsburg",
+   "corridor": "W-BK",
+   "outcome": "estimated profile",
+   "entry": 2699312,
+   "exit": 2699344,
+   "lanes": [
+    168410,
+    168411,
+    168412,
+    168413
+   ],
+   "movements": [
+    609172,
+    609173,
+    609174,
+    609175,
+    609180,
+    609181,
+    609182,
+    609183
+   ],
+   "after_entry_scene_ft": 48.0081,
+   "after_exit_scene_ft": 57.59528,
+   "confidence": "moderate"
+  },
+  {
+   "section": 155107,
+   "bridge": "Williamsburg",
+   "corridor": "W-BK",
+   "outcome": "estimated profile",
+   "entry": 2694896,
+   "exit": 2697424,
+   "lanes": [
+    168480,
+    168481,
+    168482,
+    168483
+   ],
+   "movements": [
+    608682,
+    608683,
+    608684,
+    608685,
+    608957,
+    608958,
+    608959,
+    608960
+   ],
+   "after_entry_scene_ft": 22.24699,
+   "after_exit_scene_ft": 31.43938,
+   "confidence": "moderate"
+  },
+  {
+   "section": 155108,
+   "bridge": "Williamsburg",
+   "corridor": "W-BK",
+   "outcome": "estimated profile",
+   "entry": 2697424,
+   "exit": 2697456,
+   "lanes": [
+    168484,
+    168485,
+    168486,
+    168487
+   ],
+   "movements": [
+    608957,
+    608958,
+    608959,
+    608960,
+    608963,
+    608964,
+    608965,
+    608966
+   ],
+   "after_entry_scene_ft": 31.43938,
+   "after_exit_scene_ft": 38.99417,
+   "confidence": "moderate"
+  },
+  {
+   "section": 155152,
+   "bridge": "Williamsburg",
+   "corridor": "W-BK",
+   "outcome": "estimated profile",
+   "entry": 3213488,
+   "exit": 2694896,
+   "lanes": [
+    168563,
+    168564,
+    168565,
+    168566
+   ],
+   "movements": [
+    608682,
+    608683,
+    608684,
+    608685,
+    655237,
+    655238,
+    655239,
+    655240
+   ],
+   "after_entry_scene_ft": 9.87155,
+   "after_exit_scene_ft": 22.24699,
+   "confidence": "moderate"
+  },
+  {
+   "section": 155184,
+   "bridge": "Williamsburg",
+   "corridor": "W-MN",
+   "outcome": "estimated profile",
+   "entry": 2692528,
+   "exit": 2692560,
+   "lanes": [
+    168627,
+    168628
+   ],
+   "movements": [
+    608409,
+    608410,
+    608413,
+    608414
+   ],
+   "after_entry_scene_ft": 101.21954,
+   "after_exit_scene_ft": 93.41434,
+   "confidence": "moderate"
+  },
+  {
+   "section": 157599,
+   "bridge": "Williamsburg",
+   "corridor": "W-BK",
+   "outcome": "estimated profile",
+   "entry": 2496688,
+   "exit": 2576688,
+   "lanes": [
+    173494,
+    173495
+   ],
+   "movements": [
+    578076,
+    578077,
+    589982,
+    589983
+   ],
+   "after_entry_scene_ft": 104.45278,
+   "after_exit_scene_ft": 90.0544,
+   "confidence": "moderate"
+  },
+  {
+   "section": 157840,
+   "bridge": "Williamsburg",
+   "corridor": "W-MN",
+   "outcome": "estimated profile",
+   "entry": 2577680,
+   "exit": 2510384,
+   "lanes": [
+    173957,
+    173958
+   ],
+   "movements": [
+    580579,
+    580580,
+    590127,
+    590128
+   ],
+   "after_entry_scene_ft": 90.18928,
+   "after_exit_scene_ft": 104.57284,
+   "confidence": "moderate"
+  },
+  {
+   "section": 158244,
+   "bridge": "Williamsburg",
+   "corridor": "W-MN",
+   "outcome": "estimated profile",
+   "entry": 2726288,
+   "exit": 2554736,
+   "lanes": [
+    174745,
+    174746
+   ],
+   "movements": [
+    586690,
+    586691,
+    612711,
+    612713,
+    612715,
+    612717
+   ],
+   "after_entry_scene_ft": 40.38513,
+   "after_exit_scene_ft": 59.09746,
+   "confidence": "moderate"
+  },
+  {
+   "section": 158679,
+   "bridge": "Williamsburg",
+   "corridor": "W-BK",
+   "outcome": "estimated profile",
+   "entry": 2510416,
+   "exit": 2523248,
+   "lanes": [
+    175524,
+    175525
+   ],
+   "movements": [
+    580583,
+    580584,
+    582737,
+    582738
+   ],
+   "after_entry_scene_ft": 93.41482,
+   "after_exit_scene_ft": 101.06051,
+   "confidence": "moderate"
+  },
+  {
+   "section": 159277,
+   "bridge": "Williamsburg",
+   "corridor": "W-MN",
+   "outcome": "estimated profile",
+   "entry": 2492464,
+   "exit": 2492432,
+   "lanes": [
+    176783,
+    176784
+   ],
+   "movements": [
+    577282,
+    577283,
+    577285,
+    577286
+   ],
+   "after_entry_scene_ft": 101.22313,
+   "after_exit_scene_ft": 93.40023,
+   "confidence": "moderate"
+  },
+  {
+   "section": 190816,
+   "bridge": "Williamsburg",
+   "corridor": "W-MN",
+   "outcome": "estimated profile",
+   "entry": 3395504,
+   "exit": 2991184,
+   "lanes": [
+    206530,
+    206531
+   ],
+   "movements": [
+    639306,
+    639307,
+    665251,
+    665252
+   ],
+   "after_entry_scene_ft": 87.01484,
+   "after_exit_scene_ft": 85.2212,
+   "confidence": "moderate"
+  },
+  {
+   "section": 190817,
+   "bridge": "Williamsburg",
+   "corridor": "W-MN",
+   "outcome": "estimated profile",
+   "entry": 2692560,
+   "exit": 3395504,
+   "lanes": [
+    206532,
+    206533
+   ],
+   "movements": [
+    608413,
+    608414,
+    665251,
+    665252
+   ],
+   "after_entry_scene_ft": 93.41434,
+   "after_exit_scene_ft": 87.01484,
+   "confidence": "moderate"
+  },
+  {
+   "section": 191252,
+   "bridge": "Williamsburg",
+   "corridor": "W-BK",
+   "outcome": "estimated profile",
+   "entry": 2698256,
+   "exit": 3395600,
+   "lanes": [
+    207267,
+    207268
+   ],
+   "movements": [
+    609045,
+    609046,
+    665257,
+    665258
+   ],
+   "after_entry_scene_ft": 85.06299,
+   "after_exit_scene_ft": 86.97521,
+   "confidence": "moderate"
+  },
+  {
+   "section": 191253,
+   "bridge": "Williamsburg",
+   "corridor": "W-BK",
+   "outcome": "estimated profile",
+   "entry": 3395600,
+   "exit": 2699376,
+   "lanes": [
+    207269,
+    207270
+   ],
+   "movements": [
+    609186,
+    609187,
+    665257,
+    665258
+   ],
+   "after_entry_scene_ft": 86.97521,
+   "after_exit_scene_ft": 93.37807,
+   "confidence": "moderate"
+  },
+  {
+   "section": 191453,
+   "bridge": "Williamsburg",
+   "corridor": "W-MN",
+   "outcome": "estimated profile",
+   "entry": 3395472,
+   "exit": 2524272,
+   "lanes": [
+    207757,
+    207758
+   ],
+   "movements": [
+    582860,
+    582861,
+    665249,
+    665250
+   ],
+   "after_entry_scene_ft": 86.98415,
+   "after_exit_scene_ft": 85.21508,
+   "confidence": "moderate"
+  },
+  {
+   "section": 191454,
+   "bridge": "Williamsburg",
+   "corridor": "W-MN",
+   "outcome": "estimated profile",
+   "entry": 2492432,
+   "exit": 3395472,
+   "lanes": [
+    207759,
+    207760
+   ],
+   "movements": [
+    577282,
+    577283,
+    665249,
+    665250
+   ],
+   "after_entry_scene_ft": 93.40023,
+   "after_exit_scene_ft": 86.98415,
+   "confidence": "moderate"
+  },
+  {
+   "section": 191461,
+   "bridge": "Williamsburg",
+   "corridor": "W-BK",
+   "outcome": "estimated profile",
+   "entry": 2510448,
+   "exit": 3395664,
+   "lanes": [
+    207768,
+    207769
+   ],
+   "movements": [
+    580587,
+    580588,
+    665262,
+    665263
+   ],
+   "after_entry_scene_ft": 85.06408,
+   "after_exit_scene_ft": 87.04687,
+   "confidence": "moderate"
+  },
+  {
+   "section": 191462,
+   "bridge": "Williamsburg",
+   "corridor": "W-BK",
+   "outcome": "estimated profile",
+   "entry": 3395664,
+   "exit": 2510416,
+   "lanes": [
+    207770,
+    207771
+   ],
+   "movements": [
+    580583,
+    580584,
+    665262,
+    665263
+   ],
+   "after_entry_scene_ft": 87.04687,
+   "after_exit_scene_ft": 93.41482,
+   "confidence": "moderate"
+  },
+  {
+   "section": 195020,
+   "bridge": "Williamsburg",
+   "corridor": "W-BK",
+   "outcome": "estimated profile",
+   "entry": 3248720,
+   "exit": 3461712,
+   "lanes": [
+    210215,
+    210216
+   ],
+   "movements": [
+    657557,
+    657558,
+    667092,
+    667093
+   ],
+   "after_entry_scene_ft": 102.81951,
+   "after_exit_scene_ft": 103.37919,
+   "confidence": "moderate"
+  },
+  {
+   "section": 195021,
+   "bridge": "Williamsburg",
+   "corridor": "W-BK",
+   "outcome": "estimated profile",
+   "entry": 3461712,
+   "exit": 2691056,
+   "lanes": [
+    210217,
+    210218
+   ],
+   "movements": [
+    608268,
+    608269,
+    667092,
+    667093
+   ],
+   "after_entry_scene_ft": 103.37919,
+   "after_exit_scene_ft": 103.9367,
+   "confidence": "moderate"
+  },
+  {
+   "section": 195022,
+   "bridge": "Williamsburg",
+   "corridor": "W-BK",
+   "outcome": "estimated profile",
+   "entry": 3248688,
+   "exit": 3461680,
+   "lanes": [
+    210219,
+    210220
+   ],
+   "movements": [
+    657552,
+    657553,
+    667090,
+    667091
+   ],
+   "after_entry_scene_ft": 102.8376,
+   "after_exit_scene_ft": 103.42208,
+   "confidence": "moderate"
+  },
+  {
+   "section": 195023,
+   "bridge": "Williamsburg",
+   "corridor": "W-BK",
+   "outcome": "estimated profile",
+   "entry": 3461680,
+   "exit": 2513584,
+   "lanes": [
+    210221,
+    210222
+   ],
+   "movements": [
+    581165,
+    581166,
+    667090,
+    667091
+   ],
+   "after_entry_scene_ft": 103.42208,
+   "after_exit_scene_ft": 104.00378,
+   "confidence": "moderate"
+  },
+  {
+   "section": 195079,
+   "bridge": "Williamsburg",
+   "corridor": "W-MN",
+   "outcome": "estimated profile",
+   "entry": 3461776,
+   "exit": 2841360,
+   "lanes": [
+    210369,
+    210370
+   ],
+   "movements": [
+    626822,
+    626823,
+    667094,
+    667095
+   ],
+   "after_entry_scene_ft": 103.39751,
+   "after_exit_scene_ft": 102.83969,
+   "confidence": "moderate"
+  },
+  {
+   "section": 195080,
+   "bridge": "Williamsburg",
+   "corridor": "W-MN",
+   "outcome": "estimated profile",
+   "entry": 2700176,
+   "exit": 3461776,
+   "lanes": [
+    210371,
+    210372
+   ],
+   "movements": [
+    609266,
+    609267,
+    667094,
+    667095
+   ],
+   "after_entry_scene_ft": 103.94816,
+   "after_exit_scene_ft": 103.39751,
+   "confidence": "moderate"
+  },
+  {
+   "section": 195123,
+   "bridge": "Williamsburg",
+   "corridor": "W-MN",
+   "outcome": "estimated profile",
+   "entry": 3461808,
+   "exit": 2517808,
+   "lanes": [
+    210465,
+    210466
+   ],
+   "movements": [
+    581909,
+    581910,
+    667096,
+    667097
+   ],
+   "after_entry_scene_ft": 103.40154,
+   "after_exit_scene_ft": 102.83972,
+   "confidence": "moderate"
+  },
+  {
+   "section": 195124,
+   "bridge": "Williamsburg",
+   "corridor": "W-MN",
+   "outcome": "estimated profile",
+   "entry": 2509328,
+   "exit": 3461808,
+   "lanes": [
+    210467,
+    210468
+   ],
+   "movements": [
+    580384,
+    580385,
+    667096,
+    667097
+   ],
+   "after_entry_scene_ft": 103.96803,
+   "after_exit_scene_ft": 103.40154,
+   "confidence": "moderate"
+  },
+  {
+   "section": 237954,
+   "bridge": "Williamsburg",
+   "corridor": "W-BK",
+   "outcome": "estimated profile",
+   "entry": 2699344,
+   "exit": 289003984,
+   "lanes": [
+    215968,
+    215969,
+    215970,
+    215971
+   ],
+   "movements": [
+    609180,
+    609181,
+    609182,
+    609183,
+    687132,
+    687133,
+    687134,
+    687135
+   ],
+   "after_entry_scene_ft": 57.59528,
+   "after_exit_scene_ft": 60.90907,
+   "confidence": "moderate"
+  },
+  {
+   "section": 237956,
+   "bridge": "Williamsburg",
+   "corridor": "W-MN",
+   "outcome": "estimated profile",
+   "entry": 289004016,
+   "exit": 2991376,
+   "lanes": [
+    215972,
+    215973,
+    215974,
+    215975
+   ],
+   "movements": [
+    639322,
+    639323,
+    639324,
+    639325,
+    687136,
+    687137,
+    687138,
+    687139
+   ],
+   "after_entry_scene_ft": 61.09671,
+   "after_exit_scene_ft": 57.65987,
+   "confidence": "moderate"
+  },
+  {
+   "section": 237962,
+   "bridge": "Williamsburg",
+   "corridor": "W-BK",
+   "outcome": "estimated profile",
+   "entry": 289003984,
+   "exit": 289004112,
+   "lanes": [
+    215976,
+    215977,
+    215978,
+    215979
+   ],
+   "movements": [
+    687132,
+    687133,
+    687134,
+    687135,
+    687140,
+    687141,
+    687142,
+    687143
+   ],
+   "after_entry_scene_ft": 60.90907,
+   "after_exit_scene_ft": 62.19034,
+   "confidence": "moderate"
+  },
+  {
+   "section": 237963,
+   "bridge": "Williamsburg",
+   "corridor": "W-BK",
+   "outcome": "estimated profile",
+   "entry": 289004112,
+   "exit": 3213584,
+   "lanes": [
+    215980,
+    215981,
+    215982,
+    215983
+   ],
+   "movements": [
+    655241,
+    655242,
+    655243,
+    655244,
+    687140,
+    687141,
+    687142,
+    687143
+   ],
+   "after_entry_scene_ft": 62.19034,
+   "after_exit_scene_ft": 67.09489,
+   "confidence": "moderate"
+  },
+  {
+   "section": 237964,
+   "bridge": "Williamsburg",
+   "corridor": "W-MN",
+   "outcome": "estimated profile",
+   "entry": 289004144,
+   "exit": 289004016,
+   "lanes": [
+    215984,
+    215985,
+    215986,
+    215987
+   ],
+   "movements": [
+    687136,
+    687137,
+    687138,
+    687139,
+    687144,
+    687145,
+    687146,
+    687147
+   ],
+   "after_entry_scene_ft": 62.2628,
+   "after_exit_scene_ft": 61.09671,
+   "confidence": "moderate"
+  },
+  {
+   "section": 237965,
+   "bridge": "Williamsburg",
+   "corridor": "W-MN",
+   "outcome": "estimated profile",
+   "entry": 3213648,
+   "exit": 289004144,
+   "lanes": [
+    215988,
+    215989,
+    215990,
+    215991
+   ],
+   "movements": [
+    655245,
+    655246,
+    655247,
+    655248,
+    687144,
+    687145,
+    687146,
+    687147
+   ],
+   "after_entry_scene_ft": 66.97845,
+   "after_exit_scene_ft": 62.2628,
+   "confidence": "moderate"
+  },
+  {
+   "section": 240436,
+   "bridge": "Williamsburg",
+   "corridor": "W-BK",
+   "outcome": "estimated profile",
+   "entry": 2513584,
+   "exit": 289023088,
+   "lanes": [
+    216458,
+    216459
+   ],
+   "movements": [
+    581165,
+    581166,
+    687447,
+    687448
+   ],
+   "after_entry_scene_ft": 104.00378,
+   "after_exit_scene_ft": 105.09355,
+   "confidence": "moderate"
+  },
+  {
+   "section": 240439,
+   "bridge": "Williamsburg",
+   "corridor": "W-BK",
+   "outcome": "estimated profile",
+   "entry": 2691056,
+   "exit": 289023120,
+   "lanes": [
+    216460,
+    216461
+   ],
+   "movements": [
+    608268,
+    608269,
+    687449,
+    687450
+   ],
+   "after_entry_scene_ft": 103.9367,
+   "after_exit_scene_ft": 105.04134,
+   "confidence": "moderate"
+  },
+  {
+   "section": 240455,
+   "bridge": "Williamsburg",
+   "corridor": "W-MN",
+   "outcome": "estimated profile",
+   "entry": 289023248,
+   "exit": 2700176,
+   "lanes": [
+    216462,
+    216463
+   ],
+   "movements": [
+    609266,
+    609267,
+    687451,
+    687452
+   ],
+   "after_entry_scene_ft": 105.01513,
+   "after_exit_scene_ft": 103.94816,
+   "confidence": "moderate"
+  },
+  {
+   "section": 240458,
+   "bridge": "Williamsburg",
+   "corridor": "W-MN",
+   "outcome": "estimated profile",
+   "entry": 289023280,
+   "exit": 2509328,
+   "lanes": [
+    216464,
+    216465
+   ],
+   "movements": [
+    580384,
+    580385,
+    687453,
+    687454
+   ],
+   "after_entry_scene_ft": 105.01851,
+   "after_exit_scene_ft": 103.96803,
+   "confidence": "moderate"
+  },
+  {
+   "section": 252676,
+   "bridge": "Williamsburg",
+   "corridor": "W-MN",
+   "outcome": "estimated profile",
+   "entry": 289094960,
+   "exit": 3213648,
+   "lanes": [
+    218809,
+    218810,
+    218811,
+    218812
+   ],
+   "movements": [
+    655245,
+    655246,
+    655247,
+    655248,
+    689436,
+    689437,
+    689438,
+    689439
+   ],
+   "after_entry_scene_ft": 68.20855,
+   "after_exit_scene_ft": 66.97845,
+   "confidence": "moderate"
+  },
+  {
+   "section": 252684,
+   "bridge": "Williamsburg",
+   "corridor": "W-BK",
+   "outcome": "estimated profile",
+   "entry": 3213584,
+   "exit": 289095056,
+   "lanes": [
+    218813,
+    218814,
+    218815,
+    218816
+   ],
+   "movements": [
+    655241,
+    655242,
+    655243,
+    655244,
+    689440,
+    689441,
+    689442,
+    689443
+   ],
+   "after_entry_scene_ft": 67.09489,
+   "after_exit_scene_ft": 68.16939,
+   "confidence": "moderate"
+  },
+  {
+   "section": 252698,
+   "bridge": "Williamsburg",
+   "corridor": "W-BK",
+   "outcome": "estimated profile",
+   "entry": 289095056,
+   "exit": 289095152,
+   "lanes": [
+    218825,
+    218826,
+    218827,
+    218828
+   ],
+   "movements": [
+    689440,
+    689441,
+    689442,
+    689443,
+    689444,
+    689445,
+    689446,
+    689447
+   ],
+   "after_entry_scene_ft": 68.16939,
+   "after_exit_scene_ft": 69.50881,
+   "confidence": "moderate"
+  },
+  {
+   "section": 252702,
+   "bridge": "Williamsburg",
+   "corridor": "W-MN",
+   "outcome": "estimated profile",
+   "entry": 289095216,
+   "exit": 289094960,
+   "lanes": [
+    218829,
+    218830,
+    218831,
+    218832
+   ],
+   "movements": [
+    689436,
+    689437,
+    689438,
+    689439,
+    689448,
+    689449,
+    689450,
+    689451
+   ],
+   "after_entry_scene_ft": 69.63752,
+   "after_exit_scene_ft": 68.20855,
+   "confidence": "moderate"
+  },
+  {
+   "section": 252704,
+   "bridge": "Williamsburg",
+   "corridor": "W-MN",
+   "outcome": "estimated profile",
+   "entry": 289095248,
+   "exit": 289095216,
+   "lanes": [
+    218833,
+    218834,
+    218835,
+    218836
+   ],
+   "movements": [
+    689448,
+    689449,
+    689450,
+    689451,
+    689452,
+    689453,
+    689454,
+    689455
+   ],
+   "after_entry_scene_ft": 73.98757,
+   "after_exit_scene_ft": 69.63752,
+   "confidence": "moderate"
+  },
+  {
+   "section": 252705,
+   "bridge": "Williamsburg",
+   "corridor": "W-MN",
+   "outcome": "estimated profile",
+   "entry": 2991280,
+   "exit": 289095248,
+   "lanes": [
+    218837,
+    218838,
+    218839,
+    218840
+   ],
+   "movements": [
+    639314,
+    639315,
+    639316,
+    639317,
+    689452,
+    689453,
+    689454,
+    689455
+   ],
+   "after_entry_scene_ft": 76.46799,
+   "after_exit_scene_ft": 73.98757,
+   "confidence": "moderate"
+  },
+  {
+   "section": 252708,
+   "bridge": "Williamsburg",
+   "corridor": "W-BK",
+   "outcome": "estimated profile",
+   "entry": 289095152,
+   "exit": 289095312,
+   "lanes": [
+    218841,
+    218842,
+    218843,
+    218844
+   ],
+   "movements": [
+    689444,
+    689445,
+    689446,
+    689447,
+    689456,
+    689457,
+    689458,
+    689459
+   ],
+   "after_entry_scene_ft": 69.50881,
+   "after_exit_scene_ft": 73.80696,
+   "confidence": "moderate"
+  },
+  {
+   "section": 252709,
+   "bridge": "Williamsburg",
+   "corridor": "W-BK",
+   "outcome": "estimated profile",
+   "entry": 289095312,
+   "exit": 2698224,
+   "lanes": [
+    218845,
+    218846,
+    218847,
+    218848
+   ],
+   "movements": [
+    609035,
+    609036,
+    609037,
+    609038,
+    609039,
+    609040,
+    609041,
+    609042,
+    689456,
+    689457,
+    689458,
+    689459
+   ],
+   "after_entry_scene_ft": 73.80696,
+   "after_exit_scene_ft": 76.20951,
+   "confidence": "moderate"
+  },
+  {
+   "section": 252728,
+   "bridge": "Williamsburg",
+   "corridor": "W-MN",
+   "outcome": "estimated profile",
+   "entry": 289095504,
+   "exit": 2991216,
+   "lanes": [
+    218854,
+    218855,
+    218856,
+    218857
+   ],
+   "movements": [
+    639308,
+    639309,
+    639310,
+    639311,
+    689463,
+    689464,
+    689465,
+    689466
+   ],
+   "after_entry_scene_ft": 82.12073,
+   "after_exit_scene_ft": 81.49997,
+   "confidence": "moderate"
+  },
+  {
+   "section": 252732,
+   "bridge": "Williamsburg",
+   "corridor": "W-BK",
+   "outcome": "estimated profile",
+   "entry": 3213744,
+   "exit": 289095568,
+   "lanes": [
+    218858,
+    218859
+   ],
+   "movements": [
+    655251,
+    655252,
+    689467,
+    689468
+   ],
+   "after_entry_scene_ft": 81.56088,
+   "after_exit_scene_ft": 82.17836,
+   "confidence": "moderate"
+  },
+  {
+   "section": 252736,
+   "bridge": "Williamsburg",
+   "corridor": "W-BK",
+   "outcome": "estimated profile",
+   "entry": 3213776,
+   "exit": 289095600,
+   "lanes": [
+    218862,
+    218863
+   ],
+   "movements": [
+    655253,
+    655254,
+    689469,
+    689470
+   ],
+   "after_entry_scene_ft": 81.5882,
+   "after_exit_scene_ft": 82.15316,
+   "confidence": "moderate"
+  },
+  {
+   "section": 252770,
+   "bridge": "Williamsburg",
+   "corridor": "W-MN",
+   "outcome": "estimated profile",
+   "entry": 289095728,
+   "exit": 289095504,
+   "lanes": [
+    218870,
+    218871,
+    218872,
+    218873
+   ],
+   "movements": [
+    689463,
+    689464,
+    689465,
+    689466,
+    689475,
+    689476,
+    689477,
+    689478,
+    689479,
+    689480,
+    689481,
+    689482
+   ],
+   "after_entry_scene_ft": 82.63936,
+   "after_exit_scene_ft": 82.12073,
+   "confidence": "moderate"
+  },
+  {
+   "section": 252774,
+   "bridge": "Williamsburg",
+   "corridor": "W-BK",
+   "outcome": "estimated profile",
+   "entry": 289095568,
+   "exit": 289095792,
+   "lanes": [
+    218874,
+    218875
+   ],
+   "movements": [
+    689467,
+    689468,
+    689483,
+    689484
+   ],
+   "after_entry_scene_ft": 82.17836,
+   "after_exit_scene_ft": 82.741,
+   "confidence": "moderate"
+  },
+  {
+   "section": 252776,
+   "bridge": "Williamsburg",
+   "corridor": "W-BK",
+   "outcome": "estimated profile",
+   "entry": 289095600,
+   "exit": 289095824,
+   "lanes": [
+    218876,
+    218877
+   ],
+   "movements": [
+    689469,
+    689470,
+    689485,
+    689486
+   ],
+   "after_entry_scene_ft": 82.15316,
+   "after_exit_scene_ft": 82.78572,
+   "confidence": "moderate"
+  },
+  {
+   "section": 252785,
+   "bridge": "Williamsburg",
+   "corridor": "W-MN",
+   "outcome": "estimated profile",
+   "entry": 289095856,
+   "exit": 289095728,
+   "lanes": [
+    218884,
+    218885
+   ],
+   "movements": [
+    689475,
+    689476,
+    689477,
+    689478,
+    689487,
+    689488
+   ],
+   "after_entry_scene_ft": 83.97141,
+   "after_exit_scene_ft": 82.63936,
+   "confidence": "moderate"
+  },
+  {
+   "section": 252786,
+   "bridge": "Williamsburg",
+   "corridor": "W-MN",
+   "outcome": "estimated profile",
+   "entry": 2991184,
+   "exit": 289095856,
+   "lanes": [
+    218886,
+    218887
+   ],
+   "movements": [
+    639306,
+    639307,
+    689487,
+    689488
+   ],
+   "after_entry_scene_ft": 85.2212,
+   "after_exit_scene_ft": 83.97141,
+   "confidence": "moderate"
+  },
+  {
+   "section": 252787,
+   "bridge": "Williamsburg",
+   "corridor": "W-MN",
+   "outcome": "estimated profile",
+   "entry": 289095888,
+   "exit": 289095728,
+   "lanes": [
+    218888,
+    218889
+   ],
+   "movements": [
+    689479,
+    689480,
+    689481,
+    689482,
+    689489,
+    689490
+   ],
+   "after_entry_scene_ft": 83.99751,
+   "after_exit_scene_ft": 82.63936,
+   "confidence": "moderate"
+  },
+  {
+   "section": 252788,
+   "bridge": "Williamsburg",
+   "corridor": "W-MN",
+   "outcome": "estimated profile",
+   "entry": 2524272,
+   "exit": 289095888,
+   "lanes": [
+    218890,
+    218891
+   ],
+   "movements": [
+    582860,
+    582861,
+    689489,
+    689490
+   ],
+   "after_entry_scene_ft": 85.21508,
+   "after_exit_scene_ft": 83.99751,
+   "confidence": "moderate"
+  },
+  {
+   "section": 252789,
+   "bridge": "Williamsburg",
+   "corridor": "W-BK",
+   "outcome": "estimated profile",
+   "entry": 289095792,
+   "exit": 289095920,
+   "lanes": [
+    218892,
+    218893
+   ],
+   "movements": [
+    689483,
+    689484,
+    689491,
+    689492
+   ],
+   "after_entry_scene_ft": 82.741,
+   "after_exit_scene_ft": 83.88712,
+   "confidence": "moderate"
+  },
+  {
+   "section": 252790,
+   "bridge": "Williamsburg",
+   "corridor": "W-BK",
+   "outcome": "estimated profile",
+   "entry": 289095920,
+   "exit": 2698256,
+   "lanes": [
+    218894,
+    218895
+   ],
+   "movements": [
+    609045,
+    609046,
+    689491,
+    689492
+   ],
+   "after_entry_scene_ft": 83.88712,
+   "after_exit_scene_ft": 85.06299,
+   "confidence": "moderate"
+  },
+  {
+   "section": 252791,
+   "bridge": "Williamsburg",
+   "corridor": "W-BK",
+   "outcome": "estimated profile",
+   "entry": 289095824,
+   "exit": 289095952,
+   "lanes": [
+    218896,
+    218897
+   ],
+   "movements": [
+    689485,
+    689486,
+    689493,
+    689494
+   ],
+   "after_entry_scene_ft": 82.78572,
+   "after_exit_scene_ft": 83.99421,
+   "confidence": "moderate"
+  },
+  {
+   "section": 252792,
+   "bridge": "Williamsburg",
+   "corridor": "W-BK",
+   "outcome": "estimated profile",
+   "entry": 289095952,
+   "exit": 2510448,
+   "lanes": [
+    218898,
+    218899
+   ],
+   "movements": [
+    580587,
+    580588,
+    689493,
+    689494
+   ],
+   "after_entry_scene_ft": 83.99421,
+   "after_exit_scene_ft": 85.06408,
+   "confidence": "moderate"
+  },
+  {
+   "section": 276431,
+   "bridge": "Williamsburg",
+   "corridor": "W-BK",
+   "outcome": "estimated profile",
+   "entry": 2698224,
+   "exit": 289238960,
+   "lanes": [
+    224271,
+    224272
+   ],
+   "movements": [
+    609035,
+    609037,
+    609039,
+    609041,
+    692710,
+    692711
+   ],
+   "after_entry_scene_ft": 76.20951,
+   "after_exit_scene_ft": 77.82102,
+   "confidence": "moderate"
+  },
+  {
+   "section": 276432,
+   "bridge": "Williamsburg",
+   "corridor": "W-BK",
+   "outcome": "estimated profile",
+   "entry": 289238960,
+   "exit": 3213776,
+   "lanes": [
+    224273,
+    224274
+   ],
+   "movements": [
+    655253,
+    655254,
+    692710,
+    692711
+   ],
+   "after_entry_scene_ft": 77.82102,
+   "after_exit_scene_ft": 81.5882,
+   "confidence": "moderate"
+  },
+  {
+   "section": 276433,
+   "bridge": "Williamsburg",
+   "corridor": "W-BK",
+   "outcome": "estimated profile",
+   "entry": 2698224,
+   "exit": 289238992,
+   "lanes": [
+    224275,
+    224276
+   ],
+   "movements": [
+    609036,
+    609038,
+    609040,
+    609042,
+    692712,
+    692713
+   ],
+   "after_entry_scene_ft": 76.20951,
+   "after_exit_scene_ft": 77.81237,
+   "confidence": "moderate"
+  },
+  {
+   "section": 276434,
+   "bridge": "Williamsburg",
+   "corridor": "W-BK",
+   "outcome": "estimated profile",
+   "entry": 289238992,
+   "exit": 3213744,
+   "lanes": [
+    224277,
+    224278
+   ],
+   "movements": [
+    655251,
+    655252,
+    692712,
+    692713
+   ],
+   "after_entry_scene_ft": 77.81237,
+   "after_exit_scene_ft": 81.56088,
+   "confidence": "moderate"
+  },
+  {
+   "section": 276441,
+   "bridge": "Williamsburg",
+   "corridor": "W-MN",
+   "outcome": "estimated profile",
+   "entry": 289239056,
+   "exit": 2991280,
+   "lanes": [
+    224279,
+    224280,
+    224281,
+    224282
+   ],
+   "movements": [
+    639314,
+    639315,
+    639316,
+    639317,
+    692714,
+    692715,
+    692716,
+    692717
+   ],
+   "after_entry_scene_ft": 77.85752,
+   "after_exit_scene_ft": 76.46799,
+   "confidence": "moderate"
+  },
+  {
+   "section": 276442,
+   "bridge": "Williamsburg",
+   "corridor": "W-MN",
+   "outcome": "estimated profile",
+   "entry": 2991216,
+   "exit": 289239056,
+   "lanes": [
+    224283,
+    224284,
+    224285,
+    224286
+   ],
+   "movements": [
+    639308,
+    639309,
+    639310,
+    639311,
+    692714,
+    692715,
+    692716,
+    692717
+   ],
+   "after_entry_scene_ft": 81.49997,
+   "after_exit_scene_ft": 77.85752,
+   "confidence": "moderate"
+  },
+  {
+   "section": 280009,
+   "bridge": "Williamsburg",
+   "corridor": "W-BK",
+   "outcome": "estimated profile",
+   "entry": 288291280,
+   "exit": 289267024,
+   "lanes": [
+    225406,
+    225407
+   ],
+   "movements": [
+    681447,
+    681448,
+    693380,
+    693381,
+    693382,
+    693383
+   ],
+   "after_entry_scene_ft": 74.38693,
+   "after_exit_scene_ft": 66.7754,
+   "confidence": "moderate"
+  },
+  {
+   "section": 280011,
+   "bridge": "Williamsburg",
+   "corridor": "W-BK",
+   "outcome": "estimated profile",
+   "entry": 288291312,
+   "exit": 289267024,
+   "lanes": [
+    225408,
+    225409
+   ],
+   "movements": [
+    681449,
+    681450,
+    693384,
+    693385,
+    693386,
+    693387
+   ],
+   "after_entry_scene_ft": 76.3803,
+   "after_exit_scene_ft": 66.7754,
+   "confidence": "moderate"
+  },
+  {
+   "section": 280012,
+   "bridge": "Williamsburg",
+   "corridor": "W-BK",
+   "outcome": "estimated profile",
+   "entry": 289267024,
+   "exit": 2725008,
+   "lanes": [
+    225410,
+    225411,
+    225412,
+    225413
+   ],
+   "movements": [
+    612520,
+    612521,
+    612522,
+    612523,
+    693380,
+    693381,
+    693382,
+    693383,
+    693384,
+    693385,
+    693386,
+    693387
+   ],
+   "after_entry_scene_ft": 66.7754,
+   "after_exit_scene_ft": 58.71062,
+   "confidence": "moderate"
+  },
+  {
+   "section": 280017,
+   "bridge": "Williamsburg",
+   "corridor": "W-MN",
+   "outcome": "estimated profile",
+   "entry": 289267088,
+   "exit": 288291376,
+   "lanes": [
+    225414,
+    225415
+   ],
+   "movements": [
+    681453,
+    681454,
+    693388,
+    693389
+   ],
+   "after_entry_scene_ft": 66.99881,
+   "after_exit_scene_ft": 75.92634,
+   "confidence": "moderate"
+  },
+  {
+   "section": 280018,
+   "bridge": "Williamsburg",
+   "corridor": "W-MN",
+   "outcome": "estimated profile",
+   "entry": 2726256,
+   "exit": 289267088,
+   "lanes": [
+    225416,
+    225417
+   ],
+   "movements": [
+    612706,
+    612707,
+    693388,
+    693389
+   ],
+   "after_entry_scene_ft": 59.08022,
+   "after_exit_scene_ft": 66.99881,
+   "confidence": "moderate"
+  },
+  {
+   "section": 280019,
+   "bridge": "Williamsburg",
+   "corridor": "W-MN",
+   "outcome": "estimated profile",
+   "entry": 289267120,
+   "exit": 288291344,
+   "lanes": [
+    225418,
+    225419
+   ],
+   "movements": [
+    681451,
+    681452,
+    693390,
+    693391
+   ],
+   "after_entry_scene_ft": 66.99242,
+   "after_exit_scene_ft": 74.0209,
+   "confidence": "moderate"
+  },
+  {
+   "section": 280020,
+   "bridge": "Williamsburg",
+   "corridor": "W-MN",
+   "outcome": "estimated profile",
+   "entry": 2554736,
+   "exit": 289267120,
+   "lanes": [
+    225420,
+    225421
+   ],
+   "movements": [
+    586690,
+    586691,
+    693390,
+    693391
+   ],
+   "after_entry_scene_ft": 59.09746,
+   "after_exit_scene_ft": 66.99242,
+   "confidence": "moderate"
+  },
+  {
+   "section": 306941,
+   "bridge": "Williamsburg",
+   "corridor": "W-BK",
+   "outcome": "estimated profile",
+   "entry": 289580208,
+   "exit": 289591376,
+   "lanes": [
+    235106,
+    235107
+   ],
+   "movements": [
+    699918,
+    699919,
+    700024,
+    700025
+   ],
+   "after_entry_scene_ft": 126.88743,
+   "after_exit_scene_ft": 121.36601,
+   "confidence": "lower"
+  },
+  {
+   "section": 306942,
+   "bridge": "Williamsburg",
+   "corridor": "W-BK",
+   "outcome": "estimated profile",
+   "entry": 289591376,
+   "exit": 2496688,
+   "lanes": [
+    235108,
+    235109
+   ],
+   "movements": [
+    578076,
+    578077,
+    700024,
+    700025
+   ],
+   "after_entry_scene_ft": 121.36601,
+   "after_exit_scene_ft": 104.45278,
+   "confidence": "lower"
+  },
+  {
+   "section": 306944,
+   "bridge": "Williamsburg",
+   "corridor": "W-BK",
+   "outcome": "estimated profile",
+   "entry": 289580272,
+   "exit": 289591408,
+   "lanes": [
+    235110,
+    235111
+   ],
+   "movements": [
+    699920,
+    699921,
+    700026,
+    700027
+   ],
+   "after_entry_scene_ft": 126.89234,
+   "after_exit_scene_ft": 121.39993,
+   "confidence": "lower"
+  },
+  {
+   "section": 306945,
+   "bridge": "Williamsburg",
+   "corridor": "W-BK",
+   "outcome": "estimated profile",
+   "entry": 289591408,
+   "exit": 2695440,
+   "lanes": [
+    235112,
+    235113
+   ],
+   "movements": [
+    608741,
+    608742,
+    700026,
+    700027
+   ],
+   "after_entry_scene_ft": 121.39993,
+   "after_exit_scene_ft": 104.49691,
+   "confidence": "lower"
+  },
+  {
+   "section": 306958,
+   "bridge": "Williamsburg",
+   "corridor": "W-MN",
+   "outcome": "estimated profile",
+   "entry": 289591536,
+   "exit": 289580400,
+   "lanes": [
+    235114,
+    235115
+   ],
+   "movements": [
+    699922,
+    699923,
+    700028,
+    700029
+   ],
+   "after_entry_scene_ft": 121.7709,
+   "after_exit_scene_ft": 127.22856,
+   "confidence": "lower"
+  },
+  {
+   "section": 306959,
+   "bridge": "Williamsburg",
+   "corridor": "W-MN",
+   "outcome": "estimated profile",
+   "entry": 2698704,
+   "exit": 289591536,
+   "lanes": [
+    235116,
+    235117
+   ],
+   "movements": [
+    609096,
+    609097,
+    700028,
+    700029
+   ],
+   "after_entry_scene_ft": 104.49428,
+   "after_exit_scene_ft": 121.7709,
+   "confidence": "lower"
+  },
+  {
+   "section": 306962,
+   "bridge": "Williamsburg",
+   "corridor": "W-MN",
+   "outcome": "estimated profile",
+   "entry": 289591600,
+   "exit": 289580432,
+   "lanes": [
+    235118,
+    235119
+   ],
+   "movements": [
+    699924,
+    699925,
+    700030,
+    700031
+   ],
+   "after_entry_scene_ft": 121.77394,
+   "after_exit_scene_ft": 127.22879,
+   "confidence": "lower"
+  },
+  {
+   "section": 306963,
+   "bridge": "Williamsburg",
+   "corridor": "W-MN",
+   "outcome": "estimated profile",
+   "entry": 2510384,
+   "exit": 289591600,
+   "lanes": [
+    235120,
+    235121
+   ],
+   "movements": [
+    580579,
+    580580,
+    700030,
+    700031
+   ],
+   "after_entry_scene_ft": 104.57284,
+   "after_exit_scene_ft": 121.77394,
+   "confidence": "lower"
+  },
+  {
+   "section": 308207,
+   "bridge": "Williamsburg",
+   "corridor": "W-MN",
+   "outcome": "estimated profile",
+   "entry": 289606224,
+   "exit": 2509360,
+   "lanes": [
+    235378,
+    235379
+   ],
+   "movements": [
+    580386,
+    580387,
+    700180,
+    700181
+   ],
+   "after_entry_scene_ft": 126.62322,
+   "after_exit_scene_ft": 115.01988,
+   "confidence": "lower"
+  },
+  {
+   "section": 308208,
+   "bridge": "Williamsburg",
+   "corridor": "W-MN",
+   "outcome": "estimated profile",
+   "entry": 289580432,
+   "exit": 289606224,
+   "lanes": [
+    235380,
+    235381
+   ],
+   "movements": [
+    699924,
+    699925,
+    700180,
+    700181
+   ],
+   "after_entry_scene_ft": 127.22879,
+   "after_exit_scene_ft": 126.62322,
+   "confidence": "lower"
+  },
+  {
+   "section": 308217,
+   "bridge": "Williamsburg",
+   "corridor": "W-MN",
+   "outcome": "estimated profile",
+   "entry": 289606352,
+   "exit": 2698736,
+   "lanes": [
+    235384,
+    235385
+   ],
+   "movements": [
+    609098,
+    609099,
+    700188,
+    700189
+   ],
+   "after_entry_scene_ft": 126.62112,
+   "after_exit_scene_ft": 115.02833,
+   "confidence": "lower"
+  },
+  {
+   "section": 308218,
+   "bridge": "Williamsburg",
+   "corridor": "W-MN",
+   "outcome": "estimated profile",
+   "entry": 289580400,
+   "exit": 289606352,
+   "lanes": [
+    235386,
+    235387
+   ],
+   "movements": [
+    699922,
+    699923,
+    700188,
+    700189
+   ],
+   "after_entry_scene_ft": 127.22856,
+   "after_exit_scene_ft": 126.62112,
+   "confidence": "lower"
+  },
+  {
+   "section": 308236,
+   "bridge": "Williamsburg",
+   "corridor": "W-BK",
+   "outcome": "estimated profile",
+   "entry": 2695472,
+   "exit": 289606512,
+   "lanes": [
+    235388,
+    235389
+   ],
+   "movements": [
+    608743,
+    608744,
+    700190,
+    700191
+   ],
+   "after_entry_scene_ft": 115.1049,
+   "after_exit_scene_ft": 126.35944,
+   "confidence": "lower"
+  },
+  {
+   "section": 308237,
+   "bridge": "Williamsburg",
+   "corridor": "W-BK",
+   "outcome": "estimated profile",
+   "entry": 289606512,
+   "exit": 289580272,
+   "lanes": [
+    235390,
+    235391
+   ],
+   "movements": [
+    699920,
+    699921,
+    700190,
+    700191
+   ],
+   "after_entry_scene_ft": 126.35944,
+   "after_exit_scene_ft": 126.89234,
+   "confidence": "lower"
+  },
+  {
+   "section": 308239,
+   "bridge": "Williamsburg",
+   "corridor": "W-BK",
+   "outcome": "estimated profile",
+   "entry": 2525232,
+   "exit": 289606544,
+   "lanes": [
+    235392,
+    235393
+   ],
+   "movements": [
+    582980,
+    582981,
+    700192,
+    700193
+   ],
+   "after_entry_scene_ft": 115.12792,
+   "after_exit_scene_ft": 126.3532,
+   "confidence": "lower"
+  },
+  {
+   "section": 308240,
+   "bridge": "Williamsburg",
+   "corridor": "W-BK",
+   "outcome": "estimated profile",
+   "entry": 289606544,
+   "exit": 289580208,
+   "lanes": [
+    235394,
+    235395
+   ],
+   "movements": [
+    699918,
+    699919,
+    700192,
+    700193
+   ],
+   "after_entry_scene_ft": 126.3532,
+   "after_exit_scene_ft": 126.88743,
+   "confidence": "lower"
+  },
+  {
+   "section": 358081,
+   "bridge": "Williamsburg",
+   "corridor": "W-BK",
+   "outcome": "estimated profile",
+   "entry": 289023088,
+   "exit": 290185232,
+   "lanes": [
+    258820,
+    258821
+   ],
+   "movements": [
+    687447,
+    687448,
+    713734,
+    713735
+   ],
+   "after_entry_scene_ft": 105.09355,
+   "after_exit_scene_ft": 114.82825,
+   "confidence": "moderate"
+  },
+  {
+   "section": 358082,
+   "bridge": "Williamsburg",
+   "corridor": "W-BK",
+   "outcome": "estimated profile",
+   "entry": 290185232,
+   "exit": 2525232,
+   "lanes": [
+    258822,
+    258823
+   ],
+   "movements": [
+    582980,
+    582981,
+    713734,
+    713735
+   ],
+   "after_entry_scene_ft": 114.82825,
+   "after_exit_scene_ft": 115.12792,
+   "confidence": "moderate"
+  },
+  {
+   "section": 358092,
+   "bridge": "Williamsburg",
+   "corridor": "W-BK",
+   "outcome": "estimated profile",
+   "entry": 289023120,
+   "exit": 290185360,
+   "lanes": [
+    258824,
+    258825
+   ],
+   "movements": [
+    687449,
+    687450,
+    713736,
+    713737
+   ],
+   "after_entry_scene_ft": 105.04134,
+   "after_exit_scene_ft": 114.85176,
+   "confidence": "moderate"
+  },
+  {
+   "section": 358093,
+   "bridge": "Williamsburg",
+   "corridor": "W-BK",
+   "outcome": "estimated profile",
+   "entry": 290185360,
+   "exit": 2695472,
+   "lanes": [
+    258826,
+    258827
+   ],
+   "movements": [
+    608743,
+    608744,
+    713736,
+    713737
+   ],
+   "after_entry_scene_ft": 114.85176,
+   "after_exit_scene_ft": 115.1049,
+   "confidence": "moderate"
+  },
+  {
+   "section": 358110,
+   "bridge": "Williamsburg",
+   "corridor": "W-MN",
+   "outcome": "estimated profile",
+   "entry": 290185552,
+   "exit": 289023248,
+   "lanes": [
+    258828,
+    258829
+   ],
+   "movements": [
+    687451,
+    687452,
+    713738,
+    713739
+   ],
+   "after_entry_scene_ft": 114.72177,
+   "after_exit_scene_ft": 105.01513,
+   "confidence": "moderate"
+  },
+  {
+   "section": 358111,
+   "bridge": "Williamsburg",
+   "corridor": "W-MN",
+   "outcome": "estimated profile",
+   "entry": 2698736,
+   "exit": 290185552,
+   "lanes": [
+    258830,
+    258831
+   ],
+   "movements": [
+    609098,
+    609099,
+    713738,
+    713739
+   ],
+   "after_entry_scene_ft": 115.02833,
+   "after_exit_scene_ft": 114.72177,
+   "confidence": "moderate"
+  },
+  {
+   "section": 358113,
+   "bridge": "Williamsburg",
+   "corridor": "W-MN",
+   "outcome": "estimated profile",
+   "entry": 290185584,
+   "exit": 289023280,
+   "lanes": [
+    258832,
+    258833
+   ],
+   "movements": [
+    687453,
+    687454,
+    713740,
+    713741
+   ],
+   "after_entry_scene_ft": 114.6945,
+   "after_exit_scene_ft": 105.01851,
+   "confidence": "moderate"
+  },
+  {
+   "section": 358114,
+   "bridge": "Williamsburg",
+   "corridor": "W-MN",
+   "outcome": "estimated profile",
+   "entry": 2509360,
+   "exit": 290185584,
+   "lanes": [
+    258834,
+    258835
+   ],
+   "movements": [
+    580386,
+    580387,
+    713740,
+    713741
+   ],
+   "after_entry_scene_ft": 115.01988,
+   "after_exit_scene_ft": 114.6945,
+   "confidence": "moderate"
+  },
+  {
+   "section": 9011991,
+   "bridge": "Williamsburg",
+   "corridor": "W-BK",
+   "outcome": "estimated profile",
+   "entry": 2576688,
+   "exit": 288291280,
+   "lanes": [
+    274794,
+    274795
+   ],
+   "movements": [
+    589982,
+    589983,
+    681447,
+    681448
+   ],
+   "after_entry_scene_ft": 90.0544,
+   "after_exit_scene_ft": 74.38693,
+   "confidence": "moderate"
+  },
+  {
+   "section": 9011993,
+   "bridge": "Williamsburg",
+   "corridor": "W-BK",
+   "outcome": "estimated profile",
+   "entry": 2723856,
+   "exit": 288291312,
+   "lanes": [
+    274796,
+    274797
+   ],
+   "movements": [
+    612354,
+    612355,
+    681449,
+    681450
+   ],
+   "after_entry_scene_ft": 90.10306,
+   "after_exit_scene_ft": 76.3803,
+   "confidence": "moderate"
+  },
+  {
+   "section": 9011995,
+   "bridge": "Williamsburg",
+   "corridor": "W-MN",
+   "outcome": "estimated profile",
+   "entry": 288291344,
+   "exit": 2577680,
+   "lanes": [
+    274798,
+    274799
+   ],
+   "movements": [
+    590127,
+    590128,
+    681451,
+    681452
+   ],
+   "after_entry_scene_ft": 74.0209,
+   "after_exit_scene_ft": 90.18928,
+   "confidence": "moderate"
+  },
+  {
+   "section": 9011997,
+   "bridge": "Williamsburg",
+   "corridor": "W-MN",
+   "outcome": "estimated profile",
+   "entry": 288291376,
+   "exit": 2733008,
+   "lanes": [
+    274800,
+    274801
+   ],
+   "movements": [
+    613609,
+    613610,
+    681453,
+    681454
+   ],
+   "after_entry_scene_ft": 75.92634,
+   "after_exit_scene_ft": 90.16164,
+   "confidence": "moderate"
+  },
+  {
+   "section": 148653,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-BK",
+   "outcome": "estimated profile",
+   "entry": 2888076,
+   "exit": 2735884,
+   "lanes": [
+    157064,
+    157065
+   ],
+   "movements": [
+    614022,
+    614023,
+    631239,
+    631241
+   ],
+   "after_entry_scene_ft": 14.76566,
+   "after_exit_scene_ft": 0.0,
+   "confidence": "lower"
+  },
+  {
+   "section": 162887,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-MN",
+   "outcome": "estimated profile",
+   "entry": 511468,
+   "exit": 2727500,
+   "lanes": [
+    180358
+   ],
+   "movements": [
+    341359,
+    341360,
+    612887,
+    612888
+   ],
+   "after_entry_scene_ft": 4.89014,
+   "after_exit_scene_ft": 17.0044,
+   "confidence": "lower"
+  },
+  {
+   "section": 190327,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-MN",
+   "outcome": "estimated profile",
+   "entry": 3379532,
+   "exit": 3297484,
+   "lanes": [
+    205640,
+    205641
+   ],
+   "movements": [
+    660171,
+    660172,
+    660173,
+    660174,
+    660175,
+    664488,
+    664489
+   ],
+   "after_entry_scene_ft": 6.77067,
+   "after_exit_scene_ft": 0.0,
+   "confidence": "lower"
+  },
+  {
+   "section": 247935,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-MN",
+   "outcome": "estimated profile",
+   "entry": 289068844,
+   "exit": 511468,
+   "lanes": [
+    218048
+   ],
+   "movements": [
+    341359,
+    688872
+   ],
+   "after_entry_scene_ft": -0.0,
+   "after_exit_scene_ft": 4.89014,
+   "confidence": "lower"
+  },
+  {
+   "section": 259922,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-BK",
+   "outcome": "estimated profile",
+   "entry": 2888076,
+   "exit": 289135564,
+   "lanes": [
+    221027
+   ],
+   "movements": [
+    631240,
+    631242,
+    690729
+   ],
+   "after_entry_scene_ft": 14.76566,
+   "after_exit_scene_ft": 0.0,
+   "confidence": "lower"
+  },
+  {
+   "section": 345293,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-MN",
+   "outcome": "estimated profile",
+   "entry": 511724,
+   "exit": 511468,
+   "lanes": [
+    253008
+   ],
+   "movements": [
+    341360,
+    341371
+   ],
+   "after_entry_scene_ft": -0.0,
+   "after_exit_scene_ft": 4.89014,
+   "confidence": "lower"
+  },
+  {
+   "section": 345508,
+   "bridge": "Manhattan",
+   "corridor": "M-lower",
+   "outcome": "estimated profile",
+   "entry": 512076,
+   "exit": 290017966,
+   "lanes": [
+    253144,
+    253145
+   ],
+   "movements": [
+    341411,
+    341412,
+    710437,
+    710438
+   ],
+   "after_entry_scene_ft": 10.49094,
+   "after_exit_scene_ft": 14.87989,
+   "confidence": "lower"
+  },
+  {
+   "section": 345602,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-BK",
+   "outcome": "estimated profile",
+   "entry": 290019436,
+   "exit": 2888076,
+   "lanes": [
+    253230,
+    253231
+   ],
+   "movements": [
+    631239,
+    631240,
+    631241,
+    631242,
+    710486,
+    710487
+   ],
+   "after_entry_scene_ft": 17.57412,
+   "after_exit_scene_ft": 14.76566,
+   "confidence": "lower"
+  },
+  {
+   "section": 345611,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-BK",
+   "outcome": "estimated profile",
+   "entry": 290019468,
+   "exit": 290019564,
+   "lanes": [
+    253250,
+    253251
+   ],
+   "movements": [
+    710488,
+    710489,
+    710500,
+    710501
+   ],
+   "after_entry_scene_ft": 20.91496,
+   "after_exit_scene_ft": 18.9905,
+   "confidence": "lower"
+  },
+  {
+   "section": 345612,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-BK",
+   "outcome": "estimated profile",
+   "entry": 290019564,
+   "exit": 290019436,
+   "lanes": [
+    253252,
+    253253
+   ],
+   "movements": [
+    710486,
+    710487,
+    710500,
+    710501
+   ],
+   "after_entry_scene_ft": 18.9905,
+   "after_exit_scene_ft": 17.57412,
+   "confidence": "lower"
+  },
+  {
+   "section": 345616,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-MN",
+   "outcome": "estimated profile",
+   "entry": 2727500,
+   "exit": 290019628,
+   "lanes": [
+    253264,
+    253265
+   ],
+   "movements": [
+    612887,
+    612888,
+    612889,
+    612890,
+    710506,
+    710507
+   ],
+   "after_entry_scene_ft": 17.0044,
+   "after_exit_scene_ft": 18.88811,
+   "confidence": "lower"
+  },
+  {
+   "section": 345641,
+   "bridge": "Manhattan",
+   "corridor": "M-lower",
+   "outcome": "estimated profile",
+   "entry": 290019916,
+   "exit": 512076,
+   "lanes": [
+    253286,
+    253287
+   ],
+   "movements": [
+    341411,
+    341412,
+    710518,
+    710519
+   ],
+   "after_entry_scene_ft": 9.41871,
+   "after_exit_scene_ft": 10.49094,
+   "confidence": "lower"
+  },
+  {
+   "section": 345643,
+   "bridge": "Manhattan",
+   "corridor": "M-lower",
+   "outcome": "estimated profile",
+   "entry": 290019948,
+   "exit": 290019916,
+   "lanes": [
+    253288,
+    253289
+   ],
+   "movements": [
+    710518,
+    710519,
+    710520,
+    710521
+   ],
+   "after_entry_scene_ft": 8.61908,
+   "after_exit_scene_ft": 9.41871,
+   "confidence": "lower"
+  },
+  {
+   "section": 345651,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-MN",
+   "outcome": "estimated profile",
+   "entry": 290020012,
+   "exit": 2727500,
+   "lanes": [
+    253290,
+    253291
+   ],
+   "movements": [
+    612889,
+    612890,
+    710522,
+    710523
+   ],
+   "after_entry_scene_ft": 15.84798,
+   "after_exit_scene_ft": 17.0044,
+   "confidence": "lower"
+  },
+  {
+   "section": 345727,
+   "bridge": "Manhattan",
+   "corridor": "M-lower",
+   "outcome": "estimated profile",
+   "entry": 290021516,
+   "exit": 290019948,
+   "lanes": [
+    253344,
+    253345
+   ],
+   "movements": [
+    710520,
+    710521,
+    710554,
+    710555
+   ],
+   "after_entry_scene_ft": 7.06569,
+   "after_exit_scene_ft": 8.61908,
+   "confidence": "lower"
+  },
+  {
+   "section": 345728,
+   "bridge": "Manhattan",
+   "corridor": "M-lower",
+   "outcome": "estimated profile",
+   "entry": 511436,
+   "exit": 290021516,
+   "lanes": [
+    253346,
+    253347
+   ],
+   "movements": [
+    341357,
+    341358,
+    710554,
+    710555
+   ],
+   "after_entry_scene_ft": 0.0,
+   "after_exit_scene_ft": 7.06569,
+   "confidence": "lower"
+  },
+  {
+   "section": 345729,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-MN",
+   "outcome": "estimated profile",
+   "entry": 290021548,
+   "exit": 290020012,
+   "lanes": [
+    253348,
+    253349
+   ],
+   "movements": [
+    710522,
+    710523,
+    710556,
+    710557
+   ],
+   "after_entry_scene_ft": 13.24821,
+   "after_exit_scene_ft": 15.84798,
+   "confidence": "lower"
+  },
+  {
+   "section": 345730,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-MN",
+   "outcome": "estimated profile",
+   "entry": 2727532,
+   "exit": 290021548,
+   "lanes": [
+    253350,
+    253351
+   ],
+   "movements": [
+    612891,
+    612892,
+    710556,
+    710557
+   ],
+   "after_entry_scene_ft": -0.0,
+   "after_exit_scene_ft": 13.24821,
+   "confidence": "lower"
+  },
+  {
+   "section": 347845,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-BK",
+   "outcome": "estimated profile",
+   "entry": 2518156,
+   "exit": 290056716,
+   "lanes": [
+    255218,
+    255219
+   ],
+   "movements": [
+    581959,
+    581960,
+    581961,
+    581962,
+    711525,
+    711526
+   ],
+   "after_entry_scene_ft": 0.0,
+   "after_exit_scene_ft": 0.11797,
+   "confidence": "lower"
+  },
+  {
+   "section": 347846,
+   "bridge": "Manhattan",
+   "corridor": "M-upper-BK",
+   "outcome": "estimated profile",
+   "entry": 290056716,
+   "exit": 3379500,
+   "lanes": [
+    255220,
+    255221
+   ],
+   "movements": [
+    664486,
+    664487,
+    711525,
+    711526
+   ],
+   "after_entry_scene_ft": 0.11797,
+   "after_exit_scene_ft": 9.64022,
+   "confidence": "lower"
+  },
+  {
+   "section": 347849,
+   "bridge": "Manhattan",
+   "corridor": "M-lower",
+   "outcome": "estimated profile",
+   "entry": 290056748,
+   "exit": 2022252,
+   "lanes": [
+    255222,
+    255223,
+    255224
+   ],
+   "movements": [
+    559257,
+    559258,
+    559259,
+    559260,
+    559261,
+    559262,
+    711527,
+    711528,
+    711529
+   ],
+   "after_entry_scene_ft": 0.44023,
+   "after_exit_scene_ft": 0.0,
+   "confidence": "lower"
+  },
+  {
+   "section": 347850,
+   "bridge": "Manhattan",
+   "corridor": "M-lower",
+   "outcome": "estimated profile",
+   "entry": 3297452,
+   "exit": 290056748,
+   "lanes": [
+    255225,
+    255226,
+    255227
+   ],
+   "movements": [
+    660168,
+    660169,
+    660170,
+    711527,
+    711528,
+    711529
+   ],
+   "after_entry_scene_ft": 9.86215,
+   "after_exit_scene_ft": 0.44023,
+   "confidence": "lower"
+  },
+  {
+   "section": 135376,
+   "bridge": "Williamsburg",
+   "corridor": "W-ramp-EB",
+   "outcome": "estimated profile",
+   "entry": 2562540,
+   "exit": 3267376,
+   "lanes": [
+    136050,
+    136051
+   ],
+   "movements": [
+    587862,
+    587864,
+    587866,
+    587868,
+    658437,
+    658438
+   ],
+   "after_entry_scene_ft": -0.0,
+   "after_exit_scene_ft": 23.85472,
+   "confidence": "lower"
+  },
+  {
+   "section": 135562,
+   "bridge": "Williamsburg",
+   "corridor": "W-ramp-WB",
+   "outcome": "estimated profile",
+   "entry": 3069744,
+   "exit": 3263568,
+   "lanes": [
+    136295,
+    136296
+   ],
+   "movements": [
+    646078,
+    646079,
+    658188,
+    658189
+   ],
+   "after_entry_scene_ft": 24.98715,
+   "after_exit_scene_ft": 25.86897,
+   "confidence": "lower"
+  },
+  {
+   "section": 141986,
+   "bridge": "Williamsburg",
+   "corridor": "W-ramp-WB",
+   "outcome": "estimated profile",
+   "entry": 2737292,
+   "exit": 3069744,
+   "lanes": [
+    146046,
+    146047
+   ],
+   "movements": [
+    614219,
+    614220,
+    646078,
+    646079
+   ],
+   "after_entry_scene_ft": 23.50222,
+   "after_exit_scene_ft": 24.98715,
+   "confidence": "lower"
+  },
+  {
+   "section": 141988,
+   "bridge": "Williamsburg",
+   "corridor": "W-ramp-EB",
+   "outcome": "estimated profile",
+   "entry": 3263664,
+   "exit": 3069680,
+   "lanes": [
+    146048,
+    146049
+   ],
+   "movements": [
+    646076,
+    646077,
+    658196,
+    658197
+   ],
+   "after_entry_scene_ft": 28.79504,
+   "after_exit_scene_ft": 27.1814,
+   "confidence": "lower"
+  },
+  {
+   "section": 142234,
+   "bridge": "Williamsburg",
+   "corridor": "W-ramp-EB",
+   "outcome": "estimated profile",
+   "entry": 3063148,
+   "exit": 3063724,
+   "lanes": [
+    146438,
+    146439
+   ],
+   "movements": [
+    645537,
+    645538,
+    645590,
+    645591
+   ],
+   "after_entry_scene_ft": 11.28849,
+   "after_exit_scene_ft": 0.02493,
+   "confidence": "lower"
+  },
+  {
+   "section": 142235,
+   "bridge": "Williamsburg",
+   "corridor": "W-ramp-WB",
+   "outcome": "estimated profile",
+   "entry": 3063692,
+   "exit": 2738764,
+   "lanes": [
+    146440,
+    146441
+   ],
+   "movements": [
+    614398,
+    614399,
+    645588,
+    645589
+   ],
+   "after_entry_scene_ft": -0.0,
+   "after_exit_scene_ft": 11.04757,
+   "confidence": "lower"
+  },
+  {
+   "section": 142238,
+   "bridge": "Williamsburg",
+   "corridor": "W-ramp-EB",
+   "outcome": "estimated profile",
+   "entry": 2586700,
+   "exit": 3063500,
+   "lanes": [
+    146442,
+    146443
+   ],
+   "movements": [
+    591411,
+    591412,
+    645571,
+    645572
+   ],
+   "after_entry_scene_ft": 26.6424,
+   "after_exit_scene_ft": 20.69355,
+   "confidence": "lower"
+  },
+  {
+   "section": 142239,
+   "bridge": "Williamsburg",
+   "corridor": "W-ramp-WB",
+   "outcome": "estimated profile",
+   "entry": 3063404,
+   "exit": 2737292,
+   "lanes": [
+    146444,
+    146445
+   ],
+   "movements": [
+    614219,
+    614220,
+    645567,
+    645568
+   ],
+   "after_entry_scene_ft": 18.95773,
+   "after_exit_scene_ft": 23.50222,
+   "confidence": "lower"
+  },
+  {
+   "section": 142240,
+   "bridge": "Williamsburg",
+   "corridor": "W-ramp-EB",
+   "outcome": "estimated profile",
+   "entry": 3063500,
+   "exit": 3063148,
+   "lanes": [
+    146446,
+    146447
+   ],
+   "movements": [
+    645537,
+    645538,
+    645571,
+    645572
+   ],
+   "after_entry_scene_ft": 20.69355,
+   "after_exit_scene_ft": 11.28849,
+   "confidence": "lower"
+  },
+  {
+   "section": 142286,
+   "bridge": "Williamsburg",
+   "corridor": "W-ramp-WB",
+   "outcome": "estimated profile",
+   "entry": 3263568,
+   "exit": 2726128,
+   "lanes": [
+    146564,
+    146565
+   ],
+   "movements": [
+    612689,
+    612690,
+    658188,
+    658189
+   ],
+   "after_entry_scene_ft": 25.86897,
+   "after_exit_scene_ft": 28.67751,
+   "confidence": "lower"
+  },
+  {
+   "section": 142330,
+   "bridge": "Williamsburg",
+   "corridor": "W-MN",
+   "outcome": "estimated profile",
+   "entry": 3011980,
+   "exit": 2732748,
+   "lanes": [
+    146625,
+    146626
+   ],
+   "movements": [
+    613564,
+    613565,
+    613566,
+    613567,
+    640718,
+    640719
+   ],
+   "after_entry_scene_ft": 2.30649,
+   "after_exit_scene_ft": 7.1001,
+   "confidence": "lower"
+  },
+  {
+   "section": 143986,
+   "bridge": "Williamsburg",
+   "corridor": "W-ramp-EB",
+   "outcome": "estimated profile",
+   "entry": 3267376,
+   "exit": 3014096,
+   "lanes": [
+    149710,
+    149711
+   ],
+   "movements": [
+    640914,
+    640915,
+    658437,
+    658438
+   ],
+   "after_entry_scene_ft": 23.85472,
+   "after_exit_scene_ft": 26.83652,
+   "confidence": "lower"
+  },
+  {
+   "section": 143989,
+   "bridge": "Williamsburg",
+   "corridor": "W-BK",
+   "outcome": "estimated profile",
+   "entry": 2736172,
+   "exit": 2736204,
+   "lanes": [
+    149716,
+    149717,
+    149718,
+    149719
+   ],
+   "movements": [
+    614075,
+    614077,
+    614079,
+    614081,
+    614083,
+    614084,
+    614085,
+    614086
+   ],
+   "after_entry_scene_ft": 6.50989,
+   "after_exit_scene_ft": 2.69412,
+   "confidence": "lower"
+  },
+  {
+   "section": 144138,
+   "bridge": "Williamsburg",
+   "corridor": "W-MN",
+   "outcome": "estimated profile",
+   "entry": 289195244,
+   "exit": 2732748,
+   "lanes": [
+    149972,
+    149973
+   ],
+   "movements": [
+    613568,
+    613569,
+    613570,
+    613571,
+    691498,
+    691499
+   ],
+   "after_entry_scene_ft": 2.44167,
+   "after_exit_scene_ft": 7.1001,
+   "confidence": "lower"
+  },
+  {
+   "section": 154066,
+   "bridge": "Williamsburg",
+   "corridor": "W-ramp-WB",
+   "outcome": "estimated profile",
+   "entry": 2738764,
+   "exit": 3063404,
+   "lanes": [
+    166515,
+    166516
+   ],
+   "movements": [
+    614398,
+    614399,
+    645567,
+    645568
+   ],
+   "after_entry_scene_ft": 11.04757,
+   "after_exit_scene_ft": 18.95773,
+   "confidence": "lower"
+  },
+  {
+   "section": 154074,
+   "bridge": "Williamsburg",
+   "corridor": "W-ramp-EB",
+   "outcome": "estimated profile",
+   "entry": 3069680,
+   "exit": 2586700,
+   "lanes": [
+    166528,
+    166529
+   ],
+   "movements": [
+    591411,
+    591412,
+    646076,
+    646077
+   ],
+   "after_entry_scene_ft": 27.1814,
+   "after_exit_scene_ft": 26.6424,
+   "confidence": "lower"
+  },
+  {
+   "section": 154140,
+   "bridge": "Williamsburg",
+   "corridor": "W-ramp-EB",
+   "outcome": "estimated profile",
+   "entry": 2737808,
+   "exit": 3263664,
+   "lanes": [
+    166635,
+    166636
+   ],
+   "movements": [
+    614273,
+    614274,
+    658196,
+    658197
+   ],
+   "after_entry_scene_ft": 29.88863,
+   "after_exit_scene_ft": 28.79504,
+   "confidence": "lower"
+  },
+  {
+   "section": 154165,
+   "bridge": "Williamsburg",
+   "corridor": "W-ramp-WB",
+   "outcome": "estimated profile",
+   "entry": 2726096,
+   "exit": 2736944,
+   "lanes": [
+    166680,
+    166681
+   ],
+   "movements": [
+    612684,
+    612685,
+    614174,
+    614175
+   ],
+   "after_entry_scene_ft": 27.80566,
+   "after_exit_scene_ft": 25.90729,
+   "confidence": "lower"
+  },
+  {
+   "section": 163976,
+   "bridge": "Williamsburg",
+   "corridor": "W-BK",
+   "outcome": "estimated profile",
+   "entry": 2736172,
+   "exit": 2578892,
+   "lanes": [
+    181445,
+    181446
+   ],
+   "movements": [
+    590301,
+    590302,
+    614076,
+    614078,
+    614080,
+    614082
+   ],
+   "after_entry_scene_ft": 6.50989,
+   "after_exit_scene_ft": 2.88993,
+   "confidence": "lower"
+  },
+  {
+   "section": 163977,
+   "bridge": "Williamsburg",
+   "corridor": "W-BK",
+   "outcome": "estimated profile",
+   "entry": 2578892,
+   "exit": 2569580,
+   "lanes": [
+    181447,
+    181448
+   ],
+   "movements": [
+    588927,
+    588928,
+    588929,
+    588930,
+    590301,
+    590302
+   ],
+   "after_entry_scene_ft": 2.88993,
+   "after_exit_scene_ft": 0.0,
+   "confidence": "lower"
+  },
+  {
+   "section": 188824,
+   "bridge": "Williamsburg",
+   "corridor": "W-ramp-WB",
+   "outcome": "unchanged shared-grade tie",
+   "entry": 3419248,
+   "exit": 3063692,
+   "lanes": [
+    205185,
+    205186
+   ],
+   "movements": [
+    645588,
+    645589,
+    666010,
+    666012,
+    666014
+   ],
+   "after_entry_scene_ft": -0.0,
+   "after_exit_scene_ft": -0.0,
+   "confidence": "lower"
+  },
+  {
+   "section": 188826,
+   "bridge": "Williamsburg",
+   "corridor": "W-ramp-EB",
+   "outcome": "estimated profile",
+   "entry": 3063724,
+   "exit": 3419216,
+   "lanes": [
+    205187,
+    205188
+   ],
+   "movements": [
+    645590,
+    645591,
+    666002,
+    666003,
+    666004,
+    666005
+   ],
+   "after_entry_scene_ft": 0.02493,
+   "after_exit_scene_ft": -0.0,
+   "confidence": "lower"
+  },
+  {
+   "section": 256616,
+   "bridge": "Williamsburg",
+   "corridor": "W-ramp-WB",
+   "outcome": "estimated profile",
+   "entry": 289112848,
+   "exit": 3395212,
+   "lanes": [
+    219782,
+    219783
+   ],
+   "movements": [
+    665244,
+    665245,
+    690059,
+    690060
+   ],
+   "after_entry_scene_ft": 23.2406,
+   "after_exit_scene_ft": -0.0,
+   "confidence": "lower"
+  },
+  {
+   "section": 256617,
+   "bridge": "Williamsburg",
+   "corridor": "W-ramp-WB",
+   "outcome": "estimated profile",
+   "entry": 2736944,
+   "exit": 289112848,
+   "lanes": [
+    219784,
+    219785
+   ],
+   "movements": [
+    614174,
+    614175,
+    690059,
+    690060
+   ],
+   "after_entry_scene_ft": 25.90729,
+   "after_exit_scene_ft": 23.2406,
+   "confidence": "lower"
+  },
+  {
+   "section": 256626,
+   "bridge": "Williamsburg",
+   "corridor": "W-ramp-EB",
+   "outcome": "estimated profile",
+   "entry": 3014096,
+   "exit": 289113008,
+   "lanes": [
+    219794,
+    219795
+   ],
+   "movements": [
+    640914,
+    640915,
+    690067,
+    690068
+   ],
+   "after_entry_scene_ft": 26.83652,
+   "after_exit_scene_ft": 28.36059,
+   "confidence": "lower"
+  },
+  {
+   "section": 256627,
+   "bridge": "Williamsburg",
+   "corridor": "W-ramp-EB",
+   "outcome": "estimated profile",
+   "entry": 289113008,
+   "exit": 2725936,
+   "lanes": [
+    219796,
+    219797
+   ],
+   "movements": [
+    612663,
+    612664,
+    690067,
+    690068
+   ],
+   "after_entry_scene_ft": 28.36059,
+   "after_exit_scene_ft": 30.66214,
+   "confidence": "lower"
+  },
+  {
+   "section": 256633,
+   "bridge": "Williamsburg",
+   "corridor": "W-ramp-WB",
+   "outcome": "estimated profile",
+   "entry": 289113072,
+   "exit": 2726096,
+   "lanes": [
+    219800,
+    219801
+   ],
+   "movements": [
+    612684,
+    612685,
+    690071,
+    690072
+   ],
+   "after_entry_scene_ft": 28.5471,
+   "after_exit_scene_ft": 27.80566,
+   "confidence": "lower"
+  },
+  {
+   "section": 256634,
+   "bridge": "Williamsburg",
+   "corridor": "W-ramp-WB",
+   "outcome": "estimated profile",
+   "entry": 3014160,
+   "exit": 289113072,
+   "lanes": [
+    219802,
+    219803
+   ],
+   "movements": [
+    640920,
+    640921,
+    690071,
+    690072
+   ],
+   "after_entry_scene_ft": 30.58293,
+   "after_exit_scene_ft": 28.5471,
+   "confidence": "lower"
+  },
+  {
+   "section": 256640,
+   "bridge": "Williamsburg",
+   "corridor": "W-ramp-EB",
+   "outcome": "estimated profile",
+   "entry": 2725936,
+   "exit": 289113136,
+   "lanes": [
+    219808,
+    219809
+   ],
+   "movements": [
+    612663,
+    612664,
+    690075,
+    690076
+   ],
+   "after_entry_scene_ft": 30.66214,
+   "after_exit_scene_ft": 31.71867,
+   "confidence": "lower"
+  },
+  {
+   "section": 256641,
+   "bridge": "Williamsburg",
+   "corridor": "W-ramp-EB",
+   "outcome": "estimated profile",
+   "entry": 289113136,
+   "exit": 2737808,
+   "lanes": [
+    219810,
+    219811
+   ],
+   "movements": [
+    614273,
+    614274,
+    690075,
+    690076
+   ],
+   "after_entry_scene_ft": 31.71867,
+   "after_exit_scene_ft": 29.88863,
+   "confidence": "lower"
+  },
+  {
+   "section": 256646,
+   "bridge": "Williamsburg",
+   "corridor": "W-ramp-WB",
+   "outcome": "estimated profile",
+   "entry": 289113200,
+   "exit": 3014160,
+   "lanes": [
+    219812,
+    219813
+   ],
+   "movements": [
+    640920,
+    640921,
+    690079,
+    690080
+   ],
+   "after_entry_scene_ft": 30.5229,
+   "after_exit_scene_ft": 30.58293,
+   "confidence": "lower"
+  },
+  {
+   "section": 256647,
+   "bridge": "Williamsburg",
+   "corridor": "W-ramp-WB",
+   "outcome": "estimated profile",
+   "entry": 2726128,
+   "exit": 289113200,
+   "lanes": [
+    219814,
+    219815
+   ],
+   "movements": [
+    612689,
+    612690,
+    690079,
+    690080
+   ],
+   "after_entry_scene_ft": 28.67751,
+   "after_exit_scene_ft": 30.5229,
+   "confidence": "lower"
+  },
+  {
+   "section": 268457,
+   "bridge": "Williamsburg",
+   "corridor": "W-MN",
+   "outcome": "estimated profile",
+   "entry": 289195500,
+   "exit": 3011980,
+   "lanes": [
+    222822,
+    222823
+   ],
+   "movements": [
+    640718,
+    640719,
+    691505,
+    691506
+   ],
+   "after_entry_scene_ft": 0.29126,
+   "after_exit_scene_ft": 2.30649,
+   "confidence": "lower"
+  },
+  {
+   "section": 268458,
+   "bridge": "Williamsburg",
+   "corridor": "W-MN",
+   "outcome": "estimated profile",
+   "entry": 289195468,
+   "exit": 289195500,
+   "lanes": [
+    222824,
+    222825
+   ],
+   "movements": [
+    691501,
+    691502,
+    691503,
+    691504,
+    691505,
+    691506
+   ],
+   "after_entry_scene_ft": -0.0,
+   "after_exit_scene_ft": 0.29126,
+   "confidence": "lower"
+  },
+  {
+   "section": 333933,
+   "bridge": "Williamsburg",
+   "corridor": "W-BK",
+   "outcome": "estimated profile",
+   "entry": 2997388,
+   "exit": 289889456,
+   "lanes": [
+    246127,
+    246128,
+    246129,
+    246130
+   ],
+   "movements": [
+    639647,
+    639648,
+    639649,
+    639650,
+    639652,
+    706602,
+    706603,
+    706604,
+    706605
+   ],
+   "after_entry_scene_ft": 0.0,
+   "after_exit_scene_ft": 0.55524,
+   "confidence": "lower"
+  },
+  {
+   "section": 333943,
+   "bridge": "Williamsburg",
+   "corridor": "W-MN",
+   "outcome": "estimated profile",
+   "entry": 289889520,
+   "exit": 667564,
+   "lanes": [
+    246131,
+    246132,
+    246133,
+    246134
+   ],
+   "movements": [
+    363450,
+    363451,
+    363452,
+    363453,
+    706606,
+    706607,
+    706608,
+    706609
+   ],
+   "after_entry_scene_ft": 0.3628,
+   "after_exit_scene_ft": -0.0,
+   "confidence": "lower"
+  },
+  {
+   "section": 333951,
+   "bridge": "Williamsburg",
+   "corridor": "W-MN",
+   "outcome": "estimated profile",
+   "entry": 289889648,
+   "exit": 289238412,
+   "lanes": [
+    246136,
+    246137
+   ],
+   "movements": [
+    692683,
+    692684,
+    706611,
+    706612
+   ],
+   "after_entry_scene_ft": 0.47046,
+   "after_exit_scene_ft": -0.0,
+   "confidence": "lower"
+  },
+  {
+   "section": 347991,
+   "bridge": "Williamsburg",
+   "corridor": "W-BK",
+   "outcome": "estimated profile",
+   "entry": 289889456,
+   "exit": 290058864,
+   "lanes": [
+    255360,
+    255361,
+    255362,
+    255363
+   ],
+   "movements": [
+    706602,
+    706603,
+    706604,
+    706605,
+    711595,
+    711596,
+    711597,
+    711598
+   ],
+   "after_entry_scene_ft": 0.55524,
+   "after_exit_scene_ft": 3.50602,
+   "confidence": "lower"
+  },
+  {
+   "section": 347992,
+   "bridge": "Williamsburg",
+   "corridor": "W-BK",
+   "outcome": "estimated profile",
+   "entry": 290058864,
+   "exit": 3213360,
+   "lanes": [
+    255364,
+    255365,
+    255366,
+    255367
+   ],
+   "movements": [
+    655227,
+    655228,
+    655229,
+    655230,
+    711595,
+    711596,
+    711597,
+    711598
+   ],
+   "after_entry_scene_ft": 3.50602,
+   "after_exit_scene_ft": 5.75593,
+   "confidence": "lower"
+  },
+  {
+   "section": 348005,
+   "bridge": "Williamsburg",
+   "corridor": "W-MN",
+   "outcome": "estimated profile",
+   "entry": 290058992,
+   "exit": 289889520,
+   "lanes": [
+    255372,
+    255373,
+    255374,
+    255375
+   ],
+   "movements": [
+    706606,
+    706607,
+    706608,
+    706609,
+    711601,
+    711602,
+    711603,
+    711604
+   ],
+   "after_entry_scene_ft": 2.90997,
+   "after_exit_scene_ft": 0.3628,
+   "confidence": "lower"
+  },
+  {
+   "section": 348006,
+   "bridge": "Williamsburg",
+   "corridor": "W-MN",
+   "outcome": "estimated profile",
+   "entry": 3212080,
+   "exit": 290058992,
+   "lanes": [
+    255376,
+    255377,
+    255378,
+    255379
+   ],
+   "movements": [
+    655156,
+    655158,
+    655160,
+    655162,
+    711601,
+    711602,
+    711603,
+    711604
+   ],
+   "after_entry_scene_ft": 4.89975,
+   "after_exit_scene_ft": 2.90997,
+   "confidence": "lower"
+  },
+  {
+   "section": 348009,
+   "bridge": "Williamsburg",
+   "corridor": "W-MN",
+   "outcome": "estimated profile",
+   "entry": 290059056,
+   "exit": 289889648,
+   "lanes": [
+    255388,
+    255389
+   ],
+   "movements": [
+    706611,
+    706612,
+    711609,
+    711610
+   ],
+   "after_entry_scene_ft": 2.91466,
+   "after_exit_scene_ft": 0.47046,
+   "confidence": "lower"
+  },
+  {
+   "section": 348010,
+   "bridge": "Williamsburg",
+   "corridor": "W-MN",
+   "outcome": "estimated profile",
+   "entry": 3212080,
+   "exit": 290059056,
+   "lanes": [
+    255390,
+    255391
+   ],
+   "movements": [
+    655157,
+    655159,
+    655161,
+    655163,
+    711609,
+    711610
+   ],
+   "after_entry_scene_ft": 4.89975,
+   "after_exit_scene_ft": 2.91466,
+   "confidence": "lower"
+  },
+  {
+   "section": 9009974,
+   "bridge": "Williamsburg",
+   "corridor": "W-BK",
+   "outcome": "estimated profile",
+   "entry": 2736204,
+   "exit": 288056268,
+   "lanes": [
+    274470,
+    274471,
+    274472,
+    274473
+   ],
+   "movements": [
+    614083,
+    614084,
+    614085,
+    614086,
+    670780,
+    670781,
+    670782,
+    670783
+   ],
+   "after_entry_scene_ft": 2.69412,
+   "after_exit_scene_ft": 0.0,
+   "confidence": "lower"
+  },
+  {
+   "section": 9023991,
+   "bridge": "Williamsburg",
+   "corridor": "W-MN",
+   "outcome": "estimated profile",
+   "entry": 288616140,
+   "exit": 289195244,
+   "lanes": [
+    279291,
+    279292
+   ],
+   "movements": [
+    684351,
+    684352,
+    691498,
+    691499
+   ],
+   "after_entry_scene_ft": 0.2781,
+   "after_exit_scene_ft": 2.44167,
+   "confidence": "lower"
+  },
+  {
+   "section": 9023992,
+   "bridge": "Williamsburg",
+   "corridor": "W-MN",
+   "outcome": "estimated profile",
+   "entry": 2561484,
+   "exit": 288616140,
+   "lanes": [
+    279293,
+    279294
+   ],
+   "movements": [
+    587724,
+    587725,
+    684351,
+    684352
+   ],
+   "after_entry_scene_ft": 0.0,
+   "after_exit_scene_ft": 0.2781,
+   "confidence": "lower"
+  }
+ ]
+}

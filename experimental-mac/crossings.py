@@ -27,6 +27,7 @@ def build(database):
     valid = np.setdiff1d(valid,ends[bad])
     mask = street & np.isin(ends,valid)
     nodes, index = np.unique(ends[mask],return_inverse=True)
+    np.savez("build/walks.npz", lanes=np.flatnonzero(mask), nodes=index)
     # Each node shares the same profile across all its approaches. Two
     # separated waves ensure that even the busiest crossings can drain.
     rng = np.random.default_rng(731)
@@ -52,8 +53,18 @@ def enable(pack):
     if np.any(rows[:,1]) or np.any(rows[:,4:8]):
         raise ValueError('Unexpected lane layout for pedestrian heat map')
     rows[:,4:8] = words
+    if "signal_lanes" in pack:
+        rows[pack["signal_lanes"],4:8] = 0
     pack['pedestrians'] = True
 
 
 if __name__ == '__main__':
     build(sys.argv[1])
+
+
+def fleet_path():
+    reviewed = Path('build/manhattan-reviewed.npz')
+    overlay = Path('build/manhattan.npz')
+    if reviewed.exists() and overlay.exists() and reviewed.stat().st_mtime_ns>=overlay.stat().st_mtime_ns:
+        return reviewed
+    return overlay if overlay.is_file() else Path('build/nyc-200k.npz')

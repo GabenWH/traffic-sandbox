@@ -17,25 +17,35 @@ def spacing(rows, bank, cars):
     lane = np.where(live[:, 6] >= 0, live[:, 6], bank[live[:, 0]])
     pos = live[:, 1]
     check(np.all((lane >= 0) & (pos >= 0) & (pos <= rows[lane, 0])), 'Out-of-range vehicle position')
+    half = np.full(len(pos),7.5)
     if live.shape[1] > 8:
+        half += 12.5*live[:,10]
         blending = live[:, 8] >= 0
         source = live[blending, 8]
         ratio = pos[blending].astype('f4') / rows[lane[blending], 0].astype('f4')
         projected = np.floor(ratio * rows[source, 0].astype('f4') + .5).astype('i4')
         lane = np.r_[lane, source]
         pos = np.r_[pos, projected]
+        half = np.r_[half,half[blending]]
     order = np.lexsort((pos, lane))
     same = np.diff(lane[order]) == 0
     gaps = np.diff(pos[order])[same] / 256
-    return dict(occupied_sections=len(np.unique(lane)), minimum_center_ft=float(gaps.min()),
+    clear = gaps-(half[order][1:]+half[order][:-1])[same]
+    return dict(footprint_overlaps=int(np.sum(clear<0)),occupied_sections=len(np.unique(lane)), minimum_center_ft=float(gaps.min()),
                 below_15ft=int(np.count_nonzero(gaps < 15)), below_20ft=int(np.count_nonzero(gaps < 20)))
 
 
 def verify(directory, reference):
     result = json.loads((directory / 'trial-1.json').read_text())
     fleet = result['fleet']
-    pack = 'build/nyc-200k.npz' if fleet == 200000 else 'build/pack.npz'
+    pack = 'build/nyc-200k.npz' if fleet >= 200000 else 'build/pack.npz'
+    if result.get('manhattan'):
+        pack = ('build/manhattan-reviewed.npz' if result.get('reviewed') else 'build/manhattan.npz')
     with np.load(pack) as data, np.load(directory / 'trial-1.npz') as trial:
+        if fleet>200000:
+            from multimodal import attach_buses
+            data = dict(data)
+            attach_buses(data)
         rows, bank, initial = data['rows'], data['routes'], data['cars']
         final, trace, events = trial['final_cars'], trial['traces'], trial['events']
         check(len(initial) == len(final) == fleet, 'Unexpected fleet')
@@ -56,7 +66,7 @@ def verify(directory, reference):
                       active_min=int(trace[:, 1].min()), active_end=int(trace[-1, 1]))
         print(json.dumps(report, indent=2))
         (directory / 'verification.json').write_text(json.dumps(report, indent=2)+'\n')
-        check(report['final']['below_15ft'] == 0, 'Overlapping final vehicle footprints')
+        check(report['final']['footprint_overlaps'] == 0, 'Overlapping final vehicle footprints')
 
 
 if __name__ == '__main__':

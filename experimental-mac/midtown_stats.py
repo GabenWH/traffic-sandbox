@@ -34,7 +34,8 @@ def moving_waiting_overlaps(ticks, xy, heading, speed, visible):
 def measure(directory):
     result = json.loads((directory/'trial-1.json').read_text())
     with np.load('build/pack.npz') as pack, np.load('build/midtown.npz') as cache:
-        projector = Projector(pack['rows'], cache)
+        rows = pack['rows']
+        projector = Projector(rows, cache)
     with np.load(directory/'poses.npz') as archive:
         counts = archive['counts']
         poses = archive['poses'][counts[:result['warmup']].sum():]
@@ -47,7 +48,7 @@ def measure(directory):
     consecutive = (ids[a] == ids[b]) & (ticks[a]+1 == ticks[b])
     a, b = a[consecutive], b[consecutive]
     angle = np.degrees(np.arccos(np.clip((heading[a]*heading[b]).sum(axis=1),-1,1)))
-    entering = (sections[a] != sections[b]) & (projector.pads[sections[b],0] > 0)
+    entering = (sections[a] != sections[b]) & (rows[sections[b],1] == 1) & (rows[sections[b],7] != 0)
     overlaps = moving_waiting_overlaps(ticks, xy, heading, speed, visible)
     return dict(moving_waiting_pair_frames=overlaps, sim_seconds=result['ticks']*.05, vehicle_ticks=int(visible.sum()),
                 vehicle_ids=len(np.unique(ids[visible])),

@@ -13,6 +13,27 @@ class MidtownTurns(unittest.TestCase):
         ids = cls.cache['ids']
         cls.moves = ids[cls.rows[ids,1] == 1]
 
+    def test_all_controls_and_split_phases(self):
+        from turn_paths import Projector
+        from controls_view import controls
+        project = Projector(self.rows, self.cache)
+        groups = controls(self.rows,project.lookup)
+        mask = (self.rows[:,1]==1) & np.isin(self.rows[:,12],[1,2,3,4])
+        edges = self.rows[mask]
+        edges = edges[project.lookup[edges[:,14]]>=0]
+        self.assertEqual(set(groups),set(edges[:,14]))
+        for row in edges:
+            self.assertIn(row[7], groups[row[14]][tuple(row[[12,4,5,6]])])
+        self.assertTrue(any(len(phases)>1 for phases in groups.values()))
+
+    def test_waiting_cars_face_down_the_lane(self):
+        from turn_paths import Projector
+        project = Projector(self.rows,self.cache)
+        src = self.rows[self.moves,14]
+        xy,h = project(src,project.length[src],np.full_like(src,-1),self.moves)
+        np.testing.assert_allclose(xy,project.paths[project.lookup[src],-1],atol=.001)
+        np.testing.assert_allclose(h,project.headings[project.lookup[src],-1],atol=.001)
+
     def test_paths_have_length(self):
         paths = self.cache['paths']
         lengths = np.linalg.norm(np.diff(paths, axis=1), axis=2).sum(axis=1)

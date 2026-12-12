@@ -112,6 +112,9 @@ def build_paths(lanes, rows, moves, end_nodes):
                 start = .75*length-end
             elif end == 0:
                 end = .75*length-start
+        # Put the stop line before the steering arc on long approaches.
+        if length >= 80:
+            end = min(end+8., max(end,length*.25-start))
         poly = poly.copy()
         poly[0] += start * unit(poly[1]-poly[0])
         poly[-1] -= end * unit(poly[-1]-poly[-2])
@@ -126,7 +129,7 @@ def build_paths(lanes, rows, moves, end_nodes):
         def endpoint(lane, entering):
             length = rows[lane, 0]/256.
             if entering:
-                pad = min(8., length*.35) if turning else 0.
+                pad = 0.
             else:
                 pad = min(13., length*.63)
             f = pad/length

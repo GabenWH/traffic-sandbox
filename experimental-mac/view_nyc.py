@@ -1,6 +1,7 @@
 """Drive the native Panda3D vehicle renderer from live C++ or Metal road ticks."""
 import argparse
-from crossings import enable
+from crossings import enable, fleet_path
+from controls_view import ControlLayer
 import json
 import os
 from pathlib import Path
@@ -26,7 +27,8 @@ from vehicle import VehicleAppearance
 
 
 class Midtown:
-    def __init__(self, pack, output, offscreen, record=False):
+    def __init__(self, pack, output, offscreen, record=False, transit=None):
+        self.transit = transit
         self.output = output
         self.recording = [] if record else None
         self.rows = pack['rows']
@@ -51,6 +53,24 @@ class Midtown:
             self.project = Projector(self.rows, view)
             self.lookup = self.project.lookup
             self.scene.replace_static(view['triangles'], view['lines'])
+        self.controls = ControlLayer(self.base, self.project, self.rows)
+        def focus(x,y,width):
+            self.base.camera.setPos(float(x),float(-y),300)
+            lens.setFilmSize(width,width*9/16)
+        self.base.accept('home',focus,[0,0,1600])
+        self.base.accept('r',focus,[0,0,1600])
+        if transit:
+            if transit.walks:
+                transit.walks.bind(self.project)
+            def toggle():
+                transit.cutaway = not transit.cutaway
+            self.base.accept('t',toggle)
+            self.base.accept('g',focus,[1060,-320,950])
+            self.base.accept('w',focus,[150,0,2650])
+            focus(150,0,2650)
+        if self.controls.stop:
+            x,y = self.controls.stop[0]
+            self.base.accept('s',focus,[x,y,420])
         self.heat_lanes = np.flatnonzero((self.lookup>=0) & (self.rows[:,1]==0)
                                          & self.rows[:,4:8].any(axis=1))
         self.heat_layer = None
@@ -80,12 +100,18 @@ class Midtown:
         self.heat_layer = self.base.render.attachNewNode(bars.create())
 
     def draw(self, poses, tick):
+        self.controls.update(tick)
         if tick%20 == 0 and self.heat_lanes.size:
             self.draw_heat(tick)
         ids, speed = poses[:,0], poses[:,3]
         points, delta = self.project.vehicles(poses)
         states = (NativeVehicleView*len(ids))()
         for i, slot in enumerate(ids.tolist()):
+            if self.transit and slot>=self.transit.base and self.bus_states[slot-self.transit.base,10]:
+                slot += self.fleet
+                if slot not in self.registered:
+                    self.scene.register_vehicle(slot,VehicleAppearance(kind="bus"),40,8.5,"#35adff",[(0,0)])
+                    self.registered.add(slot)
             if slot not in self.registered:
                 self.scene.register_vehicle(slot,self.appearance,15,6.5,
                     self.colors[slot % len(self.colors)],[(0,0)])
@@ -96,29 +122,44 @@ class Midtown:
             car.hx, car.hy = delta[i]
             car.speed = speed[i]*20/256
         self.scene.update_states(states,len(ids),tick*.05)
+        if self.transit:
+            self.transit.draw_walkers(self.scene,tick)
         self.base.taskMgr.step()
         self.base.graphicsEngine.syncFrame()
         return self.scene.stats()['visible_vehicles']
 
     def render(self, process, count):
         process.stdin.write((self.lookup>=0).astype('u1').tobytes())
+        process.stdin.write(b't')
         process.stdin.flush()
         def advance(tick):
-            process.stdin.write(b't')
-            process.stdin.flush()
+            if self.transit:
+                tail = process.stdout.read(self.transit.count*48)
+                self.bus_states = np.frombuffer(tail,dtype='i4').reshape(self.transit.count,12)
             header = process.stdout.read(4)
             if len(header) != 4:
                 raise RuntimeError('Metal helper closed before completing a frame')
             n, = struct.unpack('=i',header)
             if not 0 <= n <= self.fleet:
                 raise RuntimeError('Invalid vehicle count')
-            return np.frombuffer(process.stdout.read(32*n), dtype='i4').reshape(n,8)
+            poses = np.frombuffer(process.stdout.read(32*n), dtype='i4').reshape(n,8)
+            if self.transit:
+                self.transit.prepare(self.scene,tick,self.bus_states)
+            # Everything for this frame is now in independent CPU buffers.
+            # Let Metal advance while Panda prepares the current scene.
+            if tick+1<count:
+                process.stdin.write(b't')
+                process.stdin.flush()
+            return poses
         self.render_frames(advance, count)
 
     def render_cpu(self, step, cars, pack, count):
         routes, alternatives = pack['routes'], pack['alternatives']
         def advance(tick):
             step(tick)
+            if self.transit:
+                self.bus_states = cars[-self.transit.count:]
+                self.transit.prepare(self.scene,tick,self.bus_states)
             ptr = cars[:,0]
             lane = np.where(cars[:,6] >= 0, cars[:,6], routes[ptr])
             ids = np.flatnonzero((ptr >= 0) & (self.lookup[lane] >= 0))
@@ -163,6 +204,8 @@ class Midtown:
                             changed_pixels=changed, combined_s=sum(elapsed)/1e9,
                             fps=len(elapsed)*1e9/sum(elapsed), combined_ms=pctls(elapsed),
                             over_50ms=int(np.sum(np.asarray(elapsed)>50000000)))
+        if self.transit:
+            self.metrics['transit'] = self.transit.metrics()
         np.save(self.output/'frame-times-ns.npy',elapsed)
         if self.recording is not None:
             np.savez_compressed(self.output/'poses.npz', poses=np.concatenate(self.recording),
@@ -171,6 +214,7 @@ class Midtown:
 
 def main():
     cli = argparse.ArgumentParser()
+    cli.add_argument('--transit',action='store_true')
     cli.add_argument('--no-crossings',action='store_true',help='Disable pedestrian demand')
     cli.add_argument('--mode',choices=('metal','scalar'),default='metal')
     cli.add_argument('--record',action='store_true',help='Save the Midtown pose stream for motion checks')
@@ -179,11 +223,15 @@ def main():
     cli.add_argument('--output',type=Path,required=True)
     args = cli.parse_args()
     args.output.mkdir(parents=True, exist_ok=False)
-    with np.load('build/nyc-200k.npz') as archive:
+    with np.load(fleet_path()) as archive:
         pack = dict(archive)
-    if not args.no_crossings:
+    transit = None
+    if args.transit:
+        from transit_view import Transit
+        transit = Transit(pack,not args.no_crossings)
+    elif not args.no_crossings:
         enable(pack)
-    view = Midtown(pack,args.output,args.offscreen,args.record)
+    view = Midtown(pack,args.output,args.offscreen,args.record,transit)
     try:
         result, events, traces, latency, cars = run(pack,args.mode,args.ticks,20,view)
         result.update(fleet=len(cars),ticks=args.ticks,warmup=20,view=view.metrics,offscreen=args.offscreen)
@@ -191,9 +239,15 @@ def main():
         np.savez_compressed(args.output/'trial-1.npz', events=events, traces=traces,
                             latency_ns=latency, final_cars=cars)
         print(json.dumps(view.metrics),flush=True)
-        profile = 'junction' if args.no_crossings else 'ped'
+        profile = 'follow-clear' if args.no_crossings else 'follow'
+        if transit:
+            profile = 'transit-clear' if args.no_crossings else 'transit'
+        if 'signal_lanes' in pack:
+            profile += '-manhattan'
         ref = Path('results') / ('cpu-'+profile+('-200k' if args.ticks==1600 else '-smoke'))
-        if (ref/'trial-1.json').is_file():
+        if ref.resolve()==args.output.resolve():
+            print("Saved CPU reference")
+        elif (ref/'trial-1.json').is_file():
             verify(args.output, ref)
         else:
             print(f'CPU comparison pending. Run verify.py {args.output} {ref} when ready.')

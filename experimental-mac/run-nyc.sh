@@ -31,9 +31,13 @@ if [ -e "$out" ]; then
 fi
 "$python_bin" -u run_candidate.py --mode "$mode" --fleet "$fleet" --warmup 20 --ticks 1600 --trials 1 --output "$out"
 case "$fleet" in
-    8000) ref=results/cpu-ped-8k ;;
-    200000) ref=results/cpu-ped-200k ;;
+    8000) ref=results/cpu-follow-8k ;;
+    200000) ref=results/cpu-follow-200k
+        if [ -f build/manhattan.npz ]; then ref=results/cpu-follow-manhattan-200k; fi ;;
 esac
+if [ "$fleet" = 200000 ] && [ -f build/manhattan-reviewed.npz ] && [ ! build/manhattan.npz -nt build/manhattan-reviewed.npz ]; then
+    ref=results/reviewed-scalar
+fi
 if [ -f "$ref/trial-1.json" ] && [ "$out" != "$ref" ]; then
     "$python_bin" verify.py "$out" "$ref"
 fi

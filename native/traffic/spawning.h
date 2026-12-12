@@ -108,8 +108,9 @@ struct SpawnGraph {
             return std::hypot(p.x-to.point.x,p.y-to.point.y);};
         best[start]=0;frontier.emplace(estimate(start),sequence++,0,start);
         while(!frontier.empty()) {
-            auto [priority,order,cost,node]=frontier.top();frontier.pop();
-            (void)priority;(void)order;
+            auto item=frontier.top();frontier.pop();
+            double cost=std::get<2>(item);
+            int node=std::get<3>(item);
             if(cost!=best[node]) continue;
             if(node==goal) {
                 SpawnPath path;path.found=true;path.cost=cost;path.extras=extras;

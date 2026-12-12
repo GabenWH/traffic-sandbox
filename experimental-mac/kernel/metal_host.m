@@ -6,7 +6,7 @@
 
 @interface RoadTick : NSObject
 @property(strong) id<MTLCommandQueue> queue;
-@property(strong) id<MTLComputePipelineState> pipeline;
+@property(strong) NSArray<id<MTLComputePipelineState>> *pipelines;
 @property(strong) NSArray<id<MTLBuffer>> *buffers;
 @property(nonatomic) const int32_t *parameters;
 @end
@@ -31,14 +31,22 @@ void *road_open(const char *source, const int32_t *parameters,
         NSError *error = nil;
         id<MTLLibrary> library = [device newLibraryWithSource:@(source) options:options error:&error];
         if (!library) { fail(error.localizedDescription); return NULL; }
-        id<MTLFunction> function = [library newFunctionWithName:@"road_tick"];
         RoadTick *run = [RoadTick new];
-        run.pipeline = [device newComputePipelineStateWithFunction:function error:&error];
-        if (!run.pipeline) { fail(error.localizedDescription); return NULL; }
-        run.queue = [device newCommandQueue];
-        if (!run.queue || run.pipeline.maxTotalThreadsPerThreadgroup < 128) {
-            fail(@"The Metal device cannot submit 128-thread groups"); return NULL;
+        NSMutableArray *pipelines = [NSMutableArray arrayWithCapacity:12];
+        for (int pass=0;pass<12;pass++) {
+            NSString *name = [NSString stringWithFormat:@"road_tick_%d",pass];
+            id<MTLFunction> function = [library newFunctionWithName:name];
+            if (!function) { fail(name); return NULL; }
+            id<MTLComputePipelineState> pipeline = [device newComputePipelineStateWithFunction:function error:&error];
+            if (!pipeline) { fail(error.localizedDescription); return NULL; }
+            if (pipeline.maxTotalThreadsPerThreadgroup < 128) {
+                fail(@"The Metal device cannot submit 128-thread groups"); return NULL;
+            }
+            [pipelines addObject:pipeline];
         }
+        run.pipelines = pipelines;
+        run.queue = [device newCommandQueue];
+        if (!run.queue) { fail(@"Metal queue unavailable"); return NULL; }
         run.parameters = parameters;
         NSMutableArray *buffers = [NSMutableArray arrayWithCapacity:6];
         for (int i = 0; i < 6; ++i) {
@@ -66,13 +74,13 @@ int road_run(void *handle, double *timings, BOOL baseline) {
         memcpy(params, run.parameters, 9*sizeof(int32_t));
         NSUInteger na = params[6], n = params[1];
         NSUInteger original[] = {na,n,n,n,n,na,n,n,na,na,n,1};
-        NSUInteger optimized[] = {MAX(na,256),n,n,n,0,MAX(na,(n+30)/31),n,n,n,n,n,1};
+        NSUInteger optimized[] = {MAX(MAX(na,256),(n+30)/31),n,n,n,0,0,0,n,n,n,n,1};
         NSUInteger *counts = baseline ? original : optimized;
         for (int i = 0; i < 12; ++i) {
             if (!counts[i]) continue;
             // The encoder boundary orders the dependent passes and their buffer writes.
             id<MTLComputeCommandEncoder> encoder = [command computeCommandEncoder];
-            [encoder setComputePipelineState:run.pipeline];
+            [encoder setComputePipelineState:run.pipelines[i]];
             for (NSUInteger j = 0; j < run.buffers.count; ++j)
                 [encoder setBuffer:run.buffers[j] offset:0 atIndex:j];
             params[9] = i;
@@ -172,6 +180,10 @@ int main(int argc, const char *argv[]) {
                         pose[7]=topo[params[5]+params[6]+ptr*2+side];
                     }
                 }
+                // Only stream the transit tail, never the entire city fleet.
+                int buses = ((const int32_t *)arrays[4])[36];
+                if (buses < 0 || buses > params[1]) return 6;
+                if (buses && fwrite(cars+12*(params[1]-buses),12*sizeof(int32_t),buses,stdout)!=(size_t)buses) return 6;
                 if (fwrite(&count, sizeof(count), 1, stdout)!=1 ||
                     fwrite(visible, 8*sizeof(int32_t), count, stdout)!=(size_t)count ||
                     fflush(stdout)) return 6;

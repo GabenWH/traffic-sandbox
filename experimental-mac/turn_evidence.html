@@ -1,0 +1,27 @@
+<style>
+#evidence{background:white;border:1px solid #c6d6dc;border-radius:12px;padding:13px 16px;margin:10px 0;font-size:14px;line-height:1.5}
+#evidence summary{cursor:pointer;color:#055d72;font-weight:bold}
+#evidence .warn{color:#933e12;font-weight:bold}
+#evidence a{color:#04667b;text-decoration:underline;text-underline-offset:2px}
+#evidence .sources{display:flex;flex-wrap:wrap;gap:6px 20px;margin:10px 0}
+#evidence .record{padding:9px 0;border-top:1px solid #dce6eb;overflow-wrap:anywhere}
+#evidence .near{border-left:3px solid #c85b21;padding-left:10px;background:#fff8ef}
+#evidence table{width:100%;margin:10px 0;font-size:13px}
+#evidence td,#evidence th{text-align:left;white-space:normal}
+#evidence details{padding:0;margin:0;border:0}
+#evidence .scroll{overflow:auto}
+</style>
+<section id="evidence"></section>
+<style>
+.risk,.unknown{margin:8px 0 12px;padding:10px 14px;border-radius:6px;overflow-wrap:anywhere}
+.risk{border-left:5px solid #ad5a00;background:#fff1d0;color:#703803}
+.risk.high{background:#ffebe7;color:#921e18;border-color:#c32c20}
+.risk>strong{display:block;font-size:16px;margin-bottom:4px}
+.unknown{background:#e3eaee;color:#354f61}
+#gate label{flex:1;min-width:200px;cursor:pointer;font-weight:600}
+#ack{width:17px;height:17px;vertical-align:middle}
+#inspect{color:#055d72;font-weight:bold}
+#approve:disabled{background:#e0e5e7;color:#576871;cursor:not-allowed}
+#variant,#picker{max-width:100%}
+@media print{.risk,.unknown{font-size:10px;padding:4px;margin:3px}}
+</style>

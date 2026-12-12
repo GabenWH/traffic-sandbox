@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manhattan · Intersection review</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f4f6;color:#182e3a;font:14px -apple-system,BlinkMacSystemFont,Arial,sans-serif}
+header,nav,.row,.actions,.scores{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{padding:14px 24px;background:#102833;color:white}header b{font-size:19px;letter-spacing:-.4px}
+header span{color:#b7cdd4}header button{background:#1e424f;border:1px solid #426672;color:white}
+main{display:grid;grid-template-columns:315px minmax(0,1fr);height:calc(100vh - 65px)}
+aside{min-height:0;display:flex;flex-direction:column;background:white;border-right:1px solid #dce4e9}
+nav{padding:16px;gap:8px}input,select,button,textarea{font:inherit;background:white;border:1px solid #cedae0;border-radius:7px;color:inherit;padding:9px 11px}
+input,textarea,nav select{width:100%}button,select{cursor:pointer}button:hover{border-color:#16877a;color:#15806e;background:#eefbf8}
+button:focus-visible,input:focus-visible{outline:2px solid #179c8e}small,.sub{color:#607580;font-size:12px;line-height:1.5}
+#list{overflow:auto;padding:0 9px 12px}#list button{display:block;text-align:left;width:100%;padding:12px 10px;border-color:transparent;border-bottom-color:#edf1f4;font-size:13px;line-height:1.4}
+#list button.active,.actions button.active{background:#dbf4ed;border-color:#71c6b2;color:#105c50}
+#list small{display:block;margin-top:4px}article{overflow:auto;padding:18px 22px 32px}article>div{max-width:1230px;margin:auto}
+h1{font-size:clamp(18px,2vw,25px);margin:4px 0 10px;line-height:1.2;letter-spacing:-.5px}
+.grow{flex:1}#reason{margin-bottom:12px;font-size:13px;color:#84511e}
+.scores{margin-bottom:14px;gap:1px;background:#dce6eb;border:1px solid #dce6eb;border-radius:10px;overflow:hidden;align-items:stretch}
+.scores div{flex:1;min-width:110px;padding:10px 13px;background:white}.scores b{display:block;font-size:22px;margin-top:3px;font-variant-numeric:tabular-nums}
+.grid{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(238px,1fr);gap:12px}
+.map{background:#112630;border-radius:12px;overflow:hidden;color:white;display:flex;flex-direction:column}
+.map .row{padding:10px 12px;gap:7px;font-size:12px}.map button{background:#24414c;color:white;border-color:#44616d;padding:7px 10px}
+.map small{color:#c3d8df}.map input{accent-color:#6ce1c2;min-width:65px;flex:1;padding:0}
+svg{width:100%;height:clamp(225px,35vh,420px);display:block;flex:1}svg text{font:bold 11px system-ui;paint-order:stroke;stroke:#112630;stroke-width:4;stroke-linejoin:round;fill:#fff}
+.panel{background:white;border-radius:11px;border:1px solid #dae4e9;padding:13px;min-width:0}
+#turns{max-height:clamp(255px,40vh,450px);overflow:auto;margin-top:7px}
+#turns button{display:block;text-align:left;width:100%;border:none;border-radius:5px;border-bottom:1px solid #e4ebef;font-size:13px;padding:8px}
+#turns button.active{background:#cdf4ea}#turns strong{float:right;font-variant-numeric:tabular-nums}
+.actions{margin:12px 0 8px;gap:6px}.actions button{font-size:13px}textarea{resize:vertical;min-height:54px}
+details{padding:10px 0;line-height:1.55;color:#49616d;font-size:13px}summary{cursor:pointer}
+@media(max-width:1000px){main{grid-template-columns:255px minmax(0,1fr)}.grid{grid-template-columns:1fr}#turns{max-height:175px}}
+@media(max-width:680px){main{display:block;height:auto}aside{max-height:285px}article{padding:12px}header{padding:12px}header b{font-size:16px}}
+</style>
+<header><b>Manhattan / Intersection review</b><span class="grow" id="progress"></span><button id="import">Import notes</button><input type="file" id="file" accept=".json" hidden><button id="export">Export review ↓</button></header>
+<main><aside><nav>
+<input id="search" placeholder="Streets or node ID" aria-label="Search cross streets">
+<select id="filter" aria-label="Review queue"></select>
+<select id="sort" aria-label="Sort"><option>Priority</option><option>Biggest throughput drop</option><option>Most waiting</option><option>Busiest first</option><option>Street name</option></select>
+<small id="count"></small></nav><div id="list"></div></aside>
+<article><div>
+<div class="row"><small class="grow" id="id"></small><button id="prev">← Previous</button><button id="next">Next →</button></div>
+<h1 id="title"></h1><div id="reason"></div>
+<div class="scores" id="scores"></div>
+<div class="grid">
+<section class="map">
+<div class="row"><strong class="grow">Lane & turn diagram</strong><button id="tilt">Tilt</button><button id="overlay">Hide turns</button></div>
+<svg id="map" viewBox="-235 -169 470 338" role="img" aria-label="Schematic lane directions and legal turns"></svg>
+<div class="row"><small>●&nbsp; Entry pulses follow recorded ticks. Paths are schematic.</small></div>
+<div class="row"><button id="play">Play</button><input type="range" id="time" min="0" max="1599" step="1" value="0" aria-label="Time"><span id="clock"></span><button id="rate">4×</button></div>
+</section>
+<section class="panel"><div class="row"><b class="grow">Movements</b><small>Before → After</small></div><small>Choose a row to isolate a turn.</small><div id="turns"></div></section>
+</div>
+<div class="actions" id="actions"></div>
+<textarea id="notes" placeholder="What looks wrong? Add a note for this junction." aria-label="Junction notes"></textarea>
+<div class="row"><small class="grow" id="saved"></small><button id="forward">Next unreviewed →</button></div>
+<details><summary>How to read the replay</summary>
+Each entry is a vehicle starting a movement during the same WINDOW_SECONDS simulated seconds after warmup. Counts include buses. Dots mark movement entries, with illustrative travel along the turn. The diagram uses map approach bearings and lane ranks with standardized arm lengths. Colored stop lines show phase permission. Amber marks stop control. Turn rows show lane IDs and simulated signal windows. A green phase still requires space downstream.
+<p>Waiting counts stopped leaders with an arrival time at the end. Unserved counts those waiting at least one full cycle or 24 seconds, whichever is longer, with zero measured entries on their movement. No entry alone does not prove a blockage. Short links are under 14 feet. A missing exit can be an intentional turn restriction.</p>
+The comparison uses synthetic demand. Modeled signals use candidate OSM or DOT evidence and simulated timings. Review marks stay in this browser for this file. Export to keep a portable copy. Use the left and right arrows to browse.</details>
+</div></article></main>
+<script>
+const data=REPLAY_DATA, seconds=WINDOW_SECONDS, warm=WARM_TICKS, $=id=>document.getElementById(id)
+const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+const statuses=['Looks right','Needs a fix','Needs a real-world check']
+const storage='nyc-review-v1'
+let notes={},saved=true
+try{notes=JSON.parse(localStorage.getItem(storage)||'{}')}catch{saved=false}
+const label=s=>s.toLowerCase().replace(/\b[a-z]/g,v=>v.toUpperCase()).replace(/\b(\d+) Avenue\b/g,(_,n)=>n+(['th','st','nd','rd'][n%100>=11&&n%100<=13?0:n%10]||'th')+' Ave').replaceAll(' Street',' St')
+const norm=s=>s.toLowerCase().replace(/(\d+)(st|nd|rd|th)\b/g,'$1').replace(/\bwest\b/g,'w').replace(/\beast\b/g,'e').replace(/\bavenue\b/g,'ave').replace(/\bstreet\b/g,'st').split(/[^a-z0-9]+/).filter(Boolean)
+for(const r of data)r.words=norm(r.streets+' '+r.node)
+let rows=[],index=0,current,chosen=null,tilt=false,overlay=true,tick=0,speed=4,playing=false,last=0,paths=[],lights=[]
+const filters={'All junctions':r=>true,'Unserved demand':r=>r.unserved,'Control review':r=>r.flags.includes('Control review'),'Throughput fell':r=>r.change<0,'Modeled signals':r=>r.control.startsWith('Modeled'),'Changed origins':r=>r.origin,'Short links':r=>r.short,'No lane exit':r=>r.no_exit,'No measured entries':r=>!r.after,'Unreviewed':r=>!notes[r.node]?.status}
+for(const name of statuses)filters[name]=r=>notes[r.node]?.status===name
+function counts(){
+ const f=$('filter'),v=f.value
+ f.replaceChildren()
+ for(const [k,test] of Object.entries(filters))f.add(new Option(k+' · '+data.filter(test).length,k))
+ f.value=v||'All junctions'
+ $('progress').textContent=data.filter(r=>notes[r.node]?.status).length+' / '+data.length+' reviewed'
+}
+function storeNotes(){
+ try{localStorage.setItem(storage,JSON.stringify(notes));saved=true}catch{saved=false}
+ $('saved').textContent=saved?'Saved in this browser · export to share':'Storage unavailable · export before closing'
+}
+function priority(r){return r.node===3050092?0:r.unserved?1:r.flags.includes('Control review')?2:r.origin.includes('excluded')?3:r.control?4:5}
+function rowLabel(r){
+ const tag=notes[r.node]?.status|| (r.unserved?'Unserved demand':r.flags.includes('Control review')?'Control review':r.origin||r.control||r.flags.split(',')[0]||'')
+ return esc(label(r.streets)||'Unnamed junction')+'<small>'+r.before+' → '+r.after+' entries'+(tag?' · '+esc(tag):'')+'</small>'
+}
+function refresh(keep){
+ const terms=norm($('search').value),f=filters[$('filter').value]
+ rows=data.filter(r=>f(r)&&terms.every(t=>r.words.includes(t)))
+ rows.sort([(a,b)=>priority(a)-priority(b),(a,b)=>a.change-b.change,(a,b)=>b.waiting-a.waiting,(a,b)=>b.after-a.after,(a,b)=>a.streets.localeCompare(b.streets)][$('sort').selectedIndex])
+ $('count').textContent=rows.length+' matching junctions'
+ $('list').innerHTML=rows.map((r,i)=>'<button data-i="'+i+'">'+rowLabel(r)+'</button>').join('')
+ $('list').scrollTop=0
+ document.querySelector('article').hidden=!rows.length
+ if(rows.length)select(Math.max(0,rows.findIndex(r=>r.node===keep)))
+}
+function select(i){
+ if(!rows.length)return
+ const list=$('list');list.children[index]?.classList.remove('active')
+ index=(i+rows.length)%rows.length;current=rows[index];const r=current
+ const button=list.children[index];button.classList.add('active')
+ const delta=button.getBoundingClientRect().top-list.getBoundingClientRect().top
+ if(delta<0||delta+button.offsetHeight>list.clientHeight)list.scrollTop+=delta-20
+ try{history.replaceState(null,'','#'+r.node)}catch{}
+ $('id').textContent='NODE '+r.node+'   /   LEVEL '+r.level+'   /   '+(index+1)+' OF '+rows.length
+ $('title').textContent=label(r.streets)||'Unnamed junction'
+ $('reason').textContent=[r.node===3050092?'Median spawns removed · follow the left turn into W 48th':null,r.origin,r.control,r.flags].filter(Boolean).join('   ·   ')||'No automatic flags'
+ $('scores').innerHTML=[['Entries before',r.before],['Entries after',r.after],['Change',(r.change>0?'+':'')+r.change],['Waiting leaders',r.waiting_before+' → '+r.waiting],['Unserved',r.unserved_before+' → '+r.unserved]].map(([k,v])=>'<div><small>'+k+'</small><b>'+v+'</b></div>').join('')
+ $('notes').value=notes[r.node]?.note||''
+ $('saved').textContent=saved?'Notes stay in this browser':'Export to keep notes'
+ chosen=null;tick=0;pause();decisions();draw()
+}
+function decisions(){
+ $('actions').replaceChildren()
+ for(const s of [...statuses,'Clear mark']){
+  const b=document.createElement('button');b.textContent=s
+  if(notes[current.node]?.status===s)b.className='active'
+  b.onclick=()=>{const n=current.node;notes[n]={...notes[n],status:s==='Clear mark'?'':s};storeNotes();counts();decisions();$('list').children[index].innerHTML=rowLabel(current)}
+  $('actions').append(b)
+ }
+}
+function draw(){
+ const pos={},r=current
+ let roads='',stripes='',labels='',curves='',dots='',controls=''
+ paths=[];lights=[]
+ for(const [name,dx,dy,ins,outs] of r.arms){
+  const a=Math.atan2(dy,dx),c=Math.cos(a),s=Math.sin(a),n=ins.length+outs.length
+  if(!n)continue
+  const pt=(d,w)=>[d*c-w*s,d*s+w*c]
+  const line=(a,b,color,w)=>'<path d="M'+a+' L'+b+'" stroke="'+color+'" stroke-width="'+w+'"/>'
+  roads+=line(pt(0,0),pt(147,0),'#354d59',n*9+5)
+  const anchor=pt(154,0),align=c>.35?'start':c<-.35?'end':'middle'
+  labels+='<text x="'+anchor[0]+'" y="'+anchor[1]+'" text-anchor="'+align+'" dominant-baseline="middle">'+esc(label(name).slice(0,19))+'</text>'
+  const ids=ins.concat([...outs].reverse())
+  ids.forEach((id,j)=>{
+    const offset=(j-(n-1)/2)*9,dir=j<ins.length?-1:1
+    pos[id]=[pt(49,offset),pt(14,offset),pt(50,offset-3.5),pt(50,offset+3.5)]
+    if(j)stripes+=line(pt(47,offset-4.5),pt(147,offset-4.5),j===ins.length?'#d9ae61':'#627887',1)
+    stripes+='<path d="M'+pt(108-4*dir,offset-2.2)+' L'+pt(108+2*dir,offset)+' L'+pt(108-4*dir,offset+2.2)+'" fill="none" stroke="#d6e0e5" stroke-width="1.4"/>'
+  })
+ }
+ $('turns').replaceChildren()
+ for(const [id,src,dst,k,ctrl,cycle,begin,end,before,times] of r.turns){
+  const b=document.createElement('button')
+  const color=k===1?'#ffb45c':k===2?'#73d5ff':'#5ee2bc'
+  b.className=chosen===id?'active':''
+  b.innerHTML='<strong>'+before+' → '+times.length+'</strong>'+(['Through','Left','Right'][k]||'Link')+' · '+id+'<br><small>'+src+' → '+dst+'<br>'+(cycle?'Green '+begin/20+'–'+end/20+' s / '+cycle/20+' s':ctrl===1||ctrl===3?'Stop':'Unsignalized')+'</small>'
+  b.onclick=()=>{chosen=chosen===id?null:id;overlay=true;if(chosen&&times.length)tick=times[0];draw()}
+  $('turns').append(b)
+  const u=pos[src],v=pos[dst]
+  if(!u||!v||chosen&&chosen!==id)continue
+  curves+='<path id="p'+id+'" d="M'+u[0]+' C'+u[1]+' '+v[1]+' '+v[0]+'" fill="none" stroke="'+color+'" stroke-width="'+(chosen?3:1.7)+'" opacity="'+(overlay ? .88 : 0)+'"/>'
+  if(ctrl>0){controls+='<path id="l'+id+'" d="M'+u[2]+' L'+u[3]+'" stroke-width="3"/>';lights.push([id,ctrl,cycle,begin,end])}
+  dots+='<circle id="d'+id+'" r="4" fill="'+color+'" stroke="#112630" />'
+  paths.push([id,times])
+ }
+ $('map').innerHTML='<g transform="'+(tilt?'scale(1 .66) rotate(-16)':'')+'">'+roads+stripes+curves+controls+dots+labels+'</g><text x="-215" y="-140">'+(tilt?'Oblique':'↑ N')+'</text>'
+ $('tilt').textContent=tilt?'Top down':'Tilt'
+ $('overlay').textContent=overlay?'Hide turns':'Show turns'
+ paint()
+}
+function paint(){
+ $('time').value=tick;$('clock').textContent=(tick/20).toFixed(1)+' / '+seconds+' s'
+ for(const [id,ctrl,cycle,start,end] of lights){
+  const t=(tick+warm)%cycle
+  $('l'+id).setAttribute('stroke',cycle?(t>=start&&t<end?'#46eea3':'#ff6c66'):'#ffc659')
+ }
+ for(const [id,times] of paths){
+  const dot=$('d'+id),path=$('p'+id);let t;for(const entry of times){if(entry>tick)break;t=entry}
+  if(t==null||tick-t>18){dot.style.display='none';continue}
+  const p=path.getPointAtLength((tick-t)*path.getTotalLength()/18)
+  dot.style.display='';dot.setAttribute('cx',p.x);dot.setAttribute('cy',p.y)
+ }
+}
+function pause(){playing=false;$('play').textContent='Play'}
+function loop(now){if(!playing)return;tick=(tick+(now-last)*speed/50)%(seconds*20);last=now;paint();requestAnimationFrame(loop)}
+$('play').onclick=()=>{if(playing)return pause();playing=true;last=performance.now();$('play').textContent='Pause';requestAnimationFrame(loop)}
+$('time').max=seconds*20-1;$('time').oninput=e=>{pause();tick=+e.target.value;paint()}
+$('rate').onclick=()=>{speed=speed===8?1:speed*2;$('rate').textContent=speed+'×'}
+$('overlay').onclick=()=>{overlay=!overlay;draw()};$('tilt').onclick=()=>{tilt=!tilt;draw()}
+$('prev').onclick=()=>select(index-1);$('next').onclick=()=>select(index+1)
+$('forward').onclick=()=>{for(let i=1;i<=rows.length;i++){let j=(index+i)%rows.length;if(!notes[rows[j].node]?.status)return select(j)}$('saved').textContent='Queue complete'}
+$('notes').oninput=e=>{notes[current.node]={...notes[current.node],note:e.target.value};storeNotes()}
+$('list').onclick=e=>{const b=e.target.closest('button');if(b)select(+b.dataset.i)}
+$('filter').onchange=$('sort').onchange=()=>refresh()
+let debounce;$('search').oninput=()=>{clearTimeout(debounce);debounce=setTimeout(()=>refresh(),120)}
+document.onkeydown=e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;if(e.key==='ArrowRight')select(index+1);if(e.key==='ArrowLeft')select(index-1)}
+$('export').onclick=()=>{
+ const out=data.filter(r=>notes[r.node]?.status||notes[r.node]?.note).map(r=>({node:r.node,streets:r.streets,...notes[r.node]}))
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(out,null,2)],{type:'application/json'}));a.download='Manhattan-review.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
+}
+$('import').onclick=()=>$('file').click()
+$('file').onchange=async e=>{
+ try{const incoming=JSON.parse(await e.target.files[0].text()),updated={...notes}
+ for(const item of incoming){if(!data.some(x=>x.node===item.node)||item.status&&!statuses.includes(item.status))throw Error()
+ updated[item.node]={status:item.status||'',note:String(item.note||'')}}
+ notes=updated;storeNotes();counts();refresh(current?.node)
+ }catch{alert('Choose a Manhattan review JSON export.')}e.target.value=''
+}
+counts();refresh(+location.hash.slice(1))
+</script></html>
