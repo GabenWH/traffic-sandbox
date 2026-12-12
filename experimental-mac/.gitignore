@@ -1,0 +1,5 @@
+build/
+results/
+__pycache__/
+*.so
+kernel/metal_host
