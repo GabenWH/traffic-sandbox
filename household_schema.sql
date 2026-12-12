@@ -10,8 +10,8 @@ CREATE INDEX household_target ON household_relation(moving_to);
 CREATE TABLE resident_relation (
     person_id INTEGER PRIMARY KEY CHECK(person_id >= 0),
     household_id TEXT NOT NULL REFERENCES household_relation(id),
-    member_order INTEGER NOT NULL CHECK(member_order BETWEEN 0 AND 3),
-    arrival_order INTEGER CHECK(arrival_order BETWEEN 0 AND 3),
+    member_order INTEGER NOT NULL CHECK(member_order >= 0),
+    arrival_order INTEGER CHECK(arrival_order >= 0),
     workplace TEXT REFERENCES gameplay_site(id),
     worksite TEXT REFERENCES gameplay_site(id),
     UNIQUE(household_id, arrival_order),

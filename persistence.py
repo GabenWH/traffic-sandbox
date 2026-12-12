@@ -62,6 +62,7 @@ def world_to_dict(
         "gameplay": (city_map.gameplay.snapshot() if getattr(city_map, "gameplay", None) is not None
                      else city_map.gameplay_state),
         "world": {
+            **({"rail": city_map.rail_network} if city_map.rail_network else {}),
             "width": city_map.width,
             "height": city_map.height,
             "terrain": {
@@ -197,6 +198,8 @@ def world_from_dict(data: object) -> LoadedWorld:
         height=_positive_number(world.get("height"), "world.height"),
         terrain=terrain,
     )
+
+    city_map.rail_network = _mapping(world['rail'], 'world.rail') if 'rail' in world else None
 
     road_ids: set[str] = set()
     road_by_id: dict[str, Road] = {}

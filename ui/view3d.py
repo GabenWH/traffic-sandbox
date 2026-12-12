@@ -50,7 +50,7 @@ class PandaWorldView:
         self.audio = WorldAudio(self.base) if self.owns_audio else audio
         self.base.disableMouse();self.base.setBackgroundColor(*panda_rgba(Palette.TERRAIN_GRASS))
         self.orbit=OrbitCamera((2500,1750,0));self.map_view=Viewport(0,0,1)
-        self.mode=mode;self.city=None;self.overlay_canvas=None
+        self.rail_cutaway=False;self.mode=mode;self.city=None;self.overlay_canvas=None
         self.sky=None
         self.native_scene=NativeScene(self.base.render,self.base.cam)
         self.presenter=ScenePresenter(self.native_scene)
@@ -66,6 +66,7 @@ class PandaWorldView:
         self.base.accept('mouse2',lambda:self._start_drag('pan'))
         self.base.accept('alt-mouse2',lambda:self._start_drag('orbit' if self.mode=='perspective' else 'pan'))
         for event in ('mouse2-up','alt-mouse2-up'):self.base.accept(event,self._end_drag)
+        self.base.accept('u',self.toggle_rail_cutaway)
         self.base.accept('wheel_up',lambda:self._wheel(1/ZOOM_STEP))
         self.base.accept('wheel_down',lambda:self._wheel(ZOOM_STEP))
         for key in ('page_up','page_down','enter','escape'):self.base.accept(key,self._emit_key,[key])
@@ -178,10 +179,15 @@ class PandaWorldView:
             if self.on_motion is not None:self.on_motion(*point)
         self._last_pointer=point
 
+    def toggle_rail_cutaway(self):
+        if self.city is not None and self.city.rail_network:
+            self.rail_cutaway=not self.rail_cutaway
+            self.show_city(self.city)
+
     def show_city(self,city):
         if self.city is not city:self.orbit.target=(*land_port_focus_point(city),0)
         self.audio.set_city(city)
-        triangles,lines=compile_city(city)
+        triangles,lines=(compile_city(city,rail_cutaway=True) if getattr(self,"rail_cutaway",False) else compile_city(city))
         self.native_scene.replace_static(triangles,lines)
         self.city=city;self.presenter.invalidate()
         self.base.setBackgroundColor(*panda_rgba(city.terrain.grass_color));self._apply_camera()

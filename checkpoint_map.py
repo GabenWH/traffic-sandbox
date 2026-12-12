@@ -125,6 +125,8 @@ def write_map(db, state):
     """Write the authored world into fresh checkpoint tables inside the caller's transaction."""
     world = state["world"]
     expected = {"width","height","terrain","roads","intersections","parcels","parking_lots","buildings"}
+    if 'rail' in world:
+        expected.add('rail')
     if world.keys() != expected:
         raise ValueError(f"Unsupported world sections: {world.keys() ^ expected}")
     db.execute("SAVEPOINT write_map_checkpoint")
@@ -133,6 +135,9 @@ def write_map(db, state):
                 _encode(world["terrain"]["trees"]))
         _roads(db, world)
         _sites(db, world)
+        if "rail" in world:
+            from checkpoint_rail import write_rail
+            write_rail(db,world["rail"])
     except BaseException:
         db.execute("ROLLBACK TO write_map_checkpoint")
         raise
@@ -274,4 +279,9 @@ def read_map(db,state):
         "roads":roads,"intersections":intersections,"parcels":parcels,"parking_lots":parking_lots,
         "buildings":buildings,
     }
+    if db.execute("SELECT 1 FROM sqlite_schema WHERE name='map_rail_header'").fetchone():
+        from checkpoint_rail import read_rail
+        network = read_rail(db)
+        if network is not None:
+            state["world"]["rail"] = network
     return state

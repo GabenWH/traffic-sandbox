@@ -172,7 +172,7 @@ class ParkingTrips:
         destination = r.sites[plan['destination']]['walk_point']
         if require_bus:
             # No transit search when this town has no running bus service.
-            if not any(bus.service_until>r.transit.time and bus.fuel_liters>0
+            if not r.transit.rail and not any(bus.service_until>r.transit.time and bus.fuel_liters>0
                        for bus in r.transit.buses.values()):
                 return False
             try:
@@ -230,7 +230,7 @@ class ParkingTrips:
             return self._fallback(person, plan, origin, require_bus=True)
         def parking_options():
             bounded = r._inside_update and plan['purpose']=='commute'
-            if not r.transit.buses:
+            if not r.transit.buses and not r.transit.rail:
                 yield from self.options(plan['destination'], bounded=bounded)
                 return
             seen = set()

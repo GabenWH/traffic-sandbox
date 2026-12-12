@@ -36,6 +36,16 @@ traffic with either viewer; see [native engine usage and parity tests](native/tr
 See [numeric runtime storage](docs/NUMPY_LAYOUT.md) and [shared walking trees](docs/SHARED_WALKING.md)
 for buffer ownership and routing costs.
 
+Launch Manhattan with employed residents, run their mode-choice benchmark, or replay the MTA station-demand data.
+
+```bash
+.venv/bin/python freeway_simulator.py --scenario manhattan --viewer tk
+.venv/bin/python tools/manhattan_commutes.py --households 2048 --seed 42
+.venv/bin/python tools/run_rail_replay.py
+```
+
+The first launch compiles the bundled MTA schedules and Census streets. Subsequent launches reuse the SQLite map. For other networks, see [rail map imports](docs/TRANSIT.md#passenger-rail) and the [Manhattan data and assumptions](benchmarks/manhattan/README.md).
+
 Click **3D roads** to switch the shared scene to perspective. Alt+middle-drag
 orbits; middle-drag pans, the wheel zooms toward the pointer, and right-click
 opens the context menu in both modes. Choose **Build road** and click

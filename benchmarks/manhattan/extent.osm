@@ -1,0 +1,19 @@
+<?xml version='1.0' encoding='utf-8'?>
+<osm version="0.6">
+  <node id="1" lon="-74.027473" lat="40.683026000000005" />
+  <node id="2" lon="-73.90599999999999" lat="40.683026000000005" />
+  <node id="3" lon="-73.90599999999999" lat="40.880047" />
+  <node id="4" lon="-74.027473" lat="40.880047" />
+  <way id="1">
+    <nd ref="1" />
+    <nd ref="2" />
+    <nd ref="3" />
+    <nd ref="4" />
+    <nd ref="1" />
+  </way>
+  <relation id="36061">
+    <member type="way" role="outer" ref="1" />
+    <tag k="boundary" v="administrative" />
+    <tag k="name" v="New York County TIGER extract extent" />
+  </relation>
+</osm>

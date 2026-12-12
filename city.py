@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from enum import StrEnum
-from math import dist
+from math import dist, floor
+from collections import defaultdict
 from random import Random
 from uuid import uuid4
 from weakref import WeakMethod
@@ -159,6 +160,32 @@ class Building(Buildable):
         )
 
 
+class _JunctionIndex:
+    """One endpoint lookup serves both connectivity and nearest-junction assignment."""
+    def __init__(self, junctions):
+        self.cells = defaultdict(list)
+        self.count = 0
+        for junction in junctions:
+            self.add(junction)
+
+    def add(self, junction):
+        x,y = junction.position
+        cell = floor(x/INTERSECTION_SNAP_DISTANCE),floor(y/INTERSECTION_SNAP_DISTANCE)
+        self.cells[cell].append((self.count,junction))
+        self.count += 1
+
+    def matches(self, point, elevation):
+        x,y = (floor(v/INTERSECTION_SNAP_DISTANCE) for v in point)
+        found = []
+        for i in range(x-1,x+2):
+            for j in range(y-1,y+2):
+                for order,junction in self.cells.get((i,j),()):
+                    d = dist(point,junction.position)
+                    if d<=INTERSECTION_SNAP_DISTANCE and abs(elevation-junction.elevation)<=ROAD_ELEVATION_TOLERANCE:
+                        found.append((d,order,junction))
+        return [junction for _,_,junction in sorted(found)]
+
+
 @dataclass
 class CityMap:
     """Own terrain and city objects; traffic uses its roads later."""
@@ -176,6 +203,7 @@ class CityMap:
     pedestrian_network: PedestrianNetwork = field(init=False, repr=False)
 
     gameplay_state: dict | None = field(default=None, repr=False)
+    rail_network: dict | None = field(default=None, repr=False)
 
     def __post_init__(self) -> None:
         self.rebuild_mobility_network()
@@ -528,90 +556,41 @@ class CityMap:
             intersection for intersection in self.intersections
             if intersection.kind is IntersectionKind.CUL_DE_SAC
         ]
-        for intersection in standard_intersections:
-            intersection.connected_roads = [
-                road for road in self.roads
-                if any(
-                    dist(intersection.position, endpoint) <= INTERSECTION_SNAP_DISTANCE
-                    and abs(intersection.elevation - height) <= ROAD_ELEVATION_TOLERANCE
-                    for endpoint, height in (
-                        (road.centerline[0], road.elevations[0]),
-                        (road.centerline[-1], road.elevations[-1]),
-                    )
-                )
-            ]
-            intersection.radius = max(
-                self.minimum_intersection_radius(intersection),
-                intersection.radius_override or 0.0,
-            )
-            if intersection.kind is IntersectionKind.ROUNDABOUT:
-                validate_roundabout_dimensions(intersection)
-
-        endpoint_junctions: dict[tuple[str, bool], Intersection] = {}
-        free_endpoints: list[tuple[Road, bool, Point]] = []
+        endpoint_junctions = {}
+        free_endpoints = []
+        standards = _JunctionIndex(standard_intersections)
+        turnarounds = _JunctionIndex(cul_de_sacs)
+        for intersection in self.intersections:
+            intersection.connected_roads = []
         for road in self.roads:
-            for at_start, endpoint in (
-                (True, road.centerline[0]),
-                (False, road.centerline[-1]),
-            ):
-                junction = min(
-                    (
-                        intersection
-                        for intersection in standard_intersections
-                        if road in intersection.connected_roads
-                        and dist(intersection.position, endpoint) <= INTERSECTION_SNAP_DISTANCE
-                        and abs(intersection.elevation - (
-                            road.elevations[0] if at_start else road.elevations[-1]
-                        )) <= ROAD_ELEVATION_TOLERANCE
-                    ),
-                    key=lambda intersection: dist(intersection.position, endpoint),
-                    default=None,
-                )
-                if junction is not None:
-                    endpoint_junctions[(road.id, at_start)] = junction
+            for at_start,index in ((True,0),(False,-1)):
+                point,height = road.centerline[index],road.elevations[index]
+                nearby = standards.matches(point,height)
+                if nearby:
+                    endpoint_junctions[road.id,at_start] = nearby[0]
+                    for junction in nearby:
+                        if not junction.connected_roads or junction.connected_roads[-1] is not road:
+                            junction.connected_roads.append(road)
                 else:
-                    free_endpoints.append((road, at_start, endpoint))
+                    free_endpoints.append((road,at_start,point,height))
+                    if road.forward_lane_count and road.reverse_lane_count and not turnarounds.matches(point,height):
+                        junction = Intersection(id=f"cul_de_sac:{road.id}:{'start' if at_start else 'end'}",
+                            position=point,kind=IntersectionKind.CUL_DE_SAC,elevation=height)
+                        cul_de_sacs.append(junction)
+                        turnarounds.add(junction)
 
-        for road, at_start, endpoint in free_endpoints:
-            supports_turnaround = (
-                road.forward_lane_count > 0 and road.reverse_lane_count > 0
-            )
-            if not supports_turnaround:
-                continue
-            if any(
-                dist(cul_de_sac.position, endpoint) <= INTERSECTION_SNAP_DISTANCE
-                and abs(cul_de_sac.elevation - (
-                    road.elevations[0] if at_start else road.elevations[-1]
-                )) <= ROAD_ELEVATION_TOLERANCE
-                for cul_de_sac in cul_de_sacs
-            ):
-                continue
-            cul_de_sacs.append(Intersection(
-                id=f"cul_de_sac:{road.id}:{'start' if at_start else 'end'}",
-                position=endpoint,
-                kind=IntersectionKind.CUL_DE_SAC,
-                elevation=road.elevations[0] if at_start else road.elevations[-1],
-            ))
+        for junction in standard_intersections:
+            junction.radius = max(self.minimum_intersection_radius(junction),junction.radius_override or 0.)
+            if junction.kind is IntersectionKind.ROUNDABOUT:
+                validate_roundabout_dimensions(junction)
 
-        for cul_de_sac in cul_de_sacs:
-            cul_de_sac.connected_roads = []
-        for road, at_start, endpoint in free_endpoints:
-            cul_de_sac = min(
-                (
-                    candidate for candidate in cul_de_sacs
-                    if dist(candidate.position, endpoint) <= INTERSECTION_SNAP_DISTANCE
-                    and abs(candidate.elevation - (
-                        road.elevations[0] if at_start else road.elevations[-1]
-                    )) <= ROAD_ELEVATION_TOLERANCE
-                ),
-                key=lambda candidate: dist(candidate.position, endpoint),
-                default=None,
-            )
-            if cul_de_sac is None:
-                continue
-            endpoint_junctions[(road.id, at_start)] = cul_de_sac
-            if not any(road is connected for connected in cul_de_sac.connected_roads):
-                cul_de_sac.connected_roads.append(road)
+        for road,at_start,point,height in free_endpoints:
+            matches = turnarounds.matches(point,height)
+            if matches:
+                junction = matches[0]
+                endpoint_junctions[road.id,at_start] = junction
+                if not junction.connected_roads or junction.connected_roads[-1] is not road:
+                    junction.connected_roads.append(road)
 
         promoted_intersections = [
             cul_de_sac for cul_de_sac in cul_de_sacs

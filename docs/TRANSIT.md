@@ -71,3 +71,25 @@ by canonical lane/road-port occupancy key. A native lookahead brakes before
 a lower-limit section; admission starts within the current road limit. All
 vehicle types use this same code. Missing limits retain the simulation-wide
 cruise fallback (25 mph in the captured scenarios).
+
+## Passenger rail
+
+The city coordinator compares direct walking, the existing bus planner and timetable-based rail with a walk at each end. City residents use the same passenger and walking systems for boarding and arrival. Background OD demand takes seats and waits in the same C++ queues. Within-feed rail transfers use station and GTFS interchange times. Each complete trip uses either the bus network or the rail network for its transit legs.
+
+The C++ service stores each track polyline, stop pattern and stop-time offset template once. It compiles a chronological event stream and a reverse connection index for the selected service date. Earliest-arrival profiles are shared by destination in a bounded LRU. The pedestrian network supplies cached walking trees, with station access costs retained per endpoint and invalidated when the walking network changes. Viewers reuse static geometry and a shared pose buffer. SQLite stores the map and passenger replay state at save/load boundaries. The update loop owns its data in memory.
+
+Import a local GTFS zip for a specific service date, with optional OSM streets and a boundary. GTFS calendars, exceptions, frequency windows, post-midnight times, timed dwell, pickup/drop-off restrictions and continuous in-map segments control scheduled service. An optional hourly CSV supplies `origin_station_complex_id`, `destination_station_complex_id` and `estimated_average_ridership`. Without a complex crosswalk these identifiers refer to GTFS parent stations or stop IDs. The default demand hour starts at 08:00. Set `--usage-start`, `--start` and `--capacity` to change scenario assumptions.
+
+```sh
+python tools/import_rail_map.py --gtfs transit.zip --date 2026-12-09 --output city.sqlite3
+python tools/run_rail_replay.py --map city.sqlite3 --seconds 0 3600 14400
+python tools/import_rail_map.py --osm extract.json --boundary boundary.osm --output city-osm.sqlite3
+```
+
+Open the exported SQLite file with the simulator's map loader. OSM-only maps retain physical railway ways. Directed passenger route relations with connected track and mapped stops can operate an estimated service. Defaults are 25 mph, 20 seconds of dwell, 600 places, and departures every ten minutes from 06:00 until midnight. A numeric OSM interval overrides the headway. Freight tracks and disconnected or unmapped routes supply no passenger departures. GTFS describes an agency-local service day and may continue past midnight. Import a new service date to replay a different published schedule.
+
+### Placing a passenger railway
+
+In the map editor choose **Build → Build passenger rail**, choose the elevation and headway, then click two or more station locations in travel order. Choose **Open line** to start bidirectional service. Place entrances near connected sidewalks so residents can reach both ends. Eligible residents compare the walk and rail travel times when departing. The 3D viewer shows elevated decks, piers and tunnel portals. Press **U** for a cutaway.
+
+The Manhattan scenario assigns homes and jobs from Census blocks. The separate Manhattan replay imports scheduled services and station-to-station demand. Access and egress use the native pedestrian engine. The current crossing model checks a representative crossing per walking leg. See the [benchmarks and reproduction commands](../benchmarks/rail-walking/README.md).

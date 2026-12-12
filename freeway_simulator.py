@@ -18,17 +18,21 @@ def parse_args(argv=None):
     world = parser.add_mutually_exclusive_group()
     world.add_argument('--open-map', type=Path, metavar='PATH',
                        help='Open a saved SQLite or JSON map at startup')
-    world.add_argument('--scenario', choices=('arcata', 'owned', 'nyc-parcels'),
-                       help='Open an Arcata or owned-car workday, or the NYC visual gallery')
+    world.add_argument('--scenario', choices=('arcata', 'owned', 'nyc-parcels', 'manhattan', 'manhattan-replay'),
+                       help='Open an authored city, NYC visual gallery or Manhattan MTA replay')
     parser.add_argument('--households', type=int, metavar='N',
-                        help='Number of households in a generated scenario (default: 16000)')
+                        help='Households in a generated city (Manhattan default 2048, other cities 16000)')
     options = parser.parse_args(argv)
     if options.scenario == 'nyc-parcels' and (options.households is not None or options.viewer == 'tk' or options.inspect_sql):
         parser.error('nyc-parcels opens a static Panda3D gallery and uses its saved survey')
-    if options.households is not None and (not options.scenario or options.households < 1):
-        parser.error('--households requires --scenario and a positive count')
+    if options.households is not None and (options.scenario not in ('arcata','owned','manhattan') or options.households < 1):
+        parser.error('--households requires an authored population scenario and a positive count')
     if options.households is None:
-        options.households = 16000
+        if options.scenario == 'manhattan':
+            from tools.manhattan_commutes import DEFAULT_POPULATION
+            options.households = DEFAULT_POPULATION
+        else:
+            options.households = 16000
     return options
 
 
@@ -78,6 +82,20 @@ def main(argv=None):
     try:
         if options.open_map is not None:
             game.load_state(options.open_map)
+        elif options.scenario == 'manhattan':
+            from tools.manhattan_commutes import build
+            loaded, runtime, info = build(options.households,
+                runtime_factory=lambda city: game.prepare_city_runtime(city)[2])
+            game.city_map = loaded.city_map
+            game.install_city_runtime((runtime.transit.traffic, runtime.construction, runtime))
+            game.camera_x, game.camera_y, game.camera_zoom = loaded.camera_x, loaded.camera_y, loaded.camera_zoom
+            game.blank_map = True
+            game.redraw_world()
+            game.restore_3d_camera(loaded.camera_3d)
+            print(f"Manhattan is running with {info['households']} home-to-work commuters.", flush=True)
+        elif options.scenario == 'manhattan-replay':
+            from tools.import_rail_map import manhattan_map
+            game.load_state(manhattan_map())
         elif options.scenario is not None:
             install_scenario(game, options.scenario, options.households)
     except (ValueError, OSError, RuntimeError) as error:

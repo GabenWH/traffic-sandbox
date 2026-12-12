@@ -61,7 +61,8 @@ class TownSimulation:
                 return True
             return False
         self.transit.request_trip(person.id, self.sites[source]['walk_point'],
-                                  self.sites[target]['walk_point'], allow_bus=person.mode == 'bus')
+                                  self.sites[target]['walk_point'], allow_bus=person.mode == 'bus',
+                                  **({'allow_rail':True} if self.transit.rail else {}))
         person.state = 'returning' if returning else 'commuting'
         return True
 

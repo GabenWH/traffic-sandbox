@@ -1,0 +1,24 @@
+{
+  "roads": [
+    "Alliance Road [tertiary]",
+    "H Street [tertiary]"
+  ],
+  "residents": 256,
+  "track_elevation_ft": -30,
+  "baseline": {
+    "arrived": 256,
+    "mean_seconds": 1321.4999999999968,
+    "walked_to_station": 0,
+    "walked_from_station": 0,
+    "wall_seconds": 10.360119588000089,
+    "boarded": 0
+  },
+  "rail": {
+    "arrived": 256,
+    "mean_seconds": 235.60000000001241,
+    "walked_to_station": 256,
+    "walked_from_station": 256,
+    "wall_seconds": 2.3667300060001253,
+    "boarded": 256
+  }
+}

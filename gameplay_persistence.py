@@ -139,7 +139,7 @@ def dump_transport(transit, managed=None):
         data['origin'], data['destination'] = tuple(p.origin), tuple(p.destination)
         data['bus_id'] = riding.get(p.id)
         data['final_walk']=_walk_dump(p.final_walk);people.append(data)
-    return dict(time=transit.time,actors=actors,walkers=walkers,people=people,buses=buses,
+    return dict(**({'rail':transit.rail.snapshot()} if transit.rail else {}),time=transit.time,actors=actors,walkers=walkers,people=people,buses=buses,
         stops=[dict(id=s.id,lane=s.road_position.lane.id,distance=s.road_position.distance,walk_point=tuple(s.walk_point))
                for s in transit.stops.values()],lines=[asdict(l) for l in transit.lines.values()],
         line_plans=[asdict(l) for l in transit.line_plans.values()],
@@ -183,6 +183,8 @@ def _restore_transport(transit,data):
     traffic = transit.traffic
     index=_links(transit.city);lanes,connections,ports,_=index
     transit.time=traffic.elapsed_time=float(data['time'])
+    if transit.rail:
+        transit.rail.restore(data.get('rail',{}),transit.time)
     for stop in data['stops']:
         transit.add_stop(BusStop(stop['id'],lane_position_at_distance(lanes[stop['lane']],stop['distance']),tuple(stop['walk_point'])))
     for line in data.get('line_plans',data['lines']):
@@ -244,6 +246,7 @@ def _restore_transport(transit,data):
     traffic.spawn_interval=data.get('spawn_interval',10000);traffic.max_cars=data.get('max_cars',12)
     controller=traffic._native_backend(transit.city)
     transit.engine=controller.engine
+    if transit.rail:transit.rail.bind_streets(transit.engine)
     if not controller.shared:
         # A restored lateral merge starts between lanes. Mirror the native pose
         # immediately instead of displaying the target-lane centre for a frame.
@@ -339,7 +342,7 @@ def restore_city(city,raw):
         members=[];occupancy=Counter()
         for info in data['households']:
             info=dict(info);info['memory']=HousingMemory(**info['memory']);h=Household(**info)
-            if h.id in households or h.home not in city.sites or not h.members or len(h.members)>4:
+            if h.id in households or h.home not in city.sites or not h.members:
                 raise ValueError('Invalid saved household')
             if (not set(h.arrived) <= set(h.members) or len(set(h.arrived)) != len(h.arrived)
                     or (h.arrived and not h.moving_to)):
@@ -461,7 +464,7 @@ def rebind_transport(city):
     if city.construction is not None:
         city.construction.clear_trips(preserve_deconstruction=True)
     traffic.clear_vehicles();traffic.sync_network(city.city)
-    city.transit=TransitSimulation(city.city,traffic)
+    city.transit=TransitSimulation(city.city,traffic,rail_service=old.rail)
     city.transit._riding = old.riding
     city.transit.time=city.time;traffic.elapsed_time=city.time
     city.transit.engine._call('nt_clock',city.time,0.0,0.0)
@@ -501,9 +504,11 @@ def rebind_transport(city):
         values['itinerary'] = deepcopy(info.get('itinerary', []))
         values.pop('bus_id', None)
         person=Passenger(**values)
-        if person.phase in ('riding', 'arrived'):
+        if person.phase in ('riding', 'arrived', 'on_rail', 'rail_stranded'):
             city.transit._register_person(person)
             continue
+        if old.rail:
+            old.rail.access.pop(person.id,None)
         origin=walkers.get(person.id,{}).get('position')
         if origin is None:
             stop=old.stops.get(person.board_stop);origin=stop.walk_point if stop else person.origin

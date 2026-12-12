@@ -1,0 +1,45 @@
+{
+  "downloaded": "2026-12-06",
+  "service_date": "2026-12-09",
+  "sources": [
+    {
+      "file": "subway.gtfs.zip",
+      "sha256": "acb122715bd90aeacf61f4559722ccf0b7de9c63317200a6dd7480246488f1e6",
+      "url": "https://rrgtfsfeeds.s3.amazonaws.com/gtfs_subway.zip"
+    },
+    {
+      "file": "lirr.gtfs.zip",
+      "sha256": "e0945a4485d9f25b06ff40ad74a5d212f766eb5061cdd6988a77091757034bfe",
+      "url": "https://rrgtfsfeeds.s3.amazonaws.com/gtfslirr.zip"
+    },
+    {
+      "file": "metro-north.gtfs.zip",
+      "sha256": "eb0128cb3d6e51fc330755af91770ba257d19dea2dda581b7f5416802beb93d6",
+      "url": "https://rrgtfsfeeds.s3.amazonaws.com/gtfsmnr.zip"
+    },
+    {
+      "file": "complexes.csv",
+      "sha256": "d4b7c215e60231495ebe19c64644b22ef953a66568007b4b514483c845628e57",
+      "url": "https://data.ny.gov/resource/5f5g-n3cz.csv?%24select=complex_id%2Cgtfs_stop_ids%2Cborough%2Cdisplay_name&%24order=complex_id&%24limit=1000"
+    },
+    {
+      "file": "usage.csv.gz",
+      "sha256": "25b8fc70478391cf556bff912f4da7cbd38e7dffbb1459d08f6471a185c3b05e",
+      "uncompressed_sha256": "ae0e5d3cf12b49800fe52eddf4fede49f8aae23c6caa376987b8be8e5620a9d7",
+      "url": "https://data.ny.gov/resource/28vm-gjqr.csv?%24select=origin_station_complex_id%2Cdestination_station_complex_id%2Cestimated_average_ridership&%24where=month%3D9+AND+day_of_week%3D%27Wednesday%27+AND+hour_of_day%3D8+AND+origin_station_complex_id+in+%288%2C9%2C10%2C13%2C14%2C16%2C17%2C20%2C22%2C103%2C107%2C118%2C119%2C143%2C144%2C145%2C146%2C147%2C149%2C150%2C151%2C152%2C153%2C154%2C155%2C156%2C157%2C158%2C159%2C160%2C162%2C164%2C165%2C167%2C168%2C169%2C220%2C222%2C223%2C224%2C225%2C228%2C231%2C232%2C234%2C276%2C277%2C296%2C297%2C298%2C299%2C300%2C301%2C303%2C304%2C305%2C306%2C307%2C308%2C309%2C310%2C311%2C312%2C313%2C314%2C316%2C318%2C319%2C320%2C321%2C323%2C324%2C325%2C326%2C327%2C328%2C329%2C333%2C392%2C393%2C394%2C395%2C396%2C397%2C398%2C399%2C403%2C404%2C405%2C407%2C409%2C413%2C414%2C436%2C437%2C438%2C439%2C440%2C441%2C471%2C475%2C476%2C477%2C601%2C602%2C605%2C607%2C609%2C610%2C611%2C612%2C613%2C614%2C618%2C619%2C622%2C623%2C624%2C625%2C628%2C635%29+AND+destination_station_complex_id+in+%288%2C9%2C10%2C13%2C14%2C16%2C17%2C20%2C22%2C103%2C107%2C118%2C119%2C143%2C144%2C145%2C146%2C147%2C149%2C150%2C151%2C152%2C153%2C154%2C155%2C156%2C157%2C158%2C159%2C160%2C162%2C164%2C165%2C167%2C168%2C169%2C220%2C222%2C223%2C224%2C225%2C228%2C231%2C232%2C234%2C276%2C277%2C296%2C297%2C298%2C299%2C300%2C301%2C303%2C304%2C305%2C306%2C307%2C308%2C309%2C310%2C311%2C312%2C313%2C314%2C316%2C318%2C319%2C320%2C321%2C323%2C324%2C325%2C326%2C327%2C328%2C329%2C333%2C392%2C393%2C394%2C395%2C396%2C397%2C398%2C399%2C403%2C404%2C405%2C407%2C409%2C413%2C414%2C436%2C437%2C438%2C439%2C440%2C441%2C471%2C475%2C476%2C477%2C601%2C602%2C605%2C607%2C609%2C610%2C611%2C612%2C613%2C614%2C618%2C619%2C622%2C623%2C624%2C625%2C628%2C635%29&%24order=origin_station_complex_id%2Cdestination_station_complex_id&%24limit=50000"
+    },
+    {
+      "files": {
+        "roads.json.gz": "5097ca0f334e51e3bb45ef7da5d26fe0fb5294a2cef3038c5dcee65257c895ff",
+        "extent.osm": "b9dfc0e20f78c02a701ed675f50955098a7a41eb4ce101c1fa9c3477f5206d4e"
+      },
+      "source_sha256": "dd3c7163c148f70afb4d004cfbfa0dae221d9b854962973da5ce7e595eb675ca",
+      "url": "https://www2.census.gov/geo/tiger/TIGER2025/ROADS/tl_2025_36061_roads.zip"
+    },
+    {
+      "file": "station-structures.csv",
+      "sha256": "45f367a253630ad1177fdfca3bada3c01208e9505348e3c4410d39a40418ff28",
+      "url": "https://data.ny.gov/resource/39hk-dx4f.csv?$select=gtfs_stop_id,structure&$order=gtfs_stop_id&$limit=1000"
+    }
+  ]
+}

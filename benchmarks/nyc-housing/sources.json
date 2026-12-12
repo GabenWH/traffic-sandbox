@@ -1,0 +1,46 @@
+{
+  "2020 New York DHC": {
+    "url": "https://www2.census.gov/programs-surveys/decennial/2020/data/demographic-and-housing-characteristics-file/New_York/ny2020.dhc.zip",
+    "sha256": "30e7649bebfb2b6c11d0ae6566972e8412512f94fa352e430576056a0eabfdec"
+  },
+  "2024 New York household PUMS": {
+    "url": "https://www2.census.gov/programs-surveys/acs/data/pums/2024/1-Year/csv_hny.zip",
+    "sha256": "36fc963fad086f3ebe37ea05dbe926826d5196ce2c2177e86a49547bc0871eb6"
+  },
+  "2023 New York primary jobs": {
+    "url": "https://lehd.ces.census.gov/data/lodes/LODES8/ny/od/ny_od_main_JT01_2023.csv.gz",
+    "sha256": "3adc9ecd65712f314ee30bd642c99a95027f4107efdf85a3f31d5a78c9a23e58"
+  },
+  "2024 one-year ACS departures and workers": {
+    "url": "https://api.censusreporter.org/1.0/data/show/acs2024_1yr?table_ids=B08301%2CB08302&geo_ids=05000US36005%2C05000US36047%2C05000US36061%2C05000US36081%2C05000US36085",
+    "sha256": "2e7387e1a5c681cefa588ddd175dfb17617f89919b17b5aa9a69db84d8834163"
+  },
+  "005 TIGER streets": {
+    "url": "https://www2.census.gov/geo/tiger/TIGER2025/ROADS/tl_2025_36005_roads.zip",
+    "sha256": "5a7b397bf7ae6f42abd76e517c662927348c7af1a4d70ee8ffe726fe1c3d2960"
+  },
+  "047 TIGER streets": {
+    "url": "https://www2.census.gov/geo/tiger/TIGER2025/ROADS/tl_2025_36047_roads.zip",
+    "sha256": "29594fb7e690887d5d88bc0e69b6184ee9c4ca51ba009e82f9f16f263a897d8a"
+  },
+  "061 TIGER streets": {
+    "url": "https://www2.census.gov/geo/tiger/TIGER2025/ROADS/tl_2025_36061_roads.zip",
+    "sha256": "dd3c7163c148f70afb4d004cfbfa0dae221d9b854962973da5ce7e595eb675ca"
+  },
+  "081 TIGER streets": {
+    "url": "https://www2.census.gov/geo/tiger/TIGER2025/ROADS/tl_2025_36081_roads.zip",
+    "sha256": "e8160c63f467739cc7a1815b405b04d783b5802e1457c2580452f972bb4be6dd"
+  },
+  "085 TIGER streets": {
+    "url": "https://www2.census.gov/geo/tiger/TIGER2025/ROADS/tl_2025_36085_roads.zip",
+    "sha256": "df78a7961a77b33a371bf5a7cd7b897ba9384ab44a9e6bd7b2084c29057a83c5"
+  },
+  "MTA estimated Wednesday 8 AM entries": {
+    "url": "https://data.ny.gov/resource/28vm-gjqr.csv?%24select=origin_station_complex_id%2Csum%28estimated_average_ridership%29+as+entries&%24where=year%3D2026+AND+month%3D9+AND+day_of_week%3D%27Wednesday%27+AND+hour_of_day%3D8&%24group=origin_station_complex_id&%24order=origin_station_complex_id&%24limit=1000",
+    "sha256": "d27fc81b377a0100e96ea7a891986259af61f599ed4fbf26018d89ba2d884f65"
+  },
+  "2020 Census PPMF independent unit cross-check": {
+    "url": "https://www2.census.gov/programs-surveys/decennial/2020/data/privacy-protected-microdata-file/2020_ppmf.zip",
+    "nyc_reduced_rows_gzip_sha256": "31882afae83973b0152c297ee7a10e0f57ebe53170a7fc25df5921e2146910a9"
+  }
+}

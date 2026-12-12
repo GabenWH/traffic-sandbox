@@ -45,8 +45,8 @@ class HouseholdStore:
             _text_id(person.home)
             _text_id(person.workplace, nullable=True)
             _text_id(person.worksite, nullable=True)
-        if not 1 <= len(people) <= 4 or members != [person.id for person in people]:
-            raise ValueError("Household needs one to four members in declared order")
+        if not people or members != [person.id for person in people]:
+            raise ValueError("Household needs at least one member in declared order")
         if any(person.home != household.home for person in people):
             raise ValueError("Resident address disagrees with household")
         arrived = household.arrived

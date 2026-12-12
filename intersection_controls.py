@@ -264,13 +264,14 @@ class AllWayStopCoordinator:
         """Cache geometric signal conflicts for fast physical-occupancy checks."""
         movements = tuple({item.id: item for item in movements}.values())
         conflicts = {item.id: set() for item in movements}
-        for index, movement in enumerate(movements):
-            for other in movements[index + 1:]:
-                if (movement.intersection_id == other.intersection_id
-                        and movement.source_output != other.source_output
-                        and movements_conflict(movement, other)):
+        by_intersection = {}
+        for movement in movements:
+            local = by_intersection.setdefault(movement.intersection_id, [])
+            for other in local:
+                if movement.source_output != other.source_output and movements_conflict(other, movement):
                     conflicts[movement.id].add(other.id)
                     conflicts[other.id].add(movement.id)
+            local.append(movement)
         self._signal_conflicts = {
             movement_id: frozenset(items)
             for movement_id, items in conflicts.items()
