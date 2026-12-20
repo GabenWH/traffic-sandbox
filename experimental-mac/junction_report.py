@@ -11,7 +11,8 @@ from multimodal import attach_buses
 
 def replay(path,ends):
     run = json.loads((path/'trial-1.json').read_text())
-    with np.load(('build/manhattan-reviewed.npz' if run.get('reviewed') else 'build/manhattan.npz') if run.get('manhattan') else 'build/nyc-200k.npz') as data:
+    from crossings import recorded_path
+    with np.load(recorded_path(run) if run.get('manhattan') else 'build/nyc-200k.npz') as data:
         pack = dict(data)
     if run['fleet']>200000:
         attach_buses(pack)

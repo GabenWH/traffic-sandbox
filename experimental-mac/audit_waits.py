@@ -94,7 +94,8 @@ if __name__ == '__main__':
     with np.load(directory/'trial-1.npz') as trial:
         cars = trial['final_cars']
     meta = json.loads((directory/'trial-1.json').read_text())
-    name = ('build/manhattan-reviewed.npz' if meta.get('reviewed') else 'build/manhattan.npz') if meta.get('manhattan') else 'build/nyc-200k.npz'
+    from crossings import recorded_path
+    name = recorded_path(meta) if meta.get('manhattan') else 'build/nyc-200k.npz'
     with np.load(name if len(cars)>=200000 else 'build/pack.npz') as data:
         pack = dict(data)
     if len(cars)>200000:

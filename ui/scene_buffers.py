@@ -194,7 +194,7 @@ def _stop_sign(buf, position, right, z):
                         point(w-nx,h-ny,.065), point(u-nx,v-ny,.065))], Palette.WHITE)
 
 
-def compile_city(city, *, rail_cutaway=False, show_land_ports=True):
+def compile_city(city, *, rail_cutaway=False, show_land_ports=True, include_ground=True):
     """Return owned contiguous triangle/line buffers, each row XYZ + RGBA."""
     buf=GeometryBuffer()
     if rail_cutaway and getattr(city,'rail_network',None):
@@ -207,14 +207,18 @@ def compile_city(city, *, rail_cutaway=False, show_land_ports=True):
         for x, y in road.centerline:
             left, bottom = min(left, x-margin), min(bottom, y-margin)
             right, top = max(right, x+margin), max(top, y+margin)
-    if getattr(city,'rail_network',None):
+    from .road_cuts import road_cuts, walls
+    cuts = road_cuts(city)
+    if cuts is not None:
+        walls(buf, cuts)
+    if include_ground and (cuts is not None or getattr(city,'rail_network',None)):
         from .rail_layer import tracks
         from .rail_structures import ground_with_approaches
         for _,_,(x0,y0,x1,y1) in tracks(city):
             left,bottom=min(left,x0-80),min(bottom,y0-80)
             right,top=max(right,x1+80),max(top,y1+80)
-        ground_with_approaches(buf,city,(left,bottom,right,top))
-    else:
+        ground_with_approaches(buf,city,(left,bottom,right,top),cuts)
+    elif include_ground:
         buf.quads([((left,bottom,-.5),(right,bottom,-.5),(right,top,-.5),(left,top,-.5))],
                   city.terrain.grass_color)
     junctions_by_road = {}
@@ -362,6 +366,10 @@ def route_heights(city,car,roads=None):
         elif link.kind=='lane_connection':
             source=value.source_output.road
             destination=value.destination_input.road
+            if source is not None:
+                source=roads.get(source.id,source)
+            if destination is not None:
+                destination=roads.get(destination.id,destination)
             start=source.elevation_at(value.source_output.position) if source else 0.
             end=destination.elevation_at(value.destination_input.position) if destination else start
             lengths=[0.]

@@ -62,9 +62,21 @@ if __name__ == '__main__':
     build(sys.argv[1])
 
 
+def recorded_path(meta):
+    if meta.get('clustered'):
+        return 'build/cluster-trial.npz'
+    return 'build/manhattan-reviewed.npz' if meta.get('reviewed') else 'build/manhattan.npz'
+
+
 def fleet_path():
+    import os
     reviewed = Path('build/manhattan-reviewed.npz')
     overlay = Path('build/manhattan.npz')
+    if os.environ.get('NYC_CLUSTERS')=='1':
+        trial = Path('build/cluster-trial.npz')
+        if not trial.exists() or trial.stat().st_mtime_ns < max(reviewed.stat().st_mtime_ns,overlay.stat().st_mtime_ns):
+            raise RuntimeError('Rebuild the reviewed pack and run signal_clusters.py first')
+        return trial
     if reviewed.exists() and overlay.exists() and reviewed.stat().st_mtime_ns>=overlay.stat().st_mtime_ns:
         return reviewed
     return overlay if overlay.is_file() else Path('build/nyc-200k.npz')

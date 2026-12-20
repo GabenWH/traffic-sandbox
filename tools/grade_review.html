@@ -1,0 +1,251 @@
+<!doctype html><meta charset="utf-8"><title>Manhattan • Crossing review</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f0;color:#183936;font:14px system-ui}main{display:grid;grid-template-columns:clamp(265px,26vw,380px) 1fr;height:100vh}aside{background:white;padding:19px;display:flex;flex-direction:column}aside,section{min-height:0;min-width:0}section{padding:22px 2.3vw;overflow:auto}h1,h2{letter-spacing:-.035em;margin:6px 0 14px;font-size:25px}small{display:block;color:#48716a;letter-spacing:.06em;font-weight:650}input,select,button{font:inherit;padding:9px;border:1px solid #ccd8d4;border-radius:6px;background:white;color:inherit;margin:3px 0}button{cursor:pointer}nav{overflow:auto;flex:1}nav button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #dfebe8;border-radius:0}nav button:hover,.on{background:#daf1e8}nav small{margin-top:4px;letter-spacing:0}canvas{width:100%;height:clamp(235px,37vh,450px);display:block;background:#102c35}a{color:#006957}#key{display:flex;gap:14px;flex-wrap:wrap;font-weight:600;margin:12px 0;font-size:13px}article,#info{background:white;border-radius:10px;overflow:hidden}header,article p,#info{padding:12px 15px;line-height:1.55;margin:0}header b{font-size:18px}footer{font-size:13px;line-height:1.55;margin-top:12px}#count{padding:10px 0}.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}.pair article{min-width:0}#key strong{color:#146a59}#tag{margin-top:7px}#top{display:flex;justify-content:space-between;gap:10px;align-items:center}#top div{white-space:nowrap}summary{cursor:pointer;font-weight:600}.over{color:#945400}.under{color:#22648b}#info{overflow-wrap:anywhere}
+@media(max-width:850px){.pair{grid-template-columns:1fr}#top{display:block}}
+#report,#save{background:#a23421;color:white;border-color:#a23421;font-weight:650}#toolbar{display:flex;gap:6px;flex-wrap:wrap}#toolbar button{flex:auto}dialog{width:min(480px,95vw);border:0;border-radius:15px;padding:24px;color:#183936}dialog::backdrop{background:#102c3599}dialog label,dialog select,textarea{display:block;width:100%;font:inherit}dialog label{font-weight:600;margin:14px 0 4px}textarea{resize:vertical;min-height:90px;border:1px solid #a2bcb4;border-radius:7px;padding:10px}#feedback{color:#9a3719;line-height:1.5}#feedback:empty{display:none}#storage{font-size:12px;line-height:1.4;color:#496061}#reportTitle{font-size:20px}nav .flag{color:#a23421}#actions{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+.pair{grid-template-columns:repeat(3,minmax(0,1fr))}.pair header{height:89px}.pair header b{font-size:16px}
+#photo{position:relative;overflow:hidden;background:#102c35;height:clamp(235px,37vh,450px);color:white;isolation:isolate}
+#tiles,#tiles img{position:absolute;inset:0}#tiles img{max-width:none;pointer-events:none}
+#marker{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:34px;height:34px;border:2px solid white;box-shadow:0 0 0 2px #14272b88,inset 0 0 0 2px #14272b88;border-radius:50%}
+#photo span{position:absolute;padding:3px 6px;background:#102c35cc;border-radius:4px;font-size:12px}
+#north{top:9px;left:9px}#scale{bottom:12px;left:12px;border-bottom:2px solid white;text-align:center;white-space:nowrap}
+#loading{bottom:10px;right:8px;max-width:60%}
+#maptools{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+#maptools button{padding:5px 10px}#maptools a{margin-left:auto}
+#sat p{font-size:12px}.pair.big #sat{grid-column:1/-1;grid-row:1}.pair.big #photo{height:58vh}.pair.big{grid-template-columns:1fr 1fr}
+@media(max-width:1100px){.pair{grid-template-columns:1fr 1fr}#sat{grid-column:1/-1}.pair header{height:88px}}
+@media(max-width:780px){.pair,.pair.big{grid-template-columns:1fr}#top div{white-space:normal}}
+</style>
+<main><aside><small>MANHATTAN / ROAD NETWORK</small><h1>Crossing review</h1>
+<input id="search" placeholder="Street, node or segment"><select id="filter"><option value="">All review priorities</option><option>Separated</option><option>Likely false join</option><option>Surface alternative</option><option>Check alignment</option></select>
+<select id="turn"><option value="">All engine connections</option><option value="yes">Direct road transfer</option><option value="no">Separated crossings</option></select>
+<div id="toolbar"><button id="only">Reported only</button><button id="export">Export reports</button></div>
+<div id="storage" role="status"></div>
+<small id="count"></small><nav></nav></aside>
+<section><div id="top"><small id="tag"></small><div><button id="report">Report problem</button> <button id="prev">← Previous</button> <button id="next">Next →</button></div></div><h2></h2>
+<div id="maptools"><button id="out" aria-label="Zoom out">−</button><button id="reset">Reset zoom</button><button id="in" aria-label="Zoom in">+</button><button id="expand">Expand satellite</button><button id="pin">Hide ring</button><a id="google" target="_blank" rel="noopener">Google satellite ↗</a></div>
+<div class="pair">
+<article><header><small>01 &nbsp; CURRENT ENGINE</small><b id="status"></b></header><canvas id="engine"></canvas><p id="movement"></p></article>
+<article><header><small>02 &nbsp; NYC STREET RECORDS</small><b id="real"></b></header><canvas id="reference"></canvas><p id="order"></p></article>
+<article id="sat"><header><small>03 &nbsp; SATELLITE / AERIAL</small><b>Selected crossing</b></header>
+<div id="photo" role="img" aria-label="Overhead imagery centered on the selected crossing"><div id="tiles"></div><div id="marker"></div><span id="north">N ↑</span><span id="scale">100 ft</span><span id="loading" role="status">Loading imagery…</span></div>
+<p><a href="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer" target="_blank" rel="noopener">Esri World Imagery</a> · Esri, Vantor, Earthstar Geographics and the GIS User Community</p></article>
+</div>
+<div id="key"><strong>● Junction node</strong><span>Gap under line = passes below</span><span>Ring = selected crossing</span></div>
+<div id="feedback"></div><div id="info"></div><footer>Maps share a scale and center. Nearby gray roads provide context. The current engine panel uses saved junctions and lane connections. Matching colors alone never indicate a connection. The NYC panel highlights the selected pair of LION segments and their continuations. Gray crossings without a dot are unclassified. Other nearby ramps or surface streets may still connect.<br>
+<a href="https://s-media.nyc.gov/agencies/dcp/assets/files/pdf/data-tools/bytes/lion_metadata.pdf#page=21">NYC level codes</a> give relative order. M is ground level. <a href="https://www.usgs.gov/3d-elevation-program">USGS terrain</a> estimates ground height, not bridge clearance.</footer>
+</section></main>
+<dialog id="editor" aria-labelledby="reportTitle">
+<form id="form"><small id="caseNumber"></small><h2 id="reportTitle"></h2>
+<label for="issue">What looks wrong?</label>
+<select id="issue"><option>Roads should pass over each other</option><option>Roads should connect</option><option>Wrong road on top</option><option>Missing ramp or turn</option><option>Impossible turn</option><option>Wrong street match</option><option>Terrain or visual problem</option><option>Other problem</option></select>
+<label for="notes">Notes (optional)</label><textarea id="notes" maxlength="4000" placeholder="Which road, direction or movement?"></textarea>
+<p>Each report includes the location, engine node, NYC segments and current movements. Export reports to share them.</p>
+<div id="actions"><button id="remove" type="button">Remove</button><button id="cancel" type="button">Cancel</button><button id="save">Save report</button></div>
+</form></dialog>
+<script>
+const [cases,roads,dots,crossings,ref]=/*DATA*/;
+const $=s=>document.querySelector(s), nav=$('nav'), lookup=new Map(ref.map(r=>[r[0],r]));
+const hubs=new Map();
+for(const [,pts,a,b] of ref)for(const [id,p] of [[a,pts[0]],[b,pts.at(-1)]]){
+ if(!hubs.has(id))hubs.set(id,{p,n:0});
+ hubs.get(id).n++;
+}
+const junctions=[...hubs.values()].filter(h=>h.n>=3).map(h=>h.p);
+const mint='#64eac4', gold='#ffc55e', blue='#77cbff', bg='#102c35';
+let current=Math.max(0,Math.min(cases.length-1,Number(location.hash.slice(1)||1)-1))||0,visible=[];
+const storageKey='manhattan-grade-feedback-v1';
+const initial=[4995,2327,3962,3690,3431,2711,862,4264,3429,11369].map(n=>'osm-junction:["node","'+n+'"]');
+let reports={},only=false,local=true;
+for(const id of initial)reports[id]={issue:'Roads should pass over each other',notes:'Reported in the original first ten, before corrections.',source:'chat',version:'original'};
+try{
+ const stored=JSON.parse(localStorage.getItem(storageKey));
+ if(stored&&stored.version===1&&stored.reports)reports=stored.reports;
+ localStorage.setItem(storageKey,JSON.stringify({version:1,reports}));
+}catch(e){local=false}
+function stats(){
+ const total=Object.keys(reports).length;
+ $('#export').textContent='Export reports ('+total+')';
+ $('#only').textContent=only?'Show all':'Reported only';
+ $('#only').setAttribute('aria-pressed',String(only));
+ $('#storage').textContent=local?'Saved in this browser. Export to share.':'Session only. Export before closing this page.';
+}
+function persist(){
+ try{localStorage.setItem(storageKey,JSON.stringify({version:1,reports}))}
+ catch(e){local=false}
+ $('#editor').close();stats();list();if(!visible.length)show(current);
+}
+$('#report').onclick=()=>{
+ const c=cases[current],r=reports[c.id];
+ $('#caseNumber').textContent='REPORT PROBLEM   /   CASE '+(current+1);
+ $('#reportTitle').textContent=c.names.join(' / ');
+ $('#issue').value=r?.issue||'Roads should pass over each other';
+ $('#notes').value=r?.notes||'';
+ $('#remove').hidden=!r;
+ $('#editor').showModal();
+};
+$('#cancel').onclick=()=>$('#editor').close();
+$('#remove').onclick=()=>{delete reports[cases[current].id];persist()};
+$('#form').onsubmit=e=>{
+ e.preventDefault();
+ const c=cases[current];
+ reports[c.id]={issue:$('#issue').value,notes:$('#notes').value.trim(),source:'review',version:c.decks?'separated':'original',saved:new Date().toISOString()};
+ persist();
+};
+$('#only').onclick=()=>{only=!only;stats();list()};
+function batch(){
+ return {schema:'manhattan-crossing-reports-v1',reports:Object.entries(reports).map(([id,r])=>{
+  const i=cases.findIndex(c=>c.id===id),c=cases[i];
+  if(!c)return {id,...r};
+  return {id,case:i+1,...r,streets:c.names,longitude:c.lon,latitude:c.lat,segments:c.segments,reference:c.reference,levels:c.levels,
+          currentStatus:c.reason,currentLinks:c.retained||c.transfer,removedLinks:c.removed||[]};
+ })};
+}
+$('#export').onclick=()=>{
+ const blob=new Blob([JSON.stringify(batch(),null,2)],{type:'application/json'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='Manhattan-crossing-reports.json';
+ document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1500)
+};
+stats();
+function draw(canvas,official){
+ const c=cases[current],ctx=canvas.getContext('2d'),w=canvas.width=canvas.clientWidth*2,h=canvas.height=canvas.clientHeight*2;
+ const k=Math.min(w,h)/span,X=x=>(x-c.x)*k,Y=y=>(c.y-y)*k;
+ ctx.translate(w/2,h/2);ctx.lineCap='round';ctx.lineJoin='round';
+ function line(pts,color,width){
+  ctx.beginPath();for(const [x,y] of pts)ctx.lineTo(X(x),Y(y));
+  ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();
+ }
+ function dot([x,y],r,fill,edge=bg){
+  ctx.beginPath();ctx.arc(X(x),Y(y),r,0,Math.PI*2);
+  if(fill){ctx.fillStyle=fill;ctx.fill()}ctx.strokeStyle=edge;ctx.lineWidth=4;ctx.stroke();
+ }
+ function local([x,y]){return Math.abs(X(x))<w/2+40&&Math.abs(Y(y))<h/2+40}
+ const network=official?ref:roads;
+ for(const [,pts] of network){
+  if(pts.every(([x])=>X(x)>w/2)||pts.every(([x])=>X(x)<-w/2)||pts.every(([,y])=>Y(y)>h/2)||pts.every(([,y])=>Y(y)<-h/2))continue;
+  line(pts,'#526f78',5);
+ }
+ if(!official){
+  if(!c.decks)for(const id of c.roads)line(roads[id][1],mint,10);
+  for(const p of dots)if(local(p))dot(p,8,'#fff');
+  for(const p of crossings)if(local(p)){
+   const x=X(p[0]),y=Y(p[1]);dot(p,14,bg);ctx.strokeStyle='#f9bdae';ctx.lineWidth=4;
+   ctx.beginPath();ctx.moveTo(x-7,y-7);ctx.lineTo(x+7,y+7);ctx.moveTo(x+7,y-7);ctx.lineTo(x-7,y+7);ctx.stroke();
+  }
+  if(c.decks){
+   for(const [layer,ids] of c.decks.entries()){
+    for(const id of ids)line(roads[id][1],bg,31);
+    for(const id of ids)line(roads[id][1],layer?gold:blue,12);
+   }
+   dot([c.x,c.y],42,null,'#fff');
+  }else{dot([c.x,c.y],30,null,'#fff');dot([c.x,c.y],15,mint)}
+ }else{
+  const order=c.levels[0]>c.levels[1]?[1,0]:[0,1];
+  for(const i of order){
+   const [s,pts,a,b]=lookup.get(c.segments[i]);
+   const paths=[pts];
+   for(const [other,path,u,v] of ref){
+    if(other===s||!(a===u||a===v||b===u||b===v))continue;
+    const ix=path.findIndex(([x,y])=>Math.hypot(x-c.cross[0],y-c.cross[1])<2);
+    if(ix<0)continue;
+    const end=ix===0?path[1]:path[ix-1],start=path[ix];
+    const near=pts.findIndex(([x,y])=>Math.hypot(x-start[0],y-start[1])<.1);
+    if(near<0)continue;
+    const q=near===0?pts[1]:pts[near-1];
+    const dx=end[0]-start[0],dy=end[1]-start[1],ex=q[0]-start[0],ey=q[1]-start[1];
+    if(dx*ex+dy*ey<-.85*Math.hypot(dx,dy)*Math.hypot(ex,ey))paths.push(path);
+   }
+   for(const path of paths)line(path,bg,32);
+   for(const path of paths)line(path,c.different?(i===order[1]?gold:blue):'#ddd',12);
+  }
+  for(const p of junctions)if(local(p)&&Math.hypot(p[0]-c.cross[0],p[1]-c.cross[1])*k>45)dot(p,8,'#fff');
+  for(const p of c.shared)if(Math.hypot(p[0]-c.cross[0],p[1]-c.cross[1])*k>45)dot(p,9,mint);
+  dot(c.cross,42,null,'#fff');
+ }
+ ctx.fillStyle='white';ctx.font='bold 23px system-ui';ctx.fillText('N ↑',-w/2+22,-h/2+38);
+ ctx.fillRect(-w/2+24,h/2-25,k*100,4);ctx.fillText('100 ft',-w/2+24,h/2-38)
+}
+let span=540,generation=0;
+function satellite(){
+ const c=cases[current],view=$('#photo'),tiles=$('#tiles'),notice=$('#loading'),ticket=++generation;
+ const w=view.clientWidth,h=view.clientHeight,k=Math.min(w,h)/span;
+ const lat=c.lat*Math.PI/180,feet=40075016.686*Math.cos(lat)/0.3048;
+ const z=Math.max(16,Math.min(19,Math.ceil(Math.log2(feet*k/256)))),n=2**z;
+ const x=(c.lon+180)/360*n,y=(1-Math.asinh(Math.tan(lat))/Math.PI)/2*n,tile=feet*k/n;
+ $('#google').href='https://www.google.com/maps/@?api=1&map_action=map&center='+c.lat+','+c.lon+'&zoom='+z+'&basemap=satellite';
+ $('#scale').style.width=(100*k)+'px';
+ tiles.replaceChildren();notice.hidden=false;notice.textContent='Loading imagery…';
+ let pending=0,errors=0;
+ function finish(failed){
+  if(ticket!==generation)return;
+  if(failed)errors++;
+  if(--pending===0){
+   notice.hidden=!errors;
+   notice.textContent=errors?'Imagery incomplete. Try Google satellite ↗':'';
+  }
+ }
+ for(let i=Math.floor(x-w/(2*tile));i<x+w/(2*tile);i++){
+  for(let j=Math.floor(y-h/(2*tile));j<y+h/(2*tile);j++){
+   const img=document.createElement('img'),left=w/2+(i-x)*tile,top=h/2+(j-y)*tile;
+   pending++;img.alt='';img.referrerPolicy='no-referrer';
+   img.style.cssText='left:'+left+'px;top:'+top+'px;width:'+(tile+.35)+'px;height:'+(tile+.35)+'px';
+   img.onload=()=>finish(false);img.onerror=()=>{img.hidden=true;finish(true)};
+   img.src='https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/'+z+'/'+j+'/'+i;
+   tiles.append(img);
+  }
+ }
+}
+function render(){draw($('#engine'),false);draw($('#reference'),true);satellite()}
+function zoom(f){span=Math.max(200,Math.min(1600,Math.round(span*f)));render()}
+$('#in').onclick=()=>zoom(1/1.5);$('#out').onclick=()=>zoom(1.5);
+$('#reset').onclick=()=>{span=540;render()};
+$('#expand').onclick=()=>{$('#expand').textContent=$('.pair').classList.toggle('big')?'Compare maps':'Expand satellite';render()};
+$('#pin').onclick=()=>{const m=$('#marker');m.hidden=!m.hidden;$('#pin').textContent=m.hidden?'Show ring':'Hide ring'};
+function show(i){
+ current=i;const c=cases[i];location.hash=i+1;
+ const saved=reports[c.id];
+ $('#feedback').textContent=saved?((saved.source==='chat'?'Reported before correction':'Reported')+' · '+saved.issue+(saved.notes&&saved.source!=='chat'?' — '+saved.notes:'')):'';
+ $('#report').textContent=saved?'Edit report':'Report problem';
+ $('h2').textContent=c.names.join(' / ');$('#tag').textContent='CASE '+(i+1)+'   ·   '+c.reason.toUpperCase()+'   ·   '+c.ground+' FT GROUND';
+ $('#status').textContent=c.decks?'Separated · no cross-level turn':c.transfer.length?'Connected at junction':'Shared node · check turns';
+ $('#movement').textContent=c.decks?'Upper · '+c.deck_names[1].join(' / ')+'   —   Lower · '+c.deck_names[0].join(' / '):c.transfer.length?c.transfer.length+' directed links between the two road alignments. See movements below.':'No direct transfer found between the matched approaches.';
+ $('#real').textContent=c.different?'Passes over · no shared node':'Separate links · height unclear';
+ const hi=c.levels[0]>c.levels[1]?0:1;
+ $('#order').replaceChildren();
+ for(const i of [hi,1-hi]){
+  const b=document.createElement('b');b.className=i===hi?'over':'under';b.textContent=(c.different?(i===hi?'Upper · ':'Lower · '):'')+c.reference[i]+' ('+c.levels[i]+')';$('#order').append(b,document.createElement('br'))
+ }
+ const info=$('#info');info.replaceChildren();
+ const note=document.createElement('b');note.textContent=c.decks?(c.reviewed?'Reviewed correction':'Linked correction')+' · '+c.removed.length+' links removed · '+c.retained.length+' same-level links kept at this node.':c.strong?'Likely false junction. Both street names and four directions match.':c.nearby?'A nearby junction also connects these street names. Check for surface lanes.':'Check the alignment before changing any turns.';
+ info.append(note,document.createElement('br'),'Map offset '+c.offset+' ft   ·   '+c.matched+'/2 names   ·   '+c.arms+' directions   ·   '+c.nearby+' nearby shared nodes',document.createElement('br'));
+ const details=document.createElement('details'),summary=document.createElement('summary');summary.textContent='Engine movements and source IDs';details.append(summary);
+ for(const [a,b,m] of c.transfer)details.append(a+' → '+b+'  ·  '+m.replaceAll('_',' '),document.createElement('br'));
+ if(c.decks){
+  for(const [title,moves] of [['Removed',c.removed],['Kept',c.retained]]){
+   const label=document.createElement('b');label.textContent=title;details.append(label,document.createElement('br'));
+   for(const [a,b,m] of moves)details.append(a+' → '+b+'  ·  '+m.replaceAll('_',' '),document.createElement('br'));
+  }
+ }
+ details.append(c.id+'   ·   NYC segments '+c.segments.join(', '));info.append(details);
+ const a=document.createElement('a');a.href='https://www.google.com/maps/search/?api=1&query='+c.lat+','+c.lon;a.target='_blank';a.textContent='View location on Google Maps ↗';info.append(a);
+ for(const b of nav.children)b.className=+b.value===i?'on':'';
+ render()
+}
+function list(){
+ nav.replaceChildren();visible=[];
+ cases.forEach((c,i)=>{
+ if(only&&!reports[c.id])return;
+ if($('#filter').value&&$('#filter').value!==c.reason)return;
+ if($('#turn').value&&$('#turn').value!==(c.decks?'no':'yes'))return;
+ if(![...c.names,...c.reference,...c.segments,c.id].join(' ').toLowerCase().includes($('#search').value.trim().toLowerCase()))return;
+ visible.push(i);
+ let b=document.createElement('button');b.value=i;b.textContent=(i+1)+'  '+c.names.join(' / ');b.onclick=()=>show(i);
+ const subtitle=document.createElement('small');subtitle.textContent=c.decks?'Separated · '+(c.reviewed?'reviewed':'linked'):(c.transfer.length?'Connected':'Check turns')+'  /  '+(c.different?'Separate levels':'Check levels');if(reports[c.id]){subtitle.className='flag';subtitle.textContent='Reported · '+subtitle.textContent}b.append(subtitle);nav.append(b);
+ });
+ $('#count').textContent=visible.length+' OF '+cases.length+' CANDIDATES';
+ if(visible.length)show(visible.includes(current)?current:visible[0])
+}
+function step(n){if(visible.length){show(visible[(visible.indexOf(current)+n+visible.length)%visible.length]);$('.on').scrollIntoView({block:'nearest'})}}
+$('#prev').onclick=()=>step(-1);$('#next').onclick=()=>step(1);
+$('#filter').onchange=$('#turn').onchange=$('#search').oninput=list;window.onresize=render;$('#turn').hidden=cases.every(c=>c.transfer.length);list();
+</script>

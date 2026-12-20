@@ -205,6 +205,13 @@ def default_signal_controller(junction, movements):
             approaches.setdefault(connection.source_output.id, set()).add(connection.id)
     if not approaches:
         return None
+    slots = getattr(junction, "coordinated_slots", None)
+    if slots and set(approaches).issubset(slots):
+        # A missing approach stays red while the other half serves that phase.
+        return FixedTimeSignalController(SignalPlan(tuple(
+            SignalPhase(20.0, frozenset(approaches.get(key, ())), name=key or "clearance")
+            for key in slots
+        )))
     return FixedTimeSignalController(SignalPlan(tuple(
         SignalPhase(20.0, frozenset(movements), 3.0, 1.0, name=source)
         for source, movements in sorted(approaches.items())

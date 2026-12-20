@@ -541,8 +541,8 @@ class Road(Buildable):
             self.elevations = [0.0] * len(self.centerline)
         if len(self.elevations) != len(self.centerline):
             raise ValueError("Road elevations must match centerline points")
-        if any(not isfinite(height) or height < 0 for height in self.elevations):
-            raise ValueError("Road elevations must be finite and nonnegative")
+        if any(not isfinite(height) for height in self.elevations):
+            raise ValueError("Road elevations must be finite")
         from numpy_storage import packed_points
         self.centerline=packed_points(self.centerline)
 

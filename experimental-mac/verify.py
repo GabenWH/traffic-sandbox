@@ -40,7 +40,8 @@ def verify(directory, reference):
     fleet = result['fleet']
     pack = 'build/nyc-200k.npz' if fleet >= 200000 else 'build/pack.npz'
     if result.get('manhattan'):
-        pack = ('build/manhattan-reviewed.npz' if result.get('reviewed') else 'build/manhattan.npz')
+        from crossings import recorded_path
+        pack = recorded_path(result)
     with np.load(pack) as data, np.load(directory / 'trial-1.npz') as trial:
         if fleet>200000:
             from multimodal import attach_buses

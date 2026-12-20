@@ -87,7 +87,7 @@ def station_levels(city):
     return result
 
 
-def ground_with_approaches(buf,city,bounds):
+def ground_with_approaches(buf,city,bounds,road_cuts=None):
     """Subtract the open trench from affected terrain tiles, including overlapping ramps."""
     from collections import defaultdict
     holes=defaultdict(list)
@@ -112,6 +112,16 @@ def ground_with_approaches(buf,city,bounds):
                 for j in range(floor(min(ys)/tile),floor(max(ys)/tile)+1):
                     holes[j,i].append(ring)
     color=city.terrain.grass_color
+    if road_cuts is not None:
+        # Union first so curved shoulders and overlapping rail approaches
+        # don't repeatedly subdivide the same terrain triangles.
+        from shapely import Polygon, box, constrained_delaunay_triangles, force_2d, get_parts, union_all
+        openings = [force_2d(road_cuts)]
+        openings.extend(Polygon(r) for r in {tuple(ring) for rings in holes.values() for ring in rings})
+        surface = box(*bounds).difference(union_all(openings))
+        for triangle in get_parts(constrained_delaunay_triangles(surface)):
+            buf.faces([tuple((x,y,-.5) for x,y in triangle.exterior.coords[:3])],color)
+        return
     def ground(x0,y0,x1,y1):
         if x1>x0 and y1>y0:buf.quads([((x0,y0,-.5),(x1,y0,-.5),(x1,y1,-.5),(x0,y1,-.5))],color)
     def divide(poly,a,b):

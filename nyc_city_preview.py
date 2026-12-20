@@ -182,7 +182,7 @@ def _flushing_crosswalk(buf):
                 )
 
 
-def geometry(shot, world):
+def geometry(shot, world, *, road_openings=None):
     source = world.region
     center = np.asarray(shot.center)
     focus = Point(center)
@@ -221,6 +221,8 @@ def geometry(shot, world):
         landing = world.landing_geometry("21230000011")
         buf.faces([[(x,y,.065) for x,y in face] for face in landing], "#676f71")
 
+    if road_openings is not None:
+        dry = dry.difference(road_openings)
     buildings = []
     for key in shot.patches:
         patch = source(key)

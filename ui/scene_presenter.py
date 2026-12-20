@@ -31,6 +31,7 @@ def pawn_surfaces(city):
 
 class ScenePresenter:
     def __init__(self,scene):
+        self.surface_city = None
         self.scene=scene;self.metadata_key=None
         self.parked = _ParkedPresentation(scene)
         self.road_key=None;self.roads={};self.height_cache=OrderedDict()
@@ -53,6 +54,8 @@ class ScenePresenter:
     def update(self,city,simulation,audio_query=None):
         controller=simulation._native_backend(city)
         engine=controller.engine
+        if self.surface_city is not None:
+            city = self.surface_city
         road_key=(id(city),city.mobility_revision)
         if self.road_key!=road_key:
             self.scene.set_pawn_surfaces(pawn_surfaces(city))

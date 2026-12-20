@@ -218,8 +218,8 @@ def world_from_dict(data: object) -> LoadedWorld:
                 _number(value, f"{path}.elevations[{index}]")
                 for index, value in enumerate(_list(road_data.get("elevations"), f"{path}.elevations"))
             ]
-            if len(elevations) != len(centerline) or any(value < 0 for value in elevations):
-                raise WorldFormatError(f"{path}.elevations must contain one nonnegative height per point.")
+            if len(elevations) != len(centerline):
+                raise WorldFormatError(f"{path}.elevations must contain one finite height per point.")
         forward_lane_count = _nonnegative_int(
             road_data.get("forward_lane_count"), f"{path}.forward_lane_count"
         )
@@ -350,8 +350,6 @@ def world_from_dict(data: object) -> LoadedWorld:
             show_markings=_boolean(intersection_data.get('show_markings', True), f'{path}.show_markings'),
             signalized=_boolean(intersection_data.get('signalized', False), f'{path}.signalized'),
         )
-        if intersection.elevation < 0:
-            raise WorldFormatError(f"{path}.elevation cannot be negative.")
         city_map.intersections.append(intersection)
         saved_intersections.append((intersection, intersection_data, path))
 

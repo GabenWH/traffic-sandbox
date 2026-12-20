@@ -35,17 +35,19 @@ class _OffscreenFrame:
 
 
 class PandaWorldView:
-    def __init__(self,parent=None,*,mode='perspective',offscreen=False,width=960,height=640,audio=None):
-        self.frame=_OffscreenFrame(width,height) if offscreen else tk.Frame(
+    def __init__(self,parent=None,*,mode='perspective',offscreen=False,standalone=False,width=960,height=640,audio=None):
+        self.frame=_OffscreenFrame(width,height) if offscreen or standalone else tk.Frame(
             parent, width=width, height=height, bg=Palette.ROAD_SURFACE)
         self._x11_error_handlers=None
-        if not offscreen:
+        if standalone:
+            loadPrcFileData('',f'load-display pandagl\ngl-version 3 3\nwin-size {width} {height}\nwindow-title Manhattan | Commuters\naudio-library-name null')
+        elif not offscreen:
             from . import x11_error_router
             self._x11_error_handlers=x11_error_router.capture(self.frame)
         if offscreen:
             loadPrcFileData('',f'load-display p3headlessgl\nwin-size {width} {height}\nsync-video false')
         base_class = _SilentBase if offscreen or audio is not None else ShowBase
-        self.base=base_class(windowType='offscreen' if offscreen else 'none')
+        self.base=base_class(windowType='onscreen' if standalone else 'offscreen' if offscreen else 'none')
         self.owns_audio = audio is None
         self.audio = WorldAudio(self.base) if self.owns_audio else audio
         self.base.disableMouse();self.base.setBackgroundColor(*panda_rgba(Palette.TERRAIN_GRASS))

@@ -110,13 +110,13 @@ class RoadTool(CanvasTool):
 
     def adjust_elevation(self, direction: int) -> None:
         """Set the height of the next authored point in ten-foot steps."""
-        self.draft_elevation = max(0.0, self.draft_elevation + 10 * direction)
+        self.draft_elevation += 10 * direction
         if self._pointer_screen is not None:
             x, y = self._pointer_screen
             self.pointer = self._point_from_event(SimpleNamespace(x=x, y=y))
         self._preview_dirty = True
         if self.panel is not None:
-            self.panel.set_message(f"Next road point: {self.draft_elevation:g} ft high.")
+            self.panel.set_message(f"Next road elevation {self.draft_elevation:+g} ft")
 
     def refresh(self) -> None:
         camera_state = (self.host.camera_x, self.host.camera_y, self.host.camera_zoom)

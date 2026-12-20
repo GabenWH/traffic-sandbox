@@ -83,7 +83,12 @@ def place_sites(city, workers):
 
 
 def build(size, seed=42, *, map_path=None, runtime_factory=CitySimulation):
-    loaded = world_from_dict(read_world_file(map_path or manhattan_map(ridership_replay=False)))
+    data = read_world_file(map_path or manhattan_map(ridership_replay=False))
+    if map_path is None:
+        from tools.manhattan_grade_fixes import separate
+        separate(data['world'])
+    loaded = world_from_dict(data)
+    del data
     city = loaded.city_map
     workers, population, jobs = sample_workers(size, seed)
     # Entries in the old replay must never seed or duplicate resident trips.

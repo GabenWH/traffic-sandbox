@@ -37,6 +37,7 @@ case "$fleet" in
 esac
 if [ "$fleet" = 200000 ] && [ -f build/manhattan-reviewed.npz ] && [ ! build/manhattan.npz -nt build/manhattan-reviewed.npz ]; then
     ref=results/reviewed-scalar
+    if [ "${NYC_CLUSTERS:-0}" = 1 ]; then ref=results/clustered-scalar; fi
 fi
 if [ -f "$ref/trial-1.json" ] && [ "$out" != "$ref" ]; then
     "$python_bin" verify.py "$out" "$ref"

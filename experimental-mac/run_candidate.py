@@ -61,7 +61,7 @@ def run(pack,mode,ticks,warm,viewer=None):
     traces=arrays[5][LIMIT*6:].reshape(-1,12);assert np.all(traces[:,1]+traces[:,2]-traces[:,3]==n-arrays[4][3]+stats[0]-stats[1])
     assert np.count_nonzero(cars[:,0]>=0)==traces[-1,1]
     during=events[events[:,0]>=warm];timed=traces[warm:]
-    data=dict(reviewed=bool(pack.get('reviewed')),manhattan="signal_lanes" in pack,pedestrians=bool(pack.get("pedestrians")),renderer=renderer,setup_ms=setup,readback_ms=read_ms,readback_bytes=int(read_bytes),upload_bytes=sum(x.nbytes for x in arrays) if mode!='scalar' else 0,
+    data=dict(clustered='cluster_heads' in pack,reviewed=bool(pack.get('reviewed')),manhattan="signal_lanes" in pack,pedestrians=bool(pack.get("pedestrians")),renderer=renderer,setup_ms=setup,readback_ms=read_ms,readback_bytes=int(read_bytes),upload_bytes=sum(x.nbytes for x in arrays) if mode!='scalar' else 0,
       p_ms=pctls(latency),submission_ms=pctls(submission),sync_ms=pctls(fences),total_service_s=float(np.sum(latency))/1e9,
       motion_min=int(timed[:,0].min()),active_min=int(timed[:,1].min()),active_peak=int(timed[:,1].max()),active_end=int(timed[-1,1]),
       stopped_end=int(timed[-1,4]),stopped_median=float(np.median(timed[:,4])),completed=int(np.count_nonzero(during[:,2]==-2)),refilled=int(np.count_nonzero(during[:,2]==-1)),

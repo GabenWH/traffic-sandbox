@@ -37,11 +37,11 @@ class RoadTool3DTests(unittest.TestCase):
         self.assertEqual(Host.city_map.roads[0].elevations, [20, 10])
         self.assertEqual(tool.draft_elevation, 0)
 
-    def test_page_down_stops_at_ground(self) -> None:
+    def test_page_down_enters_cut(self) -> None:
         tool = RoadTool(SimpleNamespace())
         tool.adjust_elevation(-1)
 
-        self.assertEqual(tool.draft_elevation, 0)
+        self.assertEqual(tool.draft_elevation, -10)
 
     def test_first_vertex_inherits_an_elevated_road_endpoint(self) -> None:
         class Host:
