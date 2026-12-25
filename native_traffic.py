@@ -27,7 +27,7 @@ from traffic_testbed import _route_state
 
 STATES = tuple(BehaviorState)
 SIGNALS = tuple(SignalIntent)
-CONTROL = {ControlType.STOP: 1, ControlType.SIGNAL: 2}
+CONTROL = {ControlType.STOP: 1, ControlType.SIGNAL: 2, ControlType.YIELD: 3}
 MANEUVER = {ManeuverType.LEFT_TURN: 1, ManeuverType.RIGHT_TURN: 2, ManeuverType.U_TURN: 3}
 ROLES = {'entry': 1, 'circulate': 2, 'exit': 3}
 

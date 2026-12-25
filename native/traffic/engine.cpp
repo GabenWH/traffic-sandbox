@@ -58,6 +58,7 @@ struct Pedestrian {
 struct Arrival {
     int connection=-1;
     double time=0;
+    double clear=inf;
     uint64_t tick=0;
 };
 struct Car {
@@ -241,7 +242,7 @@ public:
     // Do not move route geometry, crossing counters, signals or stop lines.
     std::vector<double> approach_setback;
     double gate(const NTMovement& m) const {
-        return m.start-(connections[m.connection].control==0?approach_setback[m.connection]:0);
+        return m.start-((connections[m.connection].control==0 || connections[m.connection].control==3)?approach_setback[m.connection]:0);
     }
     void rebuild_junction_conflicts() {
         const size_t count = connections.size();
@@ -419,6 +420,32 @@ public:
             }
         }
     }
+    // Look for rival heads one simultaneity window before braking must
+    // start. This is only a proposal. The commit horizon is unchanged.
+    double observation_distance(const NTMovement& m,const Car& c,double dt) {
+        const auto& con=connections[m.connection];
+        double speed=c.s.speed;
+        double near=std::max(10.0,speed*0.6);
+        if (con.role || con.target>=0 || (con.control!=0 && con.control!=3)) return near;
+        double window=speed*0.75;
+        // Let a signed approach see approaching cross traffic far enough
+        // to account for the time to clear the crossing, including the tail.
+        if (con.control==0)
+            for (int peer:blocked_movements[m.connection])
+                if (connections[peer].control==3) {
+                    window=std::max(window,m.end-m.start+c.s.length);
+                    break;
+                }
+        return std::max(near,speed*speed/36.0+window+speed*dt);
+    }
+    bool owes_priority(const Arrival& a,const Arrival& b) {
+        const int ca=connections[a.connection].control, cb=connections[b.connection].control;
+        // Native code 3 is a signed give-way approach. Do not infer
+        // right-hand precedence over a conflicting priority-road head.
+        if ((ca==3 && cb==0) || (ca==0 && cb==3)) return ca==3 && a.clear>=b.time;
+        return b.time<a.time-0.7500001 ||
+               (std::abs(b.time-a.time)<=0.7500001 && yields(a.connection,b.connection));
+    }
     bool can_claim(Car& c,int m) {
         if(c.arrival.connection!=m || blocked(c,m) || unavailable.count(c.s.handle)) return false;
         const auto& group=arrivals_by_junction.at(connections[m].intersection);
@@ -435,8 +462,8 @@ public:
         // eligible contenders. No unrelated progress can reset this choice.
         std::vector<const Car*> local{&c};
         for(size_t i=0;i<local.size();++i)
-            for(const Car* other:group)
-                if(!unavailable.count(other->s.handle) &&
+            for(Car* other:group)
+                if(!unavailable.count(other->s.handle) && !blocked(*other,other->arrival.connection) &&
                    conflict(local[i]->arrival.connection,other->arrival.connection) &&
                    std::find(local.begin(),local.end(),other)==local.end()) local.push_back(other);
         const Car* best=&c;
@@ -447,7 +474,7 @@ public:
             for(const Car* other:local) {
                 const auto& b=other->arrival;
                 if(candidate!=other && conflict(a.connection,b.connection) &&
-                    (b.time<a.time-0.75 || (std::abs(b.time-a.time)<=0.75 && yields(a.connection,b.connection)))) {
+                    owes_priority(a,b)) {
                     dep=true;
                     break;
                 }
@@ -456,7 +483,19 @@ public:
             if(!dep) any_free=true;
             if(arrival_priority(*candidate)<arrival_priority(*best)) best=candidate;
         }
-        return !own_dep || (!any_free && best==&c);
+        if (!own_dep || any_free) return !own_dep;
+        if (best==&c) return true;
+        // In a tied through-only priority cycle the other side of the
+        // winning axis can go too. The commit check still tests real claims.
+        const auto& winner=connections[best->arrival.connection];
+        const auto& own=connections[m];
+        return own.hx*winner.hx+own.hy*winner.hy < -0.99 &&
+               !conflict(m,best->arrival.connection) &&
+               std::all_of(local.begin(),local.end(),[&](const Car* peer) {
+                   const auto& con=connections[peer->arrival.connection];
+                   return con.control==0 && con.maneuver==0 && !con.role &&
+                          std::abs(peer->arrival.time-best->arrival.time)<1e-6;
+               });
     }
     bool can_approach(Car& c,int m) {
         if(blocked(c,m)) return false;
@@ -992,10 +1031,20 @@ public:
             if(con.target>=0 || con.control==2) continue;
             double distance=std::max(0.0,gate(m)-c.s.length/2-c.s.distance);
             if(!has(c,m.connection)) {
-                if(distance>std::max(10.0,c.s.speed*0.6)) continue;
+                if(distance>std::max(10.0,c.s.speed*0.6)) {
+                    if(distance>observation_distance(m,c,dt)) continue;
+                    // A lone head does not need to register a preview.
+                    auto it=heads.find(head.first);
+                    bool alone=(it==heads.begin() || std::prev(it)->first.first!=con.intersection) &&
+                               (std::next(it)==heads.end() || std::next(it)->first.first!=con.intersection);
+                    if(alone) continue;
+                }
                 if(con.control==1 && (distance>0.05 || c.s.speed>0.1)) continue;
                 if(c.arrival.connection!=m.connection)
                     set_arrival(c,m.connection,con.control==1?time:time+distance/std::max(c.s.speed,1.0));
+                // Only a moving car with a full projected rear-clear gap can
+                // precede a priority-road proposal. Live claims always win.
+                c.arrival.clear=c.s.speed>0.1 ? time+dt+(m.end-c.s.distance+c.s.length/2)/c.s.speed : inf;
                 c.arrival.tick=arrival_tick;
             }
             contenders.insert(c.s.handle);
@@ -1043,7 +1092,7 @@ public:
                     i.priority=(aspect==1 || aspect==2) &&
                         (i.stop_distance>std::max(10.0,c.s.speed*0.6) || can_enter_signal(c,m.connection));
                 } else i.priority=i.merge?!blocked(c,m.connection):
-                    (con.control!=1 && i.stop_distance>std::max(10.0,c.s.speed*0.6)?can_approach(c,m.connection):can_claim(c,m.connection));
+                    (con.control!=1 && !i.contender && i.stop_distance>std::max(10.0,c.s.speed*0.6)?can_approach(c,m.connection):can_claim(c,m.connection));
                 if(!i.claimed && !i.merge) {
                     auto it=unavailable.find(c.s.handle);
                     const char* reason=it!=unavailable.end()?it->second:
@@ -1441,7 +1490,7 @@ int nt_network_sparse(void* p,const NTConnection* cs,int n,const NTRelation* pai
     std::unordered_map<uint64_t,unsigned char> relations;
     for(int i=0;i<count;++i) {auto row=pairs[i];require(row.first>=0 && row.first<n && row.second>=0 && row.second<n && row.flags>=0 && row.flags<=3,"invalid relationship");relations[e.relation_key(row.first,row.second)]=static_cast<unsigned char>(row.flags);}
     std::vector<NTConnection> connections;if(n) connections.assign(cs,cs+n);
-    for(auto& c:connections) {require(c.intersection>=0 && c.control>=0 && c.control<=2,"invalid connection");for(double v:{c.hx,c.hy,c.px,c.py}) check_finite(v);}
+    for(auto& c:connections) {require(c.intersection>=0 && c.control>=0 && c.control<=3,"invalid connection");for(double v:{c.hx,c.hy,c.px,c.py}) check_finite(v);}
     e.connections=std::move(connections);e.relations=std::move(relations);e.connection_keys.resize(n,-1);
     e.signal_aspects.assign(n,0);e.rebuild_junction_conflicts();e.rebuild_signal_conflicts();
     for(auto& pair:e.cars) e.update_signal_occupancy(*pair.second);
@@ -1504,7 +1553,7 @@ int nt_clock(void* p,double t,double stall,double threshold){return guarded([&]{
 int nt_waiting(void* p,int h,double seconds){return guarded([&]{auto& e=engine(p);e.car(h);check_finite(seconds);require(seconds>=0,"invalid waiting duration");e.waiting[h]=seconds;return 0;});}
 int nt_winner(void* p,int h,int connection,int hard){return guarded([&]{auto& e=engine(p);e.car(h);require(connection>=0 && static_cast<size_t>(connection)<e.connections.size(),"unknown winner movement");require(hard==0 || hard==1,"invalid gridlock state");e.winner=h;e.winner_connection=connection;e.hard=hard;return 0;});}
 int nt_speed(void* p,double v){return guarded([&]{check_finite(v);require(v>0,"invalid cruise speed");engine(p).speed=v;return 0;});}
-int nt_control(void* p,int con,int control){return guarded([&]{require(control>=0 && control<=2,"invalid control");auto& e=engine(p);auto& current=e.connections.at(con);
+int nt_control(void* p,int con,int control){return guarded([&]{require(control>=0 && control<=3,"invalid control");auto& e=engine(p);auto& current=e.connections.at(con);
     if(current.control!=control) {current.control=control;e.rebuild_signal_conflicts();for(auto& pair:e.cars)e.update_signal_occupancy(*pair.second);}
     return 0;});}
 int nt_signal_aspects(void* p,const unsigned char* aspects,int n){return guarded([&]{auto& e=engine(p);
