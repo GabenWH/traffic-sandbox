@@ -473,8 +473,11 @@ void invocation(int pass,int id,int t) {
         int zone=R(s,13);
         if(zone>=0 && zone!=R(R(s,14),13)){
             if(S(zone,8)!=0)return;
-            // One entering vehicle per empty shared-single resource per tick.
-            atomicMin(S(zone,9),key);
+            // Publish eligible entries into an empty zone. Pass 3 consumed
+            // the lane-change proposal and bid in W(3) and W(5). Both are
+            // now free until next tick. Pass 9 sees this complete list.
+            W(id,3)=s;
+            W(id,5)=atomicExchange(S(zone,9),id);
         }
         S(s,4)=1;return;
     }
@@ -483,8 +486,17 @@ void invocation(int pass,int id,int t) {
         int s=-W(id,2)-1;
         if(S(s,4)==0 || S(s,3)!=C(id,3)*fleet+id)return;
         int zone=R(s,13);
-        if(zone>=0 && zone!=R(R(s,14),13) && S(zone,9)!=S(s,3))return;
         int rank=rankAt(s,t)*2+yieldDebt(s,t);
+        // Use the same strict priority order for both resources. An age-only
+        // zone winner could lose to the movement it vetoed, every tick.
+        if(zone>=0 && zone!=R(R(s,14),13)){
+            for(int j=S(zone,9);j!=INF;j=W(j,5)){
+                if(j==id)continue;
+                int peer=W(j,3);
+                int other=rankAt(peer,t)*2+yieldDebt(peer,t);
+                if(other<rank || (other==rank && S(peer,3)<S(s,3)))return;
+            }
+        }
         for(int k=0;k<R(s,9);k++){
             int peer=topo[adjBase+R(s,8)+k];
             if(S(peer,4)==0)continue;
