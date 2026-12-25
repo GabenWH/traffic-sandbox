@@ -178,6 +178,9 @@ int main(int argc, const char *argv[]) {
                     if (car[6]>=0 && topo[canonical*16+1]==0) {
                         int side = topo[canonical*16+10]==car[6] ? 0 : 1;
                         pose[7]=topo[params[5]+params[6]+ptr*2+side];
+                        if (pose[7]==-2 && routes[ptr+1]<0) pose[7]=-1;
+                    } else if (car[6]>=0) {
+                        pose[7]=topo[section*16+2];
                     }
                 }
                 // Only stream the transit tail, never the entire city fleet.

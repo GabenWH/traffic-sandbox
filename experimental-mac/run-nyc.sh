@@ -18,9 +18,11 @@ case "$mode" in
     metal|baseline)
         clang -DSTANDALONE_ROAD_TICK -fobjc-arc -O2 -framework Foundation -framework Metal \
             kernel/metal_host.m -o kernel/metal_host ;;
+    software) export LIBGL_ALWAYS_SOFTWARE=1 ;;
+    mirror) c++ -DMOTION_MIRROR -std=c++17 -O3 -shared -fPIC reference/reference.cpp -o reference/mirror.so ;;
     scalar)
         c++ -std=c++17 -O3 -shared -fPIC reference/reference.cpp -o reference/reference.so ;;
-    *) echo "Expected metal, baseline or scalar" >&2; exit 2 ;;
+    *) echo "Expected metal, baseline, software, mirror or scalar" >&2; exit 2 ;;
 esac
 if [ "$fleet" = 200000 ] && [ ! -f build/nyc-200k.npz ]; then
     "$python_bin" fleet.py
@@ -38,6 +40,11 @@ esac
 if [ "$fleet" = 200000 ] && [ -f build/manhattan-reviewed.npz ] && [ ! build/manhattan.npz -nt build/manhattan-reviewed.npz ]; then
     ref=results/reviewed-scalar
 fi
+# Old scalar continues to check the old baseline. The revised GPU kernel
+# has a separate bit-exact translation check in addition to behavior tests.
+case "$mode" in
+    metal|software|mirror) ref=results/mirror-$fleet ;;
+esac
 if [ -f "$ref/trial-1.json" ] && [ "$out" != "$ref" ]; then
     "$python_bin" verify.py "$out" "$ref"
 fi

@@ -23,13 +23,13 @@ def run(pack,mode,ticks,warm,viewer=None):
     adj_base=route_base+len(routes);offers_base=adj_base+len(adj);active_base=offers_base+len(offers)
     h=np.asarray([ns,n,route_base,adj_base,offers_base,active_base,na,*pack.get("watch",[-1,-1])],dtype='i4')
     arrays=[np.concatenate((rows.ravel(),routes,adj,offers,active,pack.get("alternatives",np.full((len(routes),2),-1,dtype="i4")).ravel())),cars,
-          np.zeros((ns,10),'i4'),np.zeros(n*8+(n+30)//31+512 if mode=='metal' else n*8,'i4'),np.zeros(40,'i4'),np.zeros(LIMIT*6+12*(ticks+warm),'i4')]
+          np.zeros((ns,10),'i4'),np.zeros(n*8+(n+30)//31+512 if mode in ('metal','software','mirror') else n*8,'i4'),np.zeros(40,'i4'),np.zeros(LIMIT*6+12*(ticks+warm),'i4')]
     arrays[4][36]=pack.get("bus_count",0)
     arrays[4][3]=np.count_nonzero(cars[:,0]<0)
     read_bytes = 0
     setup = read_ms = None
-    if mode == 'scalar':
-        cpu = C.CDLL(str(Path('reference/reference.so').resolve()))
+    if mode in ('scalar','mirror'):
+        cpu = C.CDLL(str(Path('reference/mirror.so' if mode=='mirror' else 'reference/reference.so').resolve()))
         cpu.setup.argtypes = [C.c_void_p]*7
         cpu.setup.restype = None
         cpu.stage.argtypes = [C.c_int]*3
@@ -37,6 +37,9 @@ def run(pack,mode,ticks,warm,viewer=None):
         cpu.setup(h.ctypes.data, *[a.ctypes.data for a in arrays])
         renderer = 'single-thread C++17'
         stages = (na,n,n,n,n,na,n,n,na,na,n,1)
+        if mode=='mirror':
+            renderer = 'C++ shader translation check'
+            stages = (max(na,256,(n+30)//31),n,n,n,0,0,0,n,n,n,n,1)
         latency = []
         def advance(t):
             start = time.perf_counter_ns()
@@ -52,7 +55,11 @@ def run(pack,mode,ticks,warm,viewer=None):
         submission = latency
         fences = np.zeros(ticks)
     else:
-        renderer, timings = run_metal_executable(h, arrays, ticks + warm, mode == 'baseline', viewer)
+        if mode=='software':
+            from kernel.egl_runner import run_software
+            renderer, timings = run_software(h, arrays, ticks + warm)
+        else:
+            renderer, timings = run_metal_executable(h, arrays, ticks + warm, mode == 'baseline', viewer)
         submission, fences = timings[warm:].T
         latency = submission + fences
         read_bytes = sum(arrays[i].nbytes for i in (1,4,5))
@@ -61,7 +68,7 @@ def run(pack,mode,ticks,warm,viewer=None):
     traces=arrays[5][LIMIT*6:].reshape(-1,12);assert np.all(traces[:,1]+traces[:,2]-traces[:,3]==n-arrays[4][3]+stats[0]-stats[1])
     assert np.count_nonzero(cars[:,0]>=0)==traces[-1,1]
     during=events[events[:,0]>=warm];timed=traces[warm:]
-    data=dict(reviewed=bool(pack.get('reviewed')),manhattan="signal_lanes" in pack,pedestrians=bool(pack.get("pedestrians")),renderer=renderer,setup_ms=setup,readback_ms=read_ms,readback_bytes=int(read_bytes),upload_bytes=sum(x.nbytes for x in arrays) if mode!='scalar' else 0,
+    data=dict(reviewed=bool(pack.get('reviewed')),manhattan="signal_lanes" in pack,pedestrians=bool(pack.get("pedestrians")),renderer=renderer,setup_ms=setup,readback_ms=read_ms,readback_bytes=int(read_bytes),upload_bytes=sum(x.nbytes for x in arrays) if mode not in ('scalar','mirror') else 0,
       p_ms=pctls(latency),submission_ms=pctls(submission),sync_ms=pctls(fences),total_service_s=float(np.sum(latency))/1e9,
       motion_min=int(timed[:,0].min()),active_min=int(timed[:,1].min()),active_peak=int(timed[:,1].max()),active_end=int(timed[-1,1]),
       stopped_end=int(timed[-1,4]),stopped_median=float(np.median(timed[:,4])),completed=int(np.count_nonzero(during[:,2]==-2)),refilled=int(np.count_nonzero(during[:,2]==-1)),
@@ -76,7 +83,7 @@ if __name__=='__main__':
     cli.add_argument('--transit-roads',action='store_true',help='Replay bus and crossing inputs without the renderer or rail service')
     cli.add_argument('--no-crossings',action='store_true',help='Disable pedestrian demand')
     cli.add_argument('--fleet', type=int, choices=(8000,200000), default=8000)
-    cli.add_argument('--mode',choices=('scalar','metal','baseline'),required=True);cli.add_argument('--ticks',type=int,default=1600);cli.add_argument('--warmup',type=int,default=20);cli.add_argument('--trials',type=int,default=3);cli.add_argument('--output',type=Path,required=True);args=cli.parse_args()
+    cli.add_argument('--mode',choices=('scalar','metal','baseline','software','mirror'),required=True);cli.add_argument('--ticks',type=int,default=1600);cli.add_argument('--warmup',type=int,default=20);cli.add_argument('--trials',type=int,default=3);cli.add_argument('--output',type=Path,required=True);args=cli.parse_args()
     args.output.mkdir(parents=True,exist_ok=True)
     if min(args.ticks,args.trials) < 1 or args.warmup < 0 or (args.ticks+args.warmup+1)*args.fleet >= 2**31-1:
         cli.error('Invalid tick count or trial count, or junction key would overflow')
@@ -99,4 +106,3 @@ if __name__=='__main__':
         (args.output/f'trial-{i+1}.json').write_text(json.dumps(result,indent=2))
         np.savez_compressed(args.output/f'trial-{i+1}.npz',events=ev,traces=tr,latency_ns=lat,final_cars=cars)
         print(result,flush=True)
-

@@ -19,7 +19,12 @@ int alternateEdge(int ptr,int canonical,int lane){
 }
 int nextSection(int id) {
     int ptr=C(id,0),canonical=routeAt(ptr);
-    if(C(id,6)>=0 && R(canonical,1)==0) return alternateEdge(ptr,canonical,C(id,6));
+    if(C(id,6)>=0){
+        if(R(canonical,1)==1)return R(C(id,6),2);
+        int alt=alternateEdge(ptr,canonical,C(id,6));
+        if(alt==-2 && routeAt(ptr+1)<0)return -1;
+        return alt;
+    }
     return routeAt(ptr+1);
 }
 void eventRow(int t,int id,int code,int a,int b,int c) {
@@ -28,7 +33,7 @@ void eventRow(int t,int id,int code,int a,int b,int c) {
         events[k*6+3]=a;events[k*6+4]=b;events[k*6+5]=c;}
 }
 int sidePosition(int a,int b,int pos) {
-    return int(float(pos)/float(R(a,0))*float(R(b,0))+.5);
+    return int(float(pos)/float(R(a,0))*float(R(b,0))+.5f);
 }
 int owner(int member){return member>=fleet ? member-fleet : member;}
 int nextMember(int member){return member>=fleet ? W(member-fleet,7) : W(member,0);}
@@ -36,19 +41,55 @@ int memberPos(int member,int section) {
     int j=owner(member);
     return C(j,8)==section ? sidePosition(physical(j),section,C(j,1)) : C(j,1);
 }
+// On non-buses the otherwise unused negative dwell word can also hold
+// extra half-length (upper bits) for longer freight bodies.
+int extraHalf(int id){
+    if(C(id,10)!=0)return 3200;
+    return C(id,11)<0 ? ((-C(id,11))>>16) : 0;
+}
 int frontRoom(int s,int pos,int id) {
     int room=R(s,0)-pos;
     for(int j=S(s,0);j>=0;j=nextMember(j)) {
         int who=owner(j);if(who==id)continue;
         int d=memberPos(j,s)-pos;
-        if(d>0 || (d==0 && who<id))room=min(room,max(0,d-GAP-3200*(C(id,10)+C(who,10))));
+        if(d>0 || (d==0 && who<id))room=min(room,max(0,d-GAP-extraHalf(id)-extraHalf(who)));
     }
     return room;
 }
-bool safeSide(int s,int pos) {
-    for(int j=S(s,0);j>=0;j=nextMember(j))
-        if(abs(memberPos(j,s)-pos)<SIDEGAP+3200*C(owner(j),10)+2*C(owner(j),2))return false;
+// 256 units/foot, 20 steps/s. Native desired speed is sqrt(36 * distance_ft).
+int brakingSpeed(int clearance){
+    return int(sqrt(23.04f*float(max(clearance,0)))+.5f);
+}
+int cruiseCap(int s,int id){
+    // Negative bus-dwell word on non-buses optionally supplies the trip speed cap.
+    int cap=max(1,R(s,15));
+    if(C(id,10)==0 && C(id,11)<0)cap=min(cap,(-C(id,11))&65535);
+    return cap;
+}
+// Three-second projected gaps for the rolling merge policy. Account for
+// a rear vehicle accelerating into the gap rather than assuming it coasts.
+bool safeSide(int s,int pos,int id,int desired){
+    int speed=C(id,2);
+    for(int j=S(s,0);j>=0;j=nextMember(j)){
+        int who=owner(j),other=C(who,2),delta=memberPos(j,s)-pos;
+        int body=4608+extraHalf(id)+extraHalf(who);
+        if(delta>=0){
+            if(delta<body+16*desired+60*max(0,max(speed,desired)-other))return false;
+        }else{
+            int peak=max(max(speed,desired),max(other,cruiseCap(s,who)));
+            float up=min(60.0f,float(peak-other)/6.4f);
+            int travel=int(float(peak)*60.0f-up*(float(peak-other)-3.2f*up));
+            if(-delta<body+16*peak+travel-60*min(speed,desired))return false;
+        }
+    }
     return true;
+}
+int aheadCount(int s,int pos,int id){
+    int count=0;
+    for(int j=S(s,0);j>=0;j=nextMember(j)){
+        if(owner(j)!=id && memberPos(j,s)>=pos)count++;
+    }
+    return count;
 }
 void observeLane(int s,int offset){
     int observed=sidePosition(physical(0),s,C(0,1));
@@ -86,23 +127,41 @@ void invocation(int pass,int id,int t) {
         if(id>=fleet || C(id,0)<0)return;
         W(id,3)=-1;
         int canonical=routeAt(C(id,0)),s=physical(id),pos=C(id,1);
-        if(C(id,10)!=0 || R(s,1)!=0 || C(id,8)>=0 || C(id,4)>=0 || R(s,13)>=0 || pos<SIDEGAP)return;
+        if(C(id,3)!=0 || C(id,10)!=0 || R(s,1)!=0 || C(id,8)>=0 || C(id,4)>=0 || R(s,13)>=0 || pos<SIDEGAP)return;
         if(R(s,10)<0 && R(s,11)<0)return;
         bool returning=s!=canonical;
-        if(returning && (alternateEdge(C(id,0),canonical,s)>=0 || R(s,0)-pos>30720))return;
-        if(!returning && (C(id,7)>t || R(s,0)-pos<12288))return;
-        int lead=returning ? 0 : frontRoom(s,pos,id);
-        if(!returning && (lead>15360 || lead>=R(s,0)-pos))return;
-        // Restrict excursions to a single adjacent same-direction lane. Come back before crossing.
+        bool terminal=routeAt(C(id,0)+1)<0;
+        if(C(id,7)>t || R(s,0)-pos<1792+max(8960,C(id,2)*70))return;
+        // NYC outside_rank decreases in row word 10 and increases in 11.
+        int lead=frontRoom(s,pos,id);
+        bool slower=false,queued=false;
+        int look=max(32768,C(id,2)*80),cruise=cruiseCap(s,id);
+        if(lead<look && lead<R(s,0)-pos){
+            for(int j=S(s,0);j>=0;j=nextMember(j)){
+                int who=owner(j),delta=memberPos(j,s)-pos;
+                if(who!=id && delta>0 && delta<=lead+GAP+extraHalf(who)+extraHalf(id)){
+                    slower=C(who,2)+26<cruise;
+                    queued=C(who,2)<64;
+                }
+            }
+        }
+        if(returning && !terminal && alternateEdge(C(id,0),canonical,s)>=0)return;
         for(int k=0;k<2;k++){
             int dest=R(s,10+k);
             if(dest<0 || (returning && dest!=canonical) || R(dest,13)>=0)continue;
             int alternative=alternateEdge(C(id,0),canonical,dest);
-            // Do not borrow a lane if reaching our route would require a forced merge.
-            if(!returning && alternative<0)continue;
+            if(!returning && alternative<0 && !(terminal && alternative==-2))continue;
+            if(k==1 && !slower)continue;
             int at=sidePosition(s,dest,pos);
-            if(at>SIDEGAP && at<R(dest,0)-GAP && safeSide(dest,at)
-                    && (returning || frontRoom(dest,at,id)>lead+8960)) {
+            if(at<=SIDEGAP || R(dest,0)-at<1792+max(8960,C(id,2)*70))continue;
+            int targetRoom=frontRoom(dest,at,id);
+            bool clearAhead=targetRoom==R(dest,0)-at;
+            bool choose=k==1 && slower && (clearAhead || targetRoom>lead+7680);
+            if(queued || (k==0 && (clearAhead || targetRoom>look))){
+                int count=aheadCount(s,pos,id),other=aheadCount(dest,at,id);
+                if((queued && other<count) || (k==0 && other<=count && (clearAhead || targetRoom>look)))choose=true;
+            }
+            if(choose && safeSide(dest,at,id,cruise)){
                 W(id,3)=dest;W(id,4)=at;W(id,5)=returning ? id : id+fleet;
                 atomicMin(S(dest,7),W(id,5));break;
             }
@@ -121,16 +180,23 @@ void invocation(int pass,int id,int t) {
                 // cars use their spare link to join the destination list.
                 bool returning=dest==routeAt(C(id,0));
                 eventRow(t,id,returning ? -3 : -4,s,dest,C(id,1));
-                C(id,6)=returning ? -1 : dest;C(id,1)=W(id,4);C(id,7)=t+160;C(id,8)=s;C(id,9)=60;
+                C(id,6)=returning ? -1 : dest;C(id,1)=W(id,4);C(id,7)=t+100;C(id,8)=s;C(id,9)=60;
                 W(id,7)=atomicExchange(S(dest,0),id+fleet);
                 atomicAdd(stats[returning ? 21 : 22],1);
                 s=dest;
             }
         }
-        atomicMin(S(s,1),C(id,1)-3200*C(id,10));
+        atomicMin(S(s,1),C(id,1)-extraHalf(id));
         int origin=C(id,8);
         if(origin>=0)atomicMin(S(origin,1),sidePosition(s,origin,C(id,1)));
         if(R(s,1)==1)atomicOr(S(s,2),1);
+        // Negative arrival stamps reserve the crossing from front entry
+        // until the center changes sections. Keep the existing rear lock.
+        if(C(id,3)<0){
+            int committed=nextSection(id);
+            atomicOr(S(committed,2),1);
+            if(R(committed,13)>=0)atomicOr(S(R(committed,13),8),1);
+        }
         if(C(id,4)>=0)atomicOr(S(C(id,4),2),1);
         int zone=R(s,13);
         if(zone>=0)atomicOr(S(zone,8),1);
@@ -154,22 +220,63 @@ void invocation(int pass,int id,int t) {
         if(bus && C(id,11)>0){
             C(id,11)--; W(id,1)=0;W(id,2)=0;return;
         }
-        int desired=min(max(1,R(s,15)),C(id,2)+(bus ? 4 : 8));
-        int step=min(room,desired);
-        // Only approaching lanes read the two-bit pedestrian field.
-        // Occupied connectors always drain, even if a new wave starts.
         int distance=R(s,0)-pos;
-        if(R(s,1)==0 && distance<15360){
-            // Pace the queue while the preceding vehicle clears the turn.
-            // The normal admission test still owns the actual stop line.
-            int edge=nextSection(id);
-            if(edge>=0 && R(edge,1)==1 && distance<=GAP &&
-               (S(edge,2)!=0 || S(R(edge,2),1)<GAP+REAR_CLEARANCE)){
-                desired=min(desired,max(8,distance/28));
-                step=min(step,desired);
+        int edge=nextSection(id);
+        int speed=C(id,2),cap=cruiseCap(s,id);
+        int freeGap=room<distance ? room : INF;
+        int barrier=distance;
+        bool approach=R(s,1)==0 && edge>=0 && R(edge,1)==1;
+        if(edge>=0 && distance<40960){
+            // S(.,1) is the closest rear-adjusted centre in each section.
+            int nextPos=S(edge,1);
+            if(nextPos!=INF)freeGap=min(freeGap,distance+nextPos-GAP-extraHalf(id));
+            if(approach && distance+R(edge,0)<40960){
+                int downstream=S(R(edge,2),1);
+                if(downstream!=INF)freeGap=min(freeGap,distance+R(edge,0)+downstream-GAP-extraHalf(id));
             }
+        }
+        if(freeGap<31232){
+            cap=min(cap,brakingSpeed(freeGap-16*speed));
+            room=min(room,max(0,freeGap));
+        }
+        if(approach && C(id,3)>=0){
+            int kind=R(edge,12);
+            int stopDist=max(0,distance-1792-extraHalf(id));
+            bool red=(kind==2 || kind==4) && !green(edge,t);
+            bool stop=kind==1 || kind==3 || (red && kind==4);
+            if(stop && stopDist<=13 && speed<=1 && C(id,3)==0)C(id,3)=t+1;
+            bool dwell=stop && (C(id,3)==0 || t+1-C(id,3)<10);
+            bool blocked=red && (kind!=4 || t%480>=400);
+            // A protected stream may follow its own leader through the same
+            // connector. Cross traffic still sees it occupied in passes 8-9.
+            // Circulating arcs are continuations, not independent junctions.
+            // Keep longitudinal following and conflict priority, without
+            // requiring a full vehicle of vacant storage on every short arc.
+            if(kind!=5 && S(R(edge,2),1)<11008+extraHalf(id))blocked=true;
+            if(stopDist<=max(2560,12*speed)){
+                if(kind!=2 && kind!=5 && S(edge,2)!=0)blocked=true;
+                for(int k=0;k<R(edge,9);k++)
+                    if(S(topo[adjBase+R(edge,8)+k],2)!=0)blocked=true;
+            }
+            if(dwell || blocked){
+                cap=min(cap,brakingSpeed(stopDist));
+                barrier=stopDist;
+                if(distance==0){W(id,1)=0;W(id,2)=0;return;}
+            }
+            if(R(edge,15)<cap){
+                float v=float(max(1,R(edge,15)));
+                cap=min(cap,int(sqrt(v*v+30.72f*float(stopDist))+.5f));
+            }
+        }
+        // Native acceleration +10 ft/s² and braking -24 ft/s² at 50 ms.
+        // Alternate 6/7 and 15/16 fixed-point units to avoid a systematic bias.
+        int accel=bus ? 4 : (6+((t%5)*2+2)/5-((t%5)*2)/5);
+        int decel=15+((t%25)*9+9)/25-((t%25)*9)/25;
+        int desired=clamp(cap,max(0,speed-decel),speed+accel);
+        int step=min(min(room,barrier),desired);
+        if(R(s,1)==0 && distance<15360){
             int second=(t/20)%60;
-            int heat=(R(s,4+second/15)>>(2*(second%15)))&3;
+            int heat=C(id,3)<0 ? 0 : (R(s,4+second/15)>>(2*(second%15)))&3;
             if(heat>0){
                 // Light and moderate demand cap speed at 15 and 7.5 mph.
                 // High demand closes entry until the crossing clears.
@@ -194,17 +301,21 @@ void invocation(int pass,int id,int t) {
                 }
             }
         }
-        bool stranded=C(id,6)>=0 && R(s,1)==0 && nextSection(id)<0;
+        bool stranded=C(id,6)>=0 && R(s,1)==0 && edge<0 && routeAt(ptr+1)>=0;
         if(stranded)step=min(step,max(0,R(s,0)-SIDEGAP-pos));
         W(id,1)=step;W(id,2)=0;
-        if(origin>=0 || stranded || pos+step<R(s,0))return;
-        // Keep the unused part of this tick only if admission succeeds.
+        if(origin>=0 || stranded)return;
         W(id,6)=desired-step;
-        int next=nextSection(id);
-        if(next<0 || R(next,1)==0){W(id,2)=1;return;}
+        if(!approach || C(id,3)<0){
+            if(step==distance)W(id,2)=1;
+            return;
+        }
+        int next=edge;
+        // Arbitrate before the front crosses the line, exactly once.
+        if(distance>0 && step<=max(0,distance-1792-extraHalf(id)))return;
         if(C(id,3)==0)C(id,3)=t+1;
         int control=R(next,12);
-        if((control==1 || control==3 || (control==4 && !green(next,t))) && (pos<R(s,0) || C(id,2)>0))return;
+        if((control==1 || control==3 || (control==4 && !green(next,t))) && t+1-C(id,3)<10)return;
         // Only the winning car needs to test this movement in passes 8 and 9.
         W(id,2)=-next-1;
         atomicMin(S(next,3),C(id,3)*fleet+id);return;
@@ -212,7 +323,8 @@ void invocation(int pass,int id,int t) {
     if(pass==8){
         if(id>=fleet || C(id,0)<0 || W(id,2)>=0)return;
         int s=-W(id,2)-1,key=C(id,3)*fleet+id;
-        if(key!=S(s,3) || S(s,2)!=0 || S(R(s,2),1)<GAP+REAR_CLEARANCE+3200*C(id,10))return;
+        if(key!=S(s,3) || (S(s,2)!=0 && R(s,12)!=2 && R(s,12)!=5) ||
+            (R(s,12)!=5 && S(R(s,2),1)<GAP+REAR_CLEARANCE+extraHalf(id)))return;
         int control=R(s,12);
         if((control==2 || control==4) && !green(s,t)){
             if(control!=4 || t%480>=400)return;
@@ -243,20 +355,27 @@ void invocation(int pass,int id,int t) {
         if(id>=fleet)return;
         if(C(id,0)<0){atomicOr(FREE_WORD(id/31),1<<(id%31));return;}
         int s=physical(id);
-        int step=W(id,1);C(id,1)+=step;C(id,2)=step;
+        int step=W(id,1);
+        if(W(id,2)<0)step=min(step,max(0,R(s,0)-C(id,1)-1792-extraHalf(id)));
+        if(W(id,2)==1 && C(id,1)+step<R(s,0)){
+            C(id,3)=-1;W(id,2)=0;
+        }
+        C(id,1)+=step;C(id,2)=step;
         if(C(id,4)>=0){C(id,5)-=step;if(C(id,5)<=0)C(id,4)=-1;}
         if(W(id,2)==1){
             int next=nextSection(id);
             if(next<0)atomicOr(FREE_WORD(id/31),1<<(id%31));
             if(next<0){C(id,0)=-1;atomicAdd(stats[0],1);atomicAdd(stats[3],1);eventRow(t,id,-2,s,0,0);return;}
             int carry=min(W(id,6),min(R(next,0),R(next,15)));
-            if(R(s,1)==1){C(id,4)=s;C(id,5)=REAR_CLEARANCE+3200*C(id,10)-carry;}
+            // Release when the rear clears, as in native movement. Requiring a full
+            // body beyond the exit can form a cyclic wait between short arcs.
+            if(R(s,1)==1){C(id,4)=s;C(id,5)=1792+extraHalf(id)-carry;if(C(id,5)<=0)C(id,4)=-1;}
             else if(C(id,4)>=0){C(id,5)-=carry;if(C(id,5)<=0)C(id,4)=-1;}
             C(id,2)=step+carry;
             if(R(next,1)==1){eventRow(t,id,next,s,R(next,2),0);atomicAdd(stats[8+R(next,7)],1);}
             C(id,0)++;C(id,6)=next!=routeAt(C(id,0)) ? next : -1;C(id,1)=carry;C(id,3)=0;s=next;
         }
-        atomicMin(S(s,6),C(id,1)-3200*C(id,10));
+        atomicMin(S(s,6),C(id,1)-extraHalf(id));
         if(C(id,8)>=0){
             int origin=C(id,8);
             C(id,9)--;
@@ -301,4 +420,3 @@ void invocation(int pass,int id,int t) {
     if(watchSource>=0)for(int k=0;k<6;k++)events[row+6+k]=stats[30+k];
     stats[19]++;
 }
-
