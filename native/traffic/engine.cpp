@@ -235,8 +235,17 @@ public:
         }
         c.arrival.time = time;
     }
+    // At acute slip junctions two distinct incoming centrelines can already
+    // overlap before the nominal connector. Use the local approach tangents
+    // to extend exclusion upstream to 8 ft separation (6 ft car + 2 ft margin).
+    // Do not move route geometry, crossing counters, signals or stop lines.
+    std::vector<double> approach_setback;
+    double gate(const NTMovement& m) const {
+        return m.start-(connections[m.connection].control==0?approach_setback[m.connection]:0);
+    }
     void rebuild_junction_conflicts() {
         const size_t count = connections.size();
+        approach_setback.assign(count,0);
         blocked_movements.assign(count, {});
         claim_block_counts.assign(count, 0);
         arrival_block_counts.assign(count, 0);
@@ -250,6 +259,17 @@ public:
             auto occupant = size_t(uint32_t(relation.first));
             if (candidate < count && occupant < count)
                 blocked_movements[occupant].push_back(int(candidate));
+            if(candidate>=count || occupant>=count) continue;
+            auto& a=connections[candidate];auto& b=connections[occupant];
+            if(a.role || b.role || a.target>=0 || b.target>=0 || a.intersection!=b.intersection) continue;
+            double x=a.px-b.px,y=a.py-b.py;
+            double separation=std::hypot(x,y);
+            if(separation<=1e-6 || separation>=6 || a.hx*b.hx+a.hy*b.hy<=0) continue;
+            double lateral=x*b.hy-y*b.hx, slope=a.hx*b.hy-a.hy*b.hx;
+            if(lateral*slope>=0 || std::abs(slope)<1e-6) continue;
+            double extent=(8-std::abs(lateral))/std::abs(slope);
+            // Nearly parallel lines require explicit shared-lane topology.
+            if(extent<=128) approach_setback[candidate]=std::max(approach_setback[candidate],extent);
         }
         for (const auto& pair : cars)
             for (int movement : pair.second->claims) adjust_claim_count(movement, 1);
@@ -930,7 +950,7 @@ public:
         for(auto& head:heads) {
             Car& c=*head.second.first;auto& m=route(c).movements[head.second.second];auto& con=connections[m.connection];
             if(con.target>=0 || con.control==2) continue;
-            double distance=std::max(0.0,m.start-c.s.length/2-c.s.distance);
+            double distance=std::max(0.0,gate(m)-c.s.length/2-c.s.distance);
             if(!has(c,m.connection)) {
                 if(distance>std::max(10.0,c.s.speed*0.6)) continue;
                 if(con.control==1 && (distance>0.05 || c.s.speed>0.1)) continue;
@@ -976,7 +996,7 @@ public:
             if(i.movement>=0) {
                 auto& m=route(c).movements[i.movement];auto& con=connections[m.connection];
                 i.claimed=has(c,m.connection);i.merge=con.target>=0;
-                if(!i.claimed) i.stop_distance=std::max(0.0,m.start-c.s.length/2-c.s.distance);
+                if(!i.claimed) i.stop_distance=std::max(0.0,gate(m)-c.s.length/2-c.s.distance);
                 if(con.control==2) {
                     int aspect=static_cast<size_t>(m.connection)<signal_aspects.size()?signal_aspects[m.connection]:0;
                     i.priority=(aspect==1 || aspect==2) &&
@@ -1063,7 +1083,7 @@ public:
             i.next_speed=c.s.speed+clamp(delta,-limit,limit);i.travel=i.next_speed*dt;
             if(c.stop_at_end) i.travel=std::min(i.travel,route(c).length-c.s.distance);
             if(i.movement>=0 && !i.claimed && !i.decision.signal_entry)
-                i.travel=std::min(i.travel,std::max(0.0,route(c).movements[i.movement].start-c.s.length/2-c.s.distance));
+                i.travel=std::min(i.travel,std::max(0.0,gate(route(c).movements[i.movement])-c.s.length/2-c.s.distance));
             travels[c.s.handle]=i.travel;
         }
         for(size_t pass=0;pass<intents.size();++pass) {
