@@ -141,6 +141,9 @@ public:
     uint64_t arrival_tick=0;
     std::map<int,std::vector<int>> external_claims;
     std::map<int,double> waiting;
+    // A stopped arrival keeps its place in line, but cannot reserve a
+    // conflict while it lacks storage. Frozen for this decision round.
+    std::map<int,const char*> unavailable;
     std::unordered_map<int,std::vector<Entry>> lanes;
     double max_vehicle_length=0;
     std::map<std::string,Stationary> obstacles;
@@ -358,20 +361,30 @@ public:
         return {std::nearbyint(c.arrival.time*1e6)/1e6,angle,c.id};
     }
     bool can_claim(Car& c,int m) {
-        if(c.arrival.connection!=m || blocked(c,m)) return false;
+        if(c.arrival.connection!=m || blocked(c,m) || unavailable.count(c.s.handle)) return false;
         const auto& group=arrivals_by_junction.at(connections[m].intersection);
-        const Car* best=&c;
         if(connections[m].control==1) {
             for(const Car* other:group)
-                if(other!=&c && conflict(m,other->arrival.connection) && arrival_priority(*other)<arrival_priority(*best))
-                    best=other;
-            return best==&c;
+                if(other!=&c && !unavailable.count(other->s.handle) &&
+                   conflict(m,other->arrival.connection) && arrival_priority(*other)<arrival_priority(c))
+                    return false;
+            return true;
         }
+
+        // Restrict the right-of-way cycle breaker to the connected set of
+        // eligible contenders. No unrelated progress can reset this choice.
+        std::vector<const Car*> local{&c};
+        for(size_t i=0;i<local.size();++i)
+            for(const Car* other:group)
+                if(!unavailable.count(other->s.handle) &&
+                   conflict(local[i]->arrival.connection,other->arrival.connection) &&
+                   std::find(local.begin(),local.end(),other)==local.end()) local.push_back(other);
+        const Car* best=&c;
         bool own_dep=false, any_free=false;
-        for(const Car* candidate:group) {
+        for(const Car* candidate:local) {
             const auto& a=candidate->arrival;
             bool dep=false;
-            for(const Car* other:group) {
+            for(const Car* other:local) {
                 const auto& b=other->arrival;
                 if(candidate!=other && conflict(a.connection,b.connection) &&
                     (b.time<a.time-0.75 || (std::abs(b.time-a.time)<=0.75 && yields(a.connection,b.connection)))) {
@@ -691,30 +704,44 @@ public:
     }
     bool path_clear(Car& c,int mi,MergeSnapshot& snapshot) {
         auto& m=route(c).movements[mi];
-        if(blocked(c,m.connection) || room_blocked(c,c.s.distance,4) || room_blocked(c,m.end,4)) return false;
+        if(blocked(c,m.connection) || room_blocked(c,c.s.distance,4) || room_blocked(c,m.end,22+c.s.length/2)) return false;
         if(connections[m.connection].target>=0 && !physical_merge(c,m,snapshot)) return false;
         double end=m.end;
         for(auto& following:route(c).movements) {
             if(following.start<m.end) continue;
             if(following.start-end>=c.s.length+4) break;
-            if(blocked(c,following.connection) || room_blocked(c,following.end,4)) return false;
+            if(blocked(c,following.connection) || room_blocked(c,following.end,22+c.s.length/2)) return false;
             if(connections[following.connection].target>=0 && !physical_merge(c,following,snapshot)) return false;
             end=following.end;
         }
         return true;
     }
-    int choose(const std::vector<Candidate>& cs) {
-        if(stall+1e-9<threshold) {winner=winner_connection=-1;hard=false;return -1;}
-        if(winner>=0) {
-            for(auto& c:cs) if(c.car->s.handle==winner && c.connection==winner_connection) {hard=!c.clear;return c.clear?winner:-1;}
-            stall=0;winner=winner_connection=-1;hard=false;return -1;
+    const char* storage_block(Car& c,const NTMovement& m,MergeSnapshot& snapshot) {
+        bool full=room_blocked(c,m.end,22+c.s.length/2);
+        double end=m.end;
+        for(auto& f:route(c).movements) {
+            if(f.start<m.end) continue;
+            if(f.start-end>=c.s.length+4) break;
+            if(connections[f.connection].target>=0) {
+                auto choice=merge_choice(c,observe_merge(c,f,snapshot),cruise(c));
+                if(!choice.clear || blocked(c,f.connection)) return "waiting before short link for the next yield";
+            }
+            end=f.end;
         }
-        const Candidate* best=nullptr;
-        for(auto& c:cs) if(c.clear && (!best || waiting[c.car->s.handle]>waiting[best->car->s.handle] ||
-            (waiting[c.car->s.handle]==waiting[best->car->s.handle] && c.car->id<best->car->id))) best=&c;
-        hard=!cs.empty() && !best;
-        if(!best) return -1;
-        winner=best->car->s.handle;winner_connection=best->connection;return winner;
+        return full ? "waiting for room beyond the junction" : nullptr;
+    }
+    // Preserve a restored, already committed winner until entry. The old
+    // global clock is diagnostic only and cannot grant new priority.
+    int restored_winner(const std::vector<Candidate>& cs) {
+        hard=false;
+        if(winner<0) return -1;
+        for(auto& c:cs) if(c.car->s.handle==winner && c.connection==winner_connection &&
+                           has(*c.car,c.connection)) {
+            hard=!c.clear;
+            return c.clear?winner:-1;
+        }
+        winner=winner_connection=-1;
+        return -1;
     }
     Decision decide(Car& c,Intent& i,double dt,double cruise_speed,int temporary,MergeSnapshot& snapshot) {
         Decision d;d.desired=cruise_speed;std::string following;
@@ -920,6 +947,16 @@ public:
         // Lane changes and approach claim releases are complete. Route and
         // vehicle poses stay fixed until after all merge observations.
         MergeSnapshot merge_snapshot(order);
+        unavailable.clear();
+        for(auto& pair:arrivals) {
+            auto& c=*pair.second;
+            int mi=next_control(c);
+            if(mi<0) continue;
+            auto& m=route(c).movements[mi];
+            // A moving arrival still has priority while approaching the line.
+            if(c.s.speed>0.1 || m.connection!=c.arrival.connection) continue;
+            if(auto* reason=storage_block(c,m,merge_snapshot)) unavailable.emplace(c.s.handle,reason);
+        }
         std::vector<Candidate> candidates;
         for(Car* c:order) {
             bool wait=c->s.speed<=0.1 && (c->s.state==3 || c->s.state==4);
@@ -927,10 +964,10 @@ public:
             int mi=next_control(*c);if(mi<0) continue;
             int con=route(*c).movements[mi].connection;
             if(connections[con].control==2) continue;
-            bool clear=(connections[con].target>=0 || contenders.count(c->s.handle)) && c->reason!="following queued car" && path_clear(*c,mi,merge_snapshot);
+            bool clear=(connections[con].target>=0 || contenders.count(c->s.handle)) && c->reason!="following queued car" && c->s.handle==winner && path_clear(*c,mi,merge_snapshot);
             candidates.push_back({c,con,clear});
         }
-        int temporary=choose(candidates);
+        int temporary=restored_winner(candidates);
         mark_phase(profile.control_ms);
         std::vector<Intent> intents;
         for(Car* cp:order) {
@@ -947,17 +984,10 @@ public:
                 } else i.priority=i.merge?!blocked(c,m.connection):
                     (con.control!=1 && i.stop_distance>std::max(10.0,c.s.speed*0.6)?can_approach(c,m.connection):can_claim(c,m.connection));
                 if(!i.claimed && !i.merge) {
-                    if(room_blocked(c,m.end,22+c.s.length/2)) {i.priority=false;i.decision.reason="waiting for room beyond the junction";}
-                    double end=m.end;
-                    for(auto& f:route(c).movements) {
-                        if(f.start<m.end) continue;
-                        if(f.start-end>=c.s.length+4) break;
-                        if(connections[f.connection].target>=0) {
-                            auto choice=merge_choice(c,observe_merge(c,f,merge_snapshot),cruise(c));
-                            if(!choice.clear || blocked(c,f.connection)) {i.priority=false;i.decision.reason="waiting before short link for the next yield";break;}
-                        }
-                        end=f.end;
-                    }
+                    auto it=unavailable.find(c.s.handle);
+                    const char* reason=it!=unavailable.end()?it->second:
+                        storage_block(c,m,merge_snapshot);
+                    if(reason) {i.priority=false;i.decision.reason=reason;}
                 }
             }
             auto leader=lead(c,c.s.distance);i.leader=leader.first;i.lead_gap=leader.second;
