@@ -7,7 +7,7 @@ import sys
 import numpy as np
 
 root=Path(sys.argv[1])
-variants=['cpu','before','after']
+variants=['original','cpu','before','after']
 
 
 def emit(name,records):
@@ -22,9 +22,9 @@ def load(path):
 
 
 def rates(label,seed,node,movement,minutes,values):
-    a,b,c=values
+    old,a,b,c=values
     return dict(case=label,seed=seed,junction=node,movement=movement,minutes=minutes,
-                cpu=a,before=b,after=c,cpu_vpm=a/minutes,before_vpm=b/minutes,
+                original=old,original_vpm=old/minutes,cpu=a,before=b,after=c,cpu_vpm=a/minutes,before_vpm=b/minutes,
                 after_vpm=c/minutes,delta_vpm=(c-a)/minutes,within_one=abs(c-a)<=minutes)
 
 
@@ -32,7 +32,7 @@ summary=[]
 movements=[]
 for f in sorted((root/'courses').glob('*.json')):
     data=load(f)
-    sample=np.load(f.with_suffix('.npz'))
+    data['original']=load(root/'original'/'courses'/f.name)['cpu']
     for key in variants:
         item=data[key]
         record=dict(case=data['name'],seconds=data['ticks']/20,variant=key,offered=data['offered'])
@@ -55,7 +55,7 @@ flows=[]
 details=[]
 for f in sorted((root/'flow').glob('*-cpu.json')):
     case,headway,seed,_=f.stem.split('-')
-    data=[load(f.with_name(f.name.replace('-cpu','-'+k))) for k in variants]
+    data=[load(root/'original'/'flow'/f.name)]+[load(f.with_name(f.name.replace('-cpu','-'+k))) for k in variants[1:]]
     for arm in data[0]:
         if arm=='checks':
             continue
@@ -69,41 +69,51 @@ emit('flow-queues.csv',details)
 assert all(a['within_one'] for a in flows), 'single intersection regression'
 assert all(d['red']==d['overlap_pair_ticks']==0 for d in details if d['arm']=='total')
 
-summary=[]
-nodes=[]
-pairs=[]
-for f in sorted((root/'merge').glob('*-[0-9][0-9].json')):
-    raw=load(f)
-    start=1200 if raw['ticks']>1200 else 0
-    minutes=(raw['ticks']-start)/1200
-    index=list(raw['trips'].values())
-    buckets=[]
-    for key,d in zip(variants,[raw['cpu'],load(f.with_suffix('.before.json')),load(f.with_suffix('.after.json'))]):
-        q=d['queue'][start:]
-        summary.append(dict(case=raw['name'],seed=raw['seed'],variant=key,minutes=minutes,offered=len(index),
-            completed_full=len(d['completed']),completed_window=sum(t>=start for t,i in d['completed']),
-            source_backlog=len(d.get('backlog',[])),delayed=len(d.get('delayed',{})),unserved_total=len(index)-len(d['completed']),
-            mean_queue=np.mean(q),peak_queue=max(q),end_queue=q[-1],overlap_pair_ticks=len(d['hits'])))
-        count=Counter()
-        for edge,events in d['exits'].items():
-            node=raw['roads'][int(edge)][2]
-            for t,i in events:
-                route=[x[0] for x in index[i]['route']]
-                j=route.index(int(edge))
-                incoming=j-1
-                while incoming and raw['roads'][route[incoming]][1] in ['enter','arc','circulate']:
-                    incoming-=1
-                move=f'{route[incoming]} to {route[j+1]}'
-                count[node,'total']+=int(t>=start)
-                count[node,move]+=int(t>=start)
-        buckets.append(count)
-    for node,move in sorted(set().union(*buckets)):
-        values=[c[node,move] for c in buckets]
-        row=rates(raw['name'],raw['seed'],node,move,minutes,values)
-        (nodes if move=='total' else pairs).append(row)
-emit('merge-summary.csv',summary)
-emit('merge-intersections.csv',nodes)
-emit('merge-movements.csv',pairs)
+def network(folder):
+    summary=[]
+    nodes=[]
+    pairs=[]
+    for f in sorted((root/folder).glob('*-[0-9]*.json')):
+        if not f.stem.rsplit('-',1)[-1].isdigit():
+            continue
+        raw=load(f)
+        start=1200 if raw['ticks']>1200 else 0
+        minutes=(raw['ticks']-start)/1200
+        index=list(raw['trips'].values())
+        buckets=[]
+        for key,d in zip(variants,[raw['cpu'],load(f.with_suffix('.fixed.json')),load(f.with_suffix('.before.json')),load(f.with_suffix('.after.json'))]):
+            if key in ('cpu','after'):
+                assert not d['hits'],(key,f,d['hits'][:3])
+            q=d['queue'][start:]
+            summary.append(dict(case=raw['name'],seed=raw['seed'],variant=key,minutes=minutes,offered=len(index),
+                completed_full=len(d['completed']),completed_window=sum(t>=start for t,i in d['completed']),
+                source_backlog=len(d.get('backlog',[])),delayed=len(d.get('delayed',{})),unserved_total=len(index)-len(d['completed']),
+                mean_queue=np.mean(q),peak_queue=max(q),end_queue=q[-1],overlap_pair_ticks=len(d['hits'])))
+            count=Counter()
+            for edge,events in d['exits'].items():
+                node=raw['roads'][int(edge)][2]
+                for t,i in events:
+                    route=[x[0] for x in index[i]['route']]
+                    j=route.index(int(edge))
+                    incoming=j-1
+                    while incoming and raw['roads'][route[incoming]][1] in ['enter','arc','circulate']:
+                        incoming-=1
+                    move=f'{route[incoming]} to {route[j+1]}'
+                    count[node,'total']+=int(t>=start)
+                    count[node,move]+=int(t>=start)
+            buckets.append(count)
+        for node,move in sorted(set().union(*buckets)):
+            values=[c[node,move] for c in buckets]
+            row=rates(raw['name'],raw['seed'],node,move,minutes,values)
+            (nodes if move=='total' else pairs).append(row)
+    emit(folder+'-summary.csv',summary)
+    emit(folder+'-intersections.csv',nodes)
+    emit(folder+'-movements.csv',pairs)
+    return nodes,pairs
+
+nodes,pairs=network('merge')
+if (root/'holdout').is_dir():
+    network('holdout')
 for rows in (flows,nodes,pairs):
     window=[x for x in rows if x['minutes']==5]
     print(len(window),sum(x['within_one'] for x in window),max(abs(x['delta_vpm']) for x in window))

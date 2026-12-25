@@ -11,7 +11,7 @@ from kernel import egl_runner
 from run_candidate import run, pctls
 from verify import spacing
 
-BASE = '9ae5d14cc55fd903ded91436d1cc2f9e0c8d000b'
+BASE = '8a895e8ea30a0c8547d2ef28d65fbeda01f68832'
 
 
 def main(folder):
@@ -39,19 +39,33 @@ def main(folder):
     # Separate intrusive pass profile. Never mix these fence samples with end-to-end results.
     from time import perf_counter_ns
     trace=[]
+    barriers=[]
+    fences=[]
     def step(self):
         row=[]
+        barrier=[]
+        fence=[]
         for program,count in zip(self.programs,self.groups):
             start=perf_counter_ns()
             program.run(count)
+            sent=perf_counter_ns()
             self.gl.memory_barrier(self.gl.SHADER_STORAGE_BARRIER_BIT | self.gl.BUFFER_UPDATE_BARRIER_BIT)
+            issued=perf_counter_ns()
             self.gl.finish()
-            row.append(perf_counter_ns()-start)
+            end=perf_counter_ns()
+            row.append(end-start)
+            barrier.append(issued-sent)
+            fence.append(end-issued)
         trace.append(row)
+        barriers.append(barrier)
+        fences.append(fence)
     with patch.object(egl_runner.Dispatch,'step',step):
         run(pack,'software',100,20)
     passes={k:pctls(series) for k,series in zip(egl_runner.PASSES,np.array(trace[20:]).T)}
     (folder/'profile.json').write_text(json.dumps(passes,indent=2))
+    waits={k:{'barrier_call_ms':pctls(a),'finish_ms':pctls(b)}
+           for k,a,b in zip(egl_runner.PASSES,np.array(barriers[20:]).T,np.array(fences[20:]).T)}
+    (folder/'barrier.json').write_text(json.dumps(waits,indent=2))
     print(passes)
 
 

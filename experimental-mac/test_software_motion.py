@@ -77,6 +77,33 @@ class SoftwareMotion(unittest.TestCase):
             data['cars']=x
             self.assertEqual(self.step_once(data)[0,2]>0,expected)
 
+    def test_committed_merge_into_next_arc(self):
+        for committed in (True,False):
+            data=fixture([100,20,120,120],[(0,1),(1,2),(3,2)],[[0,4,1,5,2],[6,2]],[93,1])
+            data['rows'][:,15]=225
+            data['rows'][[4,6],12]=6
+            data['rows'][[4,6],10:12]=0
+            data['rows'][5,12]=5
+            data['rows'][6,0]=80*256
+            x=np.pad(data['cars'],((0,0),(0,4)))
+            x[:,8]=-1
+            x[1,2:4]=225
+            if not committed:
+                x[1,0]=-1
+            data['cars']=x
+            self.assertEqual(self.step_once(data)[0,2]>0,not committed)
+
+    def test_local_right_of_way_and_cycle(self):
+        for yield_masks,winner in [([0,0],0),([1,0],1),([1,1],0)]:
+            data=fixture([100]*4,[(0,1),(2,3)],[[0,4,1],[2,5,3]],[93,93])
+            data['rows'][4:,8:10]=[[0,1],[1,1]]
+            data['rows'][4:,10]=yield_masks
+            data['adj']=np.array([5,4],'i4')
+            x=np.pad(data['cars'],((0,0),(0,4)))
+            x[:,8]=-1
+            data['cars']=x
+            self.assertEqual(np.flatnonzero(self.step_once(data)[:,2]).tolist(),[winner])
+
     def step_once(self,data):
         rows=data['rows']
         ns=len(rows)

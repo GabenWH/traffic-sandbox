@@ -134,11 +134,12 @@ def record(s,seed,ticks,path):
 def main():
     import subprocess
     from replay_gauntlet import lane
-    assert subprocess.check_output(['git','-C',str(lane.ENGINE_ROOT),'rev-parse','HEAD'],text=True).strip()=='11f24200873b943660491013348fc86208988715'
+    if sys.argv[2]=='record':
+        assert subprocess.check_output(['git','-C',str(lane.ENGINE_ROOT),'rev-parse','HEAD'],text=True).strip()=='11f24200873b943660491013348fc86208988715'
     folder=Path(sys.argv[1])
     folder.mkdir(parents=True,exist_ok=True)
     for i,s in enumerate(scenario_catalog()):
-        for seed in ([42] if i<4 else [19,42,73,86]):
+        for seed in ([42] if i<4 else [19,42,73,86,97]):
             path=folder/f'{s.name}-{seed}.json'
             if sys.argv[2]=='record':
                 if not path.exists():
@@ -149,7 +150,7 @@ def main():
 def replay(path):
     from clearance import reserve_short_links
     import subprocess
-    BASE = "9ae5d14cc55fd903ded91436d1cc2f9e0c8d000b"
+    BASE = "8a895e8ea30a0c8547d2ef28d65fbeda01f68832"
     raw=json.loads(path.read_text())
     ticks,roads,trips=raw['ticks'],raw['roads'],list(raw['trips'].values())
     n=len(trips)
@@ -216,6 +217,12 @@ def replay(path):
     # The archived controls identify entry as a real merge. Retain the geometric
     # conflict guard at the physical join even when the curve is uncontrolled.
     for j,kind,node,_ in roads:
+        if kind=='uncontrolled':
+            # This field is otherwise unused on uncontrolled connector rows.
+            first,count=rows[j,8:10]
+            yields=raw['rules'][str(j)]['yields']
+            assert count<=31
+            rows[j,10]=sum(1<<k for k,e in enumerate(adj[first:first+count]) if e in yields)
         if kind=='enter':
             assert raw['rules'][str(j)]['merge']
             rows[j,12]=6
@@ -254,10 +261,8 @@ def replay(path):
         initial=cars.copy()
         model=dict(data,cars=initial)
         if mode=='before':
-            initial[:,11]=0
             model['rows']=rows.copy()
-            model['rows'][rows[:,12]==6,12]=0
-            model['rows'][rows[:,1]==1,10:12]=-1
+            model['rows'][(rows[:,12]==0)&(rows[:,1]==1),10]=-1
         d=diagnostic(model,ticks,source)
         x=initial.copy()
         queued=[]

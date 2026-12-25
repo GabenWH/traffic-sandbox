@@ -51,4 +51,10 @@ if __name__=='__main__':
         return results[case][engine]['clients']['cross']['exits'][0]
     assert exit_tick('blocked','shader')==exit_tick('blocked-remote','shader')<600
     assert abs(exit_tick('clear','cpu')-exit_tick('clear','shader'))<=1
+    import subprocess
+    if subprocess.check_output(['git','-C',str(lane.ENGINE_ROOT),'rev-parse','HEAD'],text=True).strip()=='b61b73fe9359b18b6d271ff06dfafa67588e8d23':
+        assert exit_tick('blocked','cpu')==exit_tick('blocked-remote','cpu')<600
+        for case in ('blocked','blocked-remote'):
+            for result in results[case].values():
+                assert result['clients']['first']['exits'][0]>600
     Path(sys.argv[1]).write_text(json.dumps(results,indent=2))

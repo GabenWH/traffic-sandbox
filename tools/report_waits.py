@@ -14,8 +14,8 @@ for f in sorted((root/'merge').glob('*-[0-9][0-9].json')):
     if raw['ticks']!=7200:
         continue
     roads=raw['roads']
-    for mode in ('cpu','before','after'):
-        d=raw['cpu'] if mode=='cpu' else json.loads(f.with_suffix('.'+mode+'.json').read_text())
+    for mode in ('original','fixed','before','after'):
+        d=raw['cpu'] if mode=='original' else json.loads(f.with_suffix('.'+mode+'.json').read_text())
         samples=Counter()
         longest=(0,-1,-1)
         since={}

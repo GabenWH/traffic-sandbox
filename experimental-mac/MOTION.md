@@ -1,31 +1,45 @@
 # Comparing the fast tick with the archived traffic driver
 
-The behavior reference is the native C++ driver at 11f24200873b943660491013348fc86208988715. The two archived November 14 runners in tools are byte-for-byte copies of those distributed with Intersection-Multilane-Gauntlet.zip. Use a separate worktree. Running them against current main silently changes the reference. Original shared-state results live in the archive. The first three commands below create local inputs. Run the remaining commands from this patch's repository root.
+The behavior reference is the native C++ driver at 11f24200873b943660491013348fc86208988715. The two archived November 14 runners in tools are byte-for-byte copies of those distributed with Intersection-Multilane-Gauntlet.zip. Use a separate worktree. Running them against current main silently changes the reference. Original shared-state results live in the archive. Run the remaining commands from this patch's repository root.
+
+The revised native comparison uses a second worktree at b61b73f. The two branches have different parents. Load the bundle in a clone that has the original C++ commit and c38c2a1, then check out astra/local-reservations.
 
 ```sh
-git worktree add --detach ../traffic-driver-11f 11f24200873b943660491013348fc86208988715
-python -m pip install numpy scipy shapely panda3d moderngl
-export TRAFFIC_GAUNTLET_ENGINE_ROOT="$PWD/../traffic-driver-11f"
+git worktree add --detach ../old 11f24200873b943660491013348fc86208988715
+git worktree add --detach ../fixed b61b73fe9359b18b6d271ff06dfafa67588e8d23
+python -m pip install numpy scipy shapely panda3d moderngl matplotlib
 export PYTHONPATH="$PWD/tools:$PWD/experimental-mac"
 export LIBGL_ALWAYS_SOFTWARE=1 LP_NUM_THREADS=2
 out="$PWD/../astra-run"
-mkdir "$out"
-python tools/run_intersection_gauntlet.py --output "$out/intersection.json"
-python tools/run_lane_change_gauntlet.py --repeats 0 --output "$out/lane.json"
-(cd "$TRAFFIC_GAUNTLET_ENGINE_ROOT" && python -m unittest tests.test_native_signalized_intersections tests.test_signalized_intersections tests.test_intersection_controls tests.test_merge_lab tests.test_merge_safety tests.test_native_traffic tests.test_multilane tests.test_multilane_obstacles tests.test_car_brain -v)
+mkdir -p "$out/original"
+export TRAFFIC_GAUNTLET_ENGINE_ROOT="$PWD/../old"
+python tools/replay_gauntlet.py "$out/original/courses"
+python tools/flow_gauntlet.py "$out/original/flow" cpu
+python tools/merge_streams.py "$out/merge" record
+python tools/native_streams.py "$out/merge" original
+python tools/check_stop_priority.py "$out/original-stop.json"
+mkdir -p "$out/holdout"
+python -c "from merge_streams import *; record(next(s for s in scenario_catalog() if s.name=='slip-lane-short-link'),113,7200,Path(sys.argv[1]))" "$out/holdout/slip-lane-short-link-113.json"
+python -c 'from merge_streams import *; replay(Path(sys.argv[1]))' "$out/holdout/slip-lane-short-link-113.json"
+export TRAFFIC_GAUNTLET_ENGINE_ROOT="$PWD/../fixed"
+python tools/run_intersection_gauntlet.py --output "$out/archived-intersection.json"
+python tools/run_lane_change_gauntlet.py --repeats 0 --output "$out/archived-lane.json"
+python tools/check_stop_priority.py "$out/final-stop.json"
 python tools/replay_gauntlet.py "$out/courses"
 python tools/flow_gauntlet.py "$out/flow" cpu before after
-python tools/merge_streams.py "$out/merge" record
+python tools/native_streams.py "$out/merge" fixed
+python tools/native_streams.py "$out/holdout" fixed
 python tools/merge_streams.py "$out/merge" replay after before
-python tools/check_sensitivity.py "$out"
-python tools/check_stop_priority.py "$out/stop-priority.json"
+python tools/profile_reservations.py "$out"
 python tools/report_waits.py "$out"
 python tools/summarize_motion.py "$out"
-python -m pip install matplotlib
-python tools/plot_blocking.py "$out"
+python tools/local_comparison.py "$out"
+python tools/plot_local.py "$out"
+# Repeat in both native worktrees. Exact Python parity can fail after rule changes.
+(cd "$TRAFFIC_GAUNTLET_ENGINE_ROOT" && export PYTHONPATH="$PWD/tests:$PYTHONPATH" && python -m unittest tests.test_native_signalized_intersections tests.test_signalized_intersections tests.test_intersection_controls tests.test_merge_lab tests.test_merge_safety tests.test_native_traffic tests.test_multilane tests.test_multilane_obstacles tests.test_car_brain tests.test_priority_contenders tests.test_soft_deadlock tests.test_cpp_consolidation tests.test_chained_junctions -v)
 ```
 
-Use fresh output paths. merge_streams resumes from files already present. In the finite and single-junction tests, before means c38c2a1. In the network CSVs and timing repeat, before means 9ae5d14cc55fd903ded91436d1cc2f9e0c8d000b. Preserve the first experimental commit locally when using the incremental patch. The first replay compiles both c38c2a17fd2c7f46384d62e62b0e1eb785a75b3c and the working tree from experimental-mac/kernel/tick.inc. Diagnostic mode substitutes an empty open-demand refill and a checked 65,536-event buffer. Only the test recorder reads whole fleet snapshots each tick. Nothing writes CPU decisions back into the driving passes. The remaining observed throughput differences in merge-intersections.csv are open issues. The summarizer asserts single junction counts and checks red and overlap counters. Its exit status does not certify all network rows.
+Use fresh output paths. The replay tools resume from existing files. In tables original means 11f2420, cpu or fixed means b61b73f, before means 8a895e8 and after means the current shader. Preserve those objects locally when applying incremental patches. Diagnostic mode substitutes an empty open-demand refill and a checked 65,536-event buffer. Only the test recorder reads whole fleet snapshots each tick. Nothing writes CPU decisions back into the driving passes. The remaining observed throughput differences in merge-intersections.csv are open issues. The summarizer asserts single junction counts and checks red and overlap counters. Its exit status does not certify all network rows.
 
 ## Public benchmark entry point
 
@@ -54,5 +68,5 @@ Mirror is an additional translation check compiled from the revised kernel. The 
 * All windows use end-of-step snapshots. Event arrays in merge and flow are zero-based. Course diagnostics use one-based post-step ticks. A course frame on the CPU can include its just-completed car for one final tick. Count unmatched samples separately. A movement exit is the center entering the outbound lane, only once per full ring traverse. The finite courses start with their original rosters and have no warm-up. Sustained runs discard the first 1,200 steps and count the following 6,000. Single-junction phases use 26 s green and 4 s clearance with no yellow. The yield case is an uncontrolled left across opposing through traffic.
 * Control 6 marks ring entries with an adjacency offset and count in connector words 10 and 11. Control 5 uses connector word 11 for a sibling branch on a split. These words are lane neighbors only on lanes. The merge-lab adapter builds this metadata once. R13 has neither control. Its uncontrolled priority-1 roads can use the new early claims when there is no crossing demand or exclusive zone. Until a road compiler emits ring metadata the city launcher does not exercise ringChoice.
 * While the front is entering a projected merge, negative word 3 stores the signed entry cap. The same cap is positive inside control 6. Reset at exit. Other approaches retain their earlier booking and dwell semantics. Work word 4 is reused after the lane-change pass.
-* Reverse look-ahead is bounded at eight route hops. Forward projection includes the receiving arc and up to two more sections. A single occupancy flag cannot encode the native list of target reservations and future clear times. Tests keep a conservative geometric guard. The shader ranks eligible contenders locally. It does not replicate the native global deadlock timer or every pairwise right-of-way rule.
-* report_waits counts one-second stopped observations per offered vehicle still active or due after warm-up. Zero observations are included. Queued off-road admissions are measured separately. Sample streaks can miss motion between samples. per-minute.csv retains minute one as warm-up. Seed 86 was run after freezing the shader. Use fresh output folders when changing inputs.
+* Reverse look-ahead is bounded at eight route hops. Forward projection includes the receiving arc and up to two more sections. In pass 3 scratch word 4 on each target lane stores the negative of the latest committed rear-clear ETA in ticks. Pass 7 checks that plus the driver's gap for up to nine forward sections, stopping at the first non-continuation connector or the 293 ft horizon. Connector word 10 on uncontrolled movements stores up to 31 yield bits indexed by conflict list position. Pass 9 uses eligible proposals within 15 ticks of each other. The regular rank and age key resolve ties and cycles. Tests keep a conservative geometric guard. The shader ranks eligible contenders locally. It does not replicate the native global deadlock timer or every pairwise right-of-way rule.
+* report_waits counts one-second stopped observations per offered vehicle still active or due after warm-up. Zero observations are included. Queued off-road admissions are measured separately. Sample streaks can miss motion between samples. per-minute.csv retains minute one as warm-up. Seed 97 is additional validation. Its slip-lane case exposed the upstream collision and motivated the second native fix, so it cannot serve as independent validation of that fix. The separate slip-lane run on seed 113 is held out for both branches. Use fresh output folders when changing inputs.

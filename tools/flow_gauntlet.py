@@ -157,7 +157,7 @@ def run(kind,seed,headway,source):
 if __name__=='__main__':
     output = Path(sys.argv[1])
     output.mkdir(exist_ok=True,parents=True)
-    assert subprocess.check_output(['git','-C',str(lane.ENGINE_ROOT),'rev-parse','HEAD'],text=True).strip()=='11f24200873b943660491013348fc86208988715'
+    assert subprocess.check_output(['git','-C',str(lane.ENGINE_ROOT),'rev-parse','HEAD'],text=True).strip() in ('11f24200873b943660491013348fc86208988715','b61b73fe9359b18b6d271ff06dfafa67588e8d23')
     for kind,h in [('through',46),('through',132),('protected',146),('yield',146)]:
         for seed in (41,42):
             for label in sys.argv[2:]:

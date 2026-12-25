@@ -20,7 +20,7 @@ from kernel.egl_runner import Dispatch, SOURCE, context
 DT = .05
 Q = 256
 I = np.int32
-BASE = 'c38c2a17fd2c7f46384d62e62b0e1eb785a75b3c'
+BASE = '8a895e8ea30a0c8547d2ef28d65fbeda01f68832'
 CASES = {s.key: s for s in lane.SCENARIOS}
 
 
@@ -333,7 +333,7 @@ if __name__=='__main__':
     parser.add_argument('cases',nargs='*')
     parser.add_argument('--before-only',action='store_true')
     args = parser.parse_args()
-    assert subprocess.check_output(['git','-C',str(lane.ENGINE_ROOT),'rev-parse','HEAD'],text=True).strip()=='11f24200873b943660491013348fc86208988715'
+    assert subprocess.check_output(['git','-C',str(lane.ENGINE_ROOT),'rev-parse','HEAD'],text=True).strip() in ('11f24200873b943660491013348fc86208988715','b61b73fe9359b18b6d271ff06dfafa67588e8d23')
     args.output.mkdir(exist_ok=True,parents=True)
     print(context().info['GL_RENDERER'],flush=True)
     sources = {'before':subprocess.check_output(['git','show',BASE+':experimental-mac/kernel/tick.inc'],text=True)}

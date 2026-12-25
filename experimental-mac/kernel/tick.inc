@@ -97,6 +97,30 @@ int reachTicks(int gap,int speed,int desired){
     if(float(gap)<=travel)return int((sqrt(max(0.0f,v*v+2.0f*a*float(gap)))-v)/a+.5f);
     return int(ramp+(float(gap)-travel)/goal+.5f);
 }
+// Pass 3 writes the latest predicted rear-clear tick at a shared target.
+// Negative ticks permit atomicMin with the zero-initialized lane word.
+// The same word on connectors is reserved for eligibility in pass 8.
+// Recompute each frame from physical state. A timer can only delay entry,
+// never authorize travel through a body or a conflicting claim.
+void reserveTarget(int id,int movement,int remaining,int cap){
+    if(R(movement,12)!=6)return;
+    int clear=reachTicks(remaining,C(id,2),max(1,cap));
+    atomicMin(S(R(movement,2),4),-max(1,clear));
+}
+bool reservedAhead(int id,int join,int speed,int goal,int headway){
+    int ptr=C(id,0)+2;
+    // Own route only. Stop at the sentinel, end of the ring or lookahead.
+    for(int hop=0;hop<9 && join<=75094;hop++){
+        int lane=routeAt(ptr++);
+        if(lane<0)break;
+        if(R(lane,1)==0){
+            int clear=-S(lane,4);
+            if(clear>0 && reachTicks(join-3584,speed,goal)<clear+headway)return true;
+        }else if(R(lane,12)!=5)break;
+        join+=R(lane,0);
+    }
+    return false;
+}
 // Project the nearest arriving leader and gap onto the target arc's ruler.
 // A negative result forbids entry. Positive results are entry speed caps.
 // Two short, local scans let the gap check use the projected entry speed.
@@ -105,6 +129,7 @@ int ringChoice(int id,int edge,int distance,int speed,int cap){
     if(goal<=0)return -1;
     int headway=cautiousDriver(id) ? 40 : 16;
     int join=distance+R(edge,0),arrival=reachTicks(join,speed,goal);
+    if(reservedAhead(id,join,speed,goal,headway))return -1;
     for(int phase=cautiousDriver(id) ? 1 : 0;phase<2;phase++){
         int begin=reachTicks(join-3584,speed,goal);
         int finish=reachTicks(join+1792,speed,goal);
@@ -176,6 +201,23 @@ void observeLane(int s,int offset){
 }
 bool green(int s,int t){return R(s,4)>0 && t%R(s,4)>=R(s,5) && t%R(s,4)<R(s,6);}
 int rankAt(int s,int t){if(R(s,12)==4 && !green(s,t))return 4;return R(s,3);}
+// Wait for eligible traffic on the right or opposing through traffic.
+// The native pairwise relations cover up to 31 conflicting movements here.
+// All readers use the frozen pass-8 proposals. A cycle falls back to age
+// then stable slot instead of leaving every participant waiting.
+int yieldDebt(int edge,int t){
+    if(R(edge,12)!=0 || R(edge,10)<=0)return 0;
+    int stamp=S(edge,3)/fleet;
+    if(t+1-stamp>15)return 0;
+    for(int k=0;k<min(31,R(edge,9));k++){
+        if((R(edge,10)&(1<<k))==0)continue;
+        int other=topo[adjBase+R(edge,8)+k];
+        if(S(other,4)==0)continue;
+        int delta=S(other,3)/fleet-stamp;
+        if(delta>=-15 && delta<=15)return 1;
+    }
+    return 0;
+}
 void invocation(int pass,int id,int t) {
     if(pass==0){
         if(id<256){COUNTER(id,0)=0;COUNTER(id,1)=0;}
@@ -261,15 +303,23 @@ void invocation(int pass,int id,int t) {
         atomicMin(S(s,1),C(id,1)-extraHalf(id));
         int origin=C(id,8);
         if(origin>=0)atomicMin(S(origin,1),sidePosition(s,origin,C(id,1)));
-        if(R(s,1)==1)atomicOr(S(s,2),1);
+        if(R(s,1)==1){
+            atomicOr(S(s,2),1);
+            reserveTarget(id,s,R(s,0)-C(id,1)+1792+extraHalf(id),C(id,3)>0?C(id,3):R(s,15));
+        }
         // Negative arrival stamps reserve the crossing from front entry
         // until the center changes sections. Keep the existing rear lock.
         if(C(id,3)<0){
             int committed=nextSection(id);
             atomicOr(S(committed,2),1);
+            reserveTarget(id,committed,R(s,0)-C(id,1)+R(committed,0)+1792+extraHalf(id),-C(id,3));
             if(R(committed,13)>=0)atomicOr(S(R(committed,13),8),1);
         }
-        if(C(id,4)>=0)atomicOr(S(C(id,4),2),1);
+        if(C(id,4)>=0){
+            int tail=C(id,4);
+            atomicOr(S(tail,2),1);
+            reserveTarget(id,tail,C(id,5),R(tail,15));
+        }
         int zone=R(s,13);
         if(zone>=0)atomicOr(S(zone,8),1);
         if(C(id,4)>=0 && R(C(id,4),13)>=0)atomicOr(S(R(C(id,4),13),8),1);
@@ -434,10 +484,12 @@ void invocation(int pass,int id,int t) {
         if(S(s,4)==0 || S(s,3)!=C(id,3)*fleet+id)return;
         int zone=R(s,13);
         if(zone>=0 && zone!=R(R(s,14),13) && S(zone,9)!=S(s,3))return;
-        int rank=rankAt(s,t);
+        int rank=rankAt(s,t)*2+yieldDebt(s,t);
         for(int k=0;k<R(s,9);k++){
             int peer=topo[adjBase+R(s,8)+k];
-            if(S(peer,4)!=0 && (rankAt(peer,t)<rank || (rankAt(peer,t)==rank && S(peer,3)<S(s,3))))return;
+            if(S(peer,4)==0)continue;
+            int other=rankAt(peer,t)*2+yieldDebt(peer,t);
+            if(other<rank || (other==rank && S(peer,3)<S(s,3)))return;
         }
         W(id,2)=1;S(s,5)=1;if(zone>=0)atomicOr(S(zone,8),1);return;
     }
