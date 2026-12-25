@@ -121,3 +121,38 @@ class SoftwareMotion(unittest.TestCase):
             return x
         finally:
             d.close()
+
+    def test_yield_sees_priority_behind_a_departing_car(self):
+        # Two conflicting approaches and the previous car in the main
+        # road's receiving lane. Its buffer is occupied in both samples.
+        for lead_speed in (0, 563):
+            data = fixture([600]*4, [(0,1),(2,3)], [[0,4,1],[2,5,3],[3]], [593,514,10])
+            rows = data['rows']
+            rows[4:,0] = 46*256
+            rows[4:,8:10] = [[0,1],[1,1]]
+            rows[4,3] = 1
+            rows[:,15] = 563
+            data['adj'] = np.array([5,4], 'i4')
+            x = np.pad(data['cars'], ((0,0),(0,4)))
+            x[:,8] = -1
+            x[:,2] = [0,563,lead_speed]
+            data['cars'] = x
+            after = self.step_once(data)
+            self.assertEqual(after[0,2] > 0, lead_speed == 0)
+            self.assertGreaterEqual(after[1,3], 0)  # no main road grant
+
+    def test_opposing_left_brakes_before_the_commit_gate(self):
+        data = fixture([600]*4, [(0,1),(2,3)], [[0,4,1],[2,5,3]], [543,541])
+        rows = data['rows']
+        rows[4:,8:10] = [[0,1],[1,1]]
+        rows[4:,10] = [1,0]
+        rows[:,15] = 563
+        data['adj'] = np.array([5,4], 'i4')
+        x = np.pad(data['cars'], ((0,0),(0,4)))
+        x[:,8] = -1
+        x[:,2] = 563
+        data['cars'] = x
+        after = self.step_once(data)
+        self.assertLess(after[0,2], 563)
+        self.assertEqual(after[1,2], 563)
+        self.assertTrue(np.all(after[:,3] >= 0))

@@ -212,7 +212,7 @@ int yieldDebt(int edge,int t){
     for(int k=0;k<min(31,R(edge,9));k++){
         if((R(edge,10)&(1<<k))==0)continue;
         int other=topo[adjBase+R(edge,8)+k];
-        if(S(other,4)==0)continue;
+        if(S(other,4)==0 || S(other,4)==3)continue;
         int delta=S(other,3)/fleet-stamp;
         if(delta>=-15 && delta<=15)return 1;
     }
@@ -446,14 +446,43 @@ void invocation(int pass,int id,int t) {
             return;
         }
         int next=edge;
-        // Uncontrolled approaches request priority at the native horizon.
-        // Keep the bumper gate for signals, short-link zones and crossing demand.
+        // Ordinary conflicting approaches preview priority one 0.75 s
+        // window before the braking point. Only the original near gate
+        // can commit. At 20 Hz the fixed-point braking term is v²/23.04.
         int line=max(0,distance-1792-extraHalf(id));
-        bool early=R(next,12)==0 && R(next,3)<=1 && line<=max(2560,12*speed)
-            && step>0 && room>=line && barrier==distance && R(next,13)<0
+        int nearGate=max(2560,12*speed);
+        int previewGate=max(nearGate,int(float(speed)*float(speed)/23.04f)+16*speed);
+        // A priority-road proposal must be visible for a crossing
+        // plus rear clearance when a conflicting leg has a yield sign.
+        int crossGate=previewGate+max(0,R(next,0)+3584+2*extraHalf(id)-15*speed);
+        bool forecast=false;
+        if((line>previewGate || barrier!=distance) && line<=crossGate && R(next,12)==0 && R(next,3)==0){
+            for(int k=0;k<R(next,9);k++){
+                int peer=topo[adjBase+R(next,8)+k];
+                if(R(peer,12)!=0 || R(peer,3)!=1)continue;
+                previewGate=crossGate;
+                // A departing leader may still be in the receiving buffer.
+                // Show a moving priority head to signed rivals only, and
+                // only if the buffer is projected free by front arrival.
+                int outLane=R(next,2);
+                if(barrier!=distance && line>nearGate && speed>0 && S(outLane,1)<11008+extraHalf(id)){
+                    for(int j=S(outLane,0);j>=0;j=nextMember(j)){
+                        int car=owner(j);
+                        if(physical(car)!=outLane || C(car,1)-extraHalf(car)!=S(outLane,1))continue;
+                        forecast=S(outLane,1)+min(120,line/speed)*C(car,2)>=11008+extraHalf(id);
+                        break;
+                    }
+                }
+                break;
+            }
+        }
+        bool early=R(next,12)==0 && R(next,3)<=1 && line<=previewGate
+            && step>0 && room>=line && (barrier==distance || forecast) && R(next,13)<0
             && (R(s,4)|R(s,5)|R(s,6)|R(s,7))==0;
         if(!early && distance>0 && step<=line)return;
-        if(C(id,3)==0)C(id,3)=t+1;
+        if(early && line>nearGate)W(id,4)=forecast ? -1 : 0;
+        // Use the predicted front-arrival tick for right-hand ties.
+        if(C(id,3)==0)C(id,3)=t+1+(early && speed>0 ? min(120,line/speed) : 0);
         int control=R(next,12);
         if((control==1 || control==3 || (control==4 && !green(next,t))) && t+1-C(id,3)<10)return;
         // Only the winning car needs to test this movement in passes 8 and 9.
@@ -464,7 +493,7 @@ void invocation(int pass,int id,int t) {
         if(id>=fleet || C(id,0)<0 || W(id,2)>=0)return;
         int s=-W(id,2)-1,key=C(id,3)*fleet+id;
         if(key!=S(s,3) || (S(s,2)!=0 && R(s,12)!=2 && R(s,12)!=5) ||
-            (R(s,12)!=5 && S(R(s,2),1)<GAP+REAR_CLEARANCE+extraHalf(id)))return;
+            (W(id,4)>=0 && R(s,12)!=5 && S(R(s,2),1)<GAP+REAR_CLEARANCE+extraHalf(id)))return;
         int control=R(s,12);
         if((control==2 || control==4) && !green(s,t)){
             if(control!=4 || t%480>=400)return;
@@ -479,7 +508,7 @@ void invocation(int pass,int id,int t) {
             W(id,3)=s;
             W(id,5)=atomicExchange(S(zone,9),id);
         }
-        S(s,4)=1;return;
+        S(s,4)=W(id,4)<0 ? 3 : (W(id,4)==0 ? 2 : 1);return;
     }
     if(pass==9){
         if(id>=fleet || C(id,0)<0 || W(id,2)>=0)return;
@@ -499,10 +528,17 @@ void invocation(int pass,int id,int t) {
         }
         for(int k=0;k<R(s,9);k++){
             int peer=topo[adjBase+R(s,8)+k];
-            if(S(peer,4)==0)continue;
+            if(S(peer,4)==0 || (S(peer,4)==3 && (R(s,12)!=0 || R(s,3)!=1)))continue;
+            // A signed approach may clear before a distant priority
+            // proposal. Pass 8 already excluded occupied crossings.
+            if(S(peer,4)>=2 && R(s,12)==0 && R(s,3)==1 && R(peer,12)==0 && R(peer,3)==0 && C(id,2)>0){
+                int tail=R(physical(id),0)-C(id,1)+R(s,0)+1792+extraHalf(id);
+                if((tail+C(id,2)-1)/C(id,2)+1<S(peer,3)/fleet-(t+1))continue;
+            }
             int other=rankAt(peer,t)*2+yieldDebt(peer,t);
             if(other<rank || (other==rank && S(peer,3)<S(s,3)))return;
         }
+        if(W(id,4)<=0){W(id,2)=0;return;}
         W(id,2)=1;S(s,5)=1;if(zone>=0)atomicOr(S(zone,8),1);return;
     }
     if(pass==10){
@@ -510,7 +546,14 @@ void invocation(int pass,int id,int t) {
         if(C(id,0)<0){atomicOr(FREE_WORD(id/31),1<<(id%31));return;}
         int s=physical(id);
         int step=W(id,1);
-        if(W(id,2)<0)step=min(step,max(0,R(s,0)-C(id,1)-1792-extraHalf(id)));
+        if(W(id,2)<0){
+            int line=max(0,R(s,0)-C(id,1)-1792-extraHalf(id));
+            if(R(-W(id,2)-1,12)==0){
+                int decel=15+((t%25)*9+9)/25-((t%25)*9)/25;
+                step=min(step,max(C(id,2)-decel,brakingSpeed(line)));
+            }
+            step=min(step,line);
+        }
         if(W(id,2)==1 && C(id,1)+step<R(s,0)){
             C(id,3)=-W(id,4);W(id,2)=0;
         }
