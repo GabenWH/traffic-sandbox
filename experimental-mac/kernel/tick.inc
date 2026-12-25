@@ -43,7 +43,10 @@ int memberPos(int member,int section) {
 }
 // On non-buses the otherwise unused negative dwell word can also hold
 // extra half-length (upper bits) for longer freight bodies.
+// This sentinel describes a cautious standard-sized vehicle with the road cap.
+bool cautiousDriver(int id){return C(id,10)==0 && C(id,11)==-1073741824;}
 int extraHalf(int id){
+    if(cautiousDriver(id))return 0;
     if(C(id,10)!=0)return 3200;
     return C(id,11)<0 ? ((-C(id,11))>>16) : 0;
 }
@@ -63,7 +66,7 @@ int brakingSpeed(int clearance){
 int cruiseCap(int s,int id){
     // Negative bus-dwell word on non-buses optionally supplies the trip speed cap.
     int cap=max(1,R(s,15));
-    if(C(id,10)==0 && C(id,11)<0)cap=min(cap,(-C(id,11))&65535);
+    if(C(id,10)==0 && C(id,11)<0 && !cautiousDriver(id))cap=min(cap,(-C(id,11))&65535);
     return cap;
 }
 // Three-second projected gaps for the rolling merge policy. Account for
@@ -83,6 +86,75 @@ bool safeSide(int s,int pos,int id,int desired){
         }
     }
     return true;
+}
+// Time in 50 ms ticks to reach a point with bounded acceleration.
+// The merge observation uses the same fixed-point distance and speed as motion.
+int reachTicks(int gap,int speed,int desired){
+    if(gap<=0)return 0;
+    float v=float(speed),goal=float(max(desired,1));
+    float a=goal>=v ? 6.4f : -15.36f;
+    float ramp=(goal-v)/a,travel=(goal+v)*ramp*.5f;
+    if(float(gap)<=travel)return int((sqrt(max(0.0f,v*v+2.0f*a*float(gap)))-v)/a+.5f);
+    return int(ramp+(float(gap)-travel)/goal+.5f);
+}
+// Project the nearest arriving leader and gap onto the target arc's ruler.
+// A negative result forbids entry. Positive results are entry speed caps.
+// Two short, local scans let the gap check use the projected entry speed.
+int ringChoice(int id,int edge,int distance,int speed,int cap){
+    int target=R(edge,2),goal=min(cap,R(edge,15));
+    if(goal<=0)return -1;
+    int headway=cautiousDriver(id) ? 40 : 16;
+    int join=distance+R(edge,0),arrival=reachTicks(join,speed,goal);
+    for(int phase=cautiousDriver(id) ? 1 : 0;phase<2;phase++){
+        int begin=reachTicks(join-3584,speed,goal);
+        int finish=reachTicks(join+1792,speed,goal);
+        int offset=0,down=target,nearest=INF,leader=INF,position=0,velocity=0;
+        for(int leg=-3;leg<R(edge,11);leg++){
+            int lane=leg<0 ? down : topo[adjBase+R(edge,10)+leg];
+            if(lane<0)continue;
+            for(int j=S(lane,0);j>=0;j=nextMember(j)){
+                int who=owner(j);
+                if(id==who)continue;
+                int at=memberPos(j,lane),other=C(who,2);
+                if(leg<0)at+=offset;
+                else{
+                    int ptr=C(who,0),s=lane;
+                    for(int hop=0;hop<8 && s>=0 && s!=target;hop++){
+                        at-=R(s,0);
+                        s=routeAt(++ptr);
+                    }
+                    if(s!=target)continue;
+                }
+                if(phase==0){
+                    int predicted=at+other*arrival;
+                    if(predicted>=0 && (predicted<nearest || (predicted==nearest && who<leader))){
+                        nearest=predicted;leader=who;position=at;velocity=other;
+                    }
+                    continue;
+                }
+                int body=4608+extraHalf(id)+extraHalf(who);
+                if(at+other*begin>=body+headway*goal)continue;
+                int peak=max(max(other,cruiseCap(lane,who)),max(speed,goal));
+                float up=min(float(finish),float(peak-other)/6.4f);
+                int travel=int(float(peak)*float(finish)-up*(float(peak-other)-3.2f*up));
+                if(at+travel>-(body+headway*peak))return -1;
+            }
+            if(leg<0){
+                offset+=R(lane,0);
+                if(leg< -1)down=routeAt(C(id,0)+leg+6);
+            }
+        }
+        if(phase==0 && leader!=INF){
+            float progress=max(0.0f,1.0f-float(join)/32768.0f);
+            float strength=progress*progress*(3.0f-2.0f*progress);
+            float response=.04f*float(position+join-GAP-16*speed)+1.2f*float(velocity-speed);
+            float desired=float(goal)*(1.0f-strength)+max(0.0f,float(speed)+response)*strength;
+            int opening=4608+16*speed-position;
+            if(velocity>1 && opening>0)desired=min(desired,float(max(0,join-3584))*float(velocity)/float(opening));
+            goal=min(goal,max(77,int(desired+.5f)));
+        }
+    }
+    return goal;
 }
 int aheadCount(int s,int pos,int id){
     int count=0;
@@ -223,12 +295,15 @@ void invocation(int pass,int id,int t) {
         int distance=R(s,0)-pos;
         int edge=nextSection(id);
         int speed=C(id,2),cap=cruiseCap(s,id);
+        if(R(s,1)==1 && R(s,12)==6 && C(id,3)>0)cap=min(cap,C(id,3));
         int freeGap=room<distance ? room : INF;
         int barrier=distance;
         bool approach=R(s,1)==0 && edge>=0 && R(edge,1)==1;
         if(edge>=0 && distance<40960){
             // S(.,1) is the closest rear-adjusted centre in each section.
             int nextPos=S(edge,1);
+            if(approach && R(edge,12)==5 && R(edge,11)>=0)
+                nextPos=min(nextPos,S(R(edge,11),1));
             if(nextPos!=INF)freeGap=min(freeGap,distance+nextPos-GAP-extraHalf(id));
             if(approach && distance+R(edge,0)<40960){
                 int downstream=S(R(edge,2),1);
@@ -236,9 +311,11 @@ void invocation(int pass,int id,int t) {
             }
         }
         if(freeGap<31232){
-            cap=min(cap,brakingSpeed(freeGap-16*speed));
+            cap=min(cap,brakingSpeed(freeGap-(cautiousDriver(id) ? 1536+24*speed : 16*speed)));
             room=min(room,max(0,freeGap));
         }
+        W(id,4)=1;
+        if(approach && C(id,3)<0 && R(edge,12)==6)cap=min(cap,-C(id,3));
         if(approach && C(id,3)>=0){
             int kind=R(edge,12);
             int stopDist=max(0,distance-1792-extraHalf(id));
@@ -253,7 +330,15 @@ void invocation(int pass,int id,int t) {
             // Keep longitudinal following and conflict priority, without
             // requiring a full vehicle of vacant storage on every short arc.
             if(kind!=5 && S(R(edge,2),1)<11008+extraHalf(id))blocked=true;
-            if(stopDist<=max(2560,12*speed)){
+            if(kind==6 && stopDist<32768){
+                int choice=ringChoice(id,edge,distance,speed,cap);
+                if(choice<0)blocked=true;
+                else{
+                    W(id,4)=choice;
+                    if(choice<R(edge,15))cap=min(cap,choice);
+                }
+            }
+            if((kind==0 && stopDist<31232) || stopDist<=max(2560,12*speed)){
                 if(kind!=2 && kind!=5 && S(edge,2)!=0)blocked=true;
                 for(int k=0;k<R(edge,9);k++)
                     if(S(topo[adjBase+R(edge,8)+k],2)!=0)blocked=true;
@@ -311,8 +396,13 @@ void invocation(int pass,int id,int t) {
             return;
         }
         int next=edge;
-        // Arbitrate before the front crosses the line, exactly once.
-        if(distance>0 && step<=max(0,distance-1792-extraHalf(id)))return;
+        // Uncontrolled approaches request priority at the native horizon.
+        // Keep the bumper gate for signals, short-link zones and crossing demand.
+        int line=max(0,distance-1792-extraHalf(id));
+        bool early=R(next,12)==0 && R(next,3)<=1 && line<=max(2560,12*speed)
+            && step>0 && room>=line && barrier==distance && R(next,13)<0
+            && (R(s,4)|R(s,5)|R(s,6)|R(s,7))==0;
+        if(!early && distance>0 && step<=line)return;
         if(C(id,3)==0)C(id,3)=t+1;
         int control=R(next,12);
         if((control==1 || control==3 || (control==4 && !green(next,t))) && t+1-C(id,3)<10)return;
@@ -358,7 +448,7 @@ void invocation(int pass,int id,int t) {
         int step=W(id,1);
         if(W(id,2)<0)step=min(step,max(0,R(s,0)-C(id,1)-1792-extraHalf(id)));
         if(W(id,2)==1 && C(id,1)+step<R(s,0)){
-            C(id,3)=-1;W(id,2)=0;
+            C(id,3)=-W(id,4);W(id,2)=0;
         }
         C(id,1)+=step;C(id,2)=step;
         if(C(id,4)>=0){C(id,5)-=step;if(C(id,5)<=0)C(id,4)=-1;}
@@ -373,7 +463,9 @@ void invocation(int pass,int id,int t) {
             else if(C(id,4)>=0){C(id,5)-=carry;if(C(id,5)<=0)C(id,4)=-1;}
             C(id,2)=step+carry;
             if(R(next,1)==1){eventRow(t,id,next,s,R(next,2),0);atomicAdd(stats[8+R(next,7)],1);}
-            C(id,0)++;C(id,6)=next!=routeAt(C(id,0)) ? next : -1;C(id,1)=carry;C(id,3)=0;s=next;
+            C(id,0)++;C(id,6)=next!=routeAt(C(id,0)) ? next : -1;C(id,1)=carry;
+            C(id,3)=R(next,1)==1 && R(next,12)==6 ? (C(id,3)<0 ? -C(id,3) : W(id,4)) : 0;
+            s=next;
         }
         atomicMin(S(s,6),C(id,1)-extraHalf(id));
         if(C(id,8)>=0){

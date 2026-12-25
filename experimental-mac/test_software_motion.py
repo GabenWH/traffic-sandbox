@@ -50,3 +50,47 @@ class SoftwareMotion(unittest.TestCase):
         x=self.approach(2,10,600,0,20)
         self.assertTrue(np.all(x[:10,0]==0))
         self.assertEqual(x[10,0],1)
+
+    def test_cautious_driver_leaves_space(self):
+        # Leader 24 ft away. A rolling driver may accelerate. A cautious
+        # driver needs a 26 ft minimum center gap, even from rest.
+        for marker, expected in ((0,True),(-1073741824,False)):
+            data=fixture([300],[],[[0],[0]],[100,124])
+            x=np.pad(data['cars'],((0,0),(0,4)))
+            x[:,8]=-1
+            x[0,11]=marker
+            data['cars']=x
+            self.assertEqual(self.step_once(data)[0,2]>0,expected)
+
+    def test_projected_ring_gap(self):
+        # At 12 mph, an approaching car 70 ft upstream will enter
+        # the protected interval. One leaving before the join will not.
+        for turn,expected in ((1,False),(3,True)):
+            data=fixture([100,120,120,100],[(0,1),(2,1),(2,3)],
+                         [[0,4,1],[2,5 if turn==1 else 6,turn]],[93,62])
+            data['rows'][:,15]=225
+            data['rows'][4,10:13]=[0,1,6]
+            data['adj'][0]=2
+            x=np.pad(data['cars'],((0,0),(0,4)))
+            x[:,8]=-1
+            x[1,2]=225
+            data['cars']=x
+            self.assertEqual(self.step_once(data)[0,2]>0,expected)
+
+    def step_once(self,data):
+        rows=data['rows']
+        ns=len(rows)
+        n=len(data['cars'])
+        adj=rows.size+len(data['routes'])
+        end=adj+len(data['adj'])
+        p=[ns,n,rows.size,adj,end,end,ns,-1,-1]
+        topo=np.concatenate([data[k].ravel() for k in ('rows','routes','adj','active','alternatives')])
+        x=data['cars'].copy()
+        d=Dispatch(p,[topo,x,np.zeros(ns*10,'i4'),np.zeros(n*8+513,'i4'),
+                      np.zeros(40,'i4'),np.zeros(65536*6+12,'i4')],diagnostic=True)
+        try:
+            d.step()
+            d.buffers[1].read_into(x)
+            return x
+        finally:
+            d.close()

@@ -25,6 +25,8 @@ def record(s,seed,ticks,path):
     city,traffic=s.build(seed)
     traffic.debugger=None
     routes={}
+    controls_by_key={}
+    stalled=[]
     trips={}
     hidden=set()
     counts=defaultdict(list)
@@ -38,6 +40,8 @@ def record(s,seed,ticks,path):
         runs=[]
         previous=0.
         controls=list(car.controlled_movements)
+        for _,_,con in controls:
+            controls_by_key[('lane_connection',con.id)]=con
         while controls:
             start,end,con=controls.pop(0)
             ring=con.roundabout_role=='entry'
@@ -52,6 +56,7 @@ def record(s,seed,ticks,path):
             node=next(z for z in city.standard_intersections if z.id==con.intersection_id)
             label=','.join(str(round(x,2)) for x in node.position)
             edge=('edge',label,src,dst)
+            controls_by_key[edge]=con
             runs.append((src,previous,start,'lane',''))
             if ring and all(r.forward_lane_count and r.reverse_lane_count for r in node.connected_roads):
                 for ix in range(pos,endpos+1):
@@ -88,6 +93,7 @@ def record(s,seed,ticks,path):
         done=traffic.update(city,DT)
         frame=[]
         q=0
+        blocked=[]
         for car in (*traffic.cars,*done):
             trip=trips[car.id]
             j=trip['next']
@@ -96,15 +102,31 @@ def record(s,seed,ticks,path):
                 if trip['route'][j][0] not in hidden:
                     counts[trip['route'][j][0]].append([t,trip['slot']])
                 trip['next']+=2
+            if t%20==19 and car.speed<=.1:
+                idx=max(k for k,(_,a,_) in enumerate(trip['route']) if a<=dist+1e-6)
+                seg,_,end=trip['route'][idx]
+                blocked.append([trip['slot'],seg,round(end-dist,3),trip['route'][j][0] if j<len(trip['route']) else -1,car.brain.wait_reason])
             q+=car.speed<=.1
             frame.append([*car.position,*car.heading,trip['slot']])
         if frame:
             hits.extend([[t,*p] for p in audit(np.array(frame))])
+        if t%20==19:
+            stalled.append(blocked)
         waiting.append(q)
         complete.extend([t,trips[car.id]['slot']] for car in done)
     traffic._discard_native()
-    result=dict(name=s.name,seed=seed,ticks=ticks,roads=list(routes.values()),trips=trips,
-                cpu=dict(exits=counts,hits=hits,queue=waiting,completed=complete))
+    from intersection_controls import movements_conflict, yields_to, StopArrival
+    import math
+    cons={v[0]:controls_by_key[k] for k,v in routes.items() if k in controls_by_key}
+    rules={}
+    for i,c in cons.items():
+        x,y=c.source_output.heading
+        peers=[j for j,d in cons.items() if j!=i and movements_conflict(c,d)]
+        rules[i]=dict(merge=c.merge_target is not None,angle=math.atan2(x,-y)%(2*math.pi),
+                      role=c.roundabout_role,kind=c.maneuver.kind.value,conflicts=peers,
+                      yields=[j for j in peers if yields_to(StopArrival('',c,0),StopArrival('',cons[j],0))])
+    result=dict(rules=rules,name=s.name,seed=seed,ticks=ticks,roads=list(routes.values()),trips=trips,
+                cpu=dict(stopped=stalled,exits=counts,hits=hits,queue=waiting,completed=complete))
     path.write_text(json.dumps(result))
     print(path,len(trips),len(complete),len(hits),flush=True)
 
@@ -116,7 +138,7 @@ def main():
     folder=Path(sys.argv[1])
     folder.mkdir(parents=True,exist_ok=True)
     for i,s in enumerate(scenario_catalog()):
-        for seed in ([42] if i<4 else [42,19]):
+        for seed in ([42] if i<4 else [19,42,73,86]):
             path=folder/f'{s.name}-{seed}.json'
             if sys.argv[2]=='record':
                 if not path.exists():
@@ -127,7 +149,7 @@ def main():
 def replay(path):
     from clearance import reserve_short_links
     import subprocess
-    from replay_gauntlet import BASE
+    BASE = "9ae5d14cc55fd903ded91436d1cc2f9e0c8d000b"
     raw=json.loads(path.read_text())
     ticks,roads,trips=raw['ticks'],raw['roads'],list(raw['trips'].values())
     n=len(trips)
@@ -178,6 +200,8 @@ def replay(path):
     bank=[]
     for i,trip in enumerate(trips):
         assert i==trip['slot']
+        if trip['style']=='cautious':
+            cars[i,11]=-1073741824
         route=trip['route']
         advance=max(j for j,(_,start,end) in enumerate(route) if start<=trip['initial'])
         ptr=len(bank)+advance
@@ -189,6 +213,33 @@ def replay(path):
                 rows[s,2]=route[j+1][0]
             bank.append(s)
         bank.append(-1)
+    # The archived controls identify entry as a real merge. Retain the geometric
+    # conflict guard at the physical join even when the curve is uncontrolled.
+    for j,kind,node,_ in roads:
+        if kind=='enter':
+            assert raw['rules'][str(j)]['merge']
+            rows[j,12]=6
+            # Compact reverse index for vehicles already committed to this ring.
+            # Keep it separate from the ordinary geometric exclusion list.
+            rows[j,10]=len(adj)
+            upstream=set()
+            for tr in trips:
+                itinerary=[part[0] for part in tr['route']]
+                for pos,s in enumerate(itinerary):
+                    if s!=rows[j,2]:
+                        continue
+                    for prior in reversed(itinerary[:pos]):
+                        if prior==j or roads[prior][2]!=node:
+                            break
+                        upstream.add(prior)
+            adj.extend(sorted(upstream))
+            rows[j,11]=len(upstream)
+        elif kind in ('circulate','leave'):
+            # The two branches still share space immediately after the split.
+            other=[e for e,(a,b) in edges.items() if a==rows[j,14] and e!=j]
+            assert len(other)<=1
+            if other:
+                rows[j,11]=other[0]
     active=np.arange(len(rows),dtype=I)
     rows=reserve_short_links(rows,np.array(adj,I),active)
     bank=np.array(bank,I)
@@ -200,8 +251,15 @@ def replay(path):
             continue
         source=SOURCE.read_text() if mode=='after' else subprocess.check_output(
             ['git','show',BASE+':experimental-mac/kernel/tick.inc'],text=True)
-        d=diagnostic(data,ticks,source)
-        x=cars.copy()
+        initial=cars.copy()
+        model=dict(data,cars=initial)
+        if mode=='before':
+            initial[:,11]=0
+            model['rows']=rows.copy()
+            model['rows'][rows[:,12]==6,12]=0
+            model['rows'][rows[:,1]==1,10:12]=-1
+        d=diagnostic(model,ticks,source)
+        x=initial.copy()
         queued=[]
         waiting=[]
         complete=[]
@@ -262,7 +320,7 @@ def replay(path):
                     if len(details)<20:
                         details.append([t,group[np.isin(group[:,2],pair)].tolist(),frame[np.isin(group[:,2],pair)].tolist()])
                 j+=len(group)
-        result=dict(exits=exits,last_moved=last_moved.tolist(),details=details,hits=hits,stopped=stopped,rows=rows.tolist(),conflicts=adj,queue=waiting,completed=complete,
+        result=dict(exits=exits,last_moved=last_moved.tolist(),details=details,hits=hits,stopped=stopped,rows=model["rows"].tolist(),conflicts=adj,queue=waiting,completed=complete,
                     backlog=[i for i,_,_,_ in queued],delayed=delayed)
         target.write_text(json.dumps(result))
         print(path.name,mode,'completed',len(complete),'backlog',len(queued),'overlaps',len(hits),flush=True)
