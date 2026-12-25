@@ -380,10 +380,50 @@ public:
         double angle=std::fmod(std::atan2(con.hx,-con.hy)+2*std::acos(-1.0),2*std::acos(-1.0));
         return {std::nearbyint(c.arrival.time*1e6)/1e6,angle,c.id};
     }
+    // A simultaneous batch may contain A / B / C, where B conflicts with
+    // both A and C but A and C are compatible. Once A wins the tie, B must
+    // not veto C. Keep this tick's selection stable while claim() removes
+    // arrivals. The existing physical and dwell checks still gate entry.
+    std::set<int> compatible_stop_heads;
+    void resolve_stop_ties() {
+        compatible_stop_heads.clear();
+        for (const auto& item : arrivals) {
+            const auto& group=arrivals_by_junction.at(
+                connections[item.second->arrival.connection].intersection);
+            // Only visit junctions with live arrivals, once per junction.
+            if (group.size()<3 || group.front()!=item.second) continue;
+            std::vector<Car*> ready;
+            double oldest=inf;
+            bool stops=true;
+            for (auto* c : group) {
+                int m=c->arrival.connection;
+                if (connections[m].control!=1) {stops=false;break;}
+                if (unavailable.count(c->s.handle)) continue;
+                if (c->arrival.time<oldest) {
+                    oldest=c->arrival.time;
+                    ready.clear();
+                }
+                if (c->arrival.time==oldest) ready.push_back(c);
+            }
+            if (!stops || ready.size()<3) continue;
+            std::sort(ready.begin(),ready.end(),[&](Car* a,Car* b){
+                return arrival_priority(*a)<arrival_priority(*b);
+            });
+            std::vector<int> selected;
+            for (auto* c : ready) {
+                int m=c->arrival.connection;
+                if (blocked(*c,m) || std::any_of(selected.begin(),selected.end(),
+                        [&](int other){return conflict(m,other);})) continue;
+                selected.push_back(m);
+                compatible_stop_heads.insert(c->s.handle);
+            }
+        }
+    }
     bool can_claim(Car& c,int m) {
         if(c.arrival.connection!=m || blocked(c,m) || unavailable.count(c.s.handle)) return false;
         const auto& group=arrivals_by_junction.at(connections[m].intersection);
         if(connections[m].control==1) {
+            if(compatible_stop_heads.count(c.s.handle)) return true;
             for(const Car* other:group)
                 if(other!=&c && !unavailable.count(other->s.handle) &&
                    conflict(m,other->arrival.connection) && arrival_priority(*other)<arrival_priority(c))
@@ -977,6 +1017,7 @@ public:
             if(c.s.speed>0.1 || m.connection!=c.arrival.connection) continue;
             if(auto* reason=storage_block(c,m,merge_snapshot)) unavailable.emplace(c.s.handle,reason);
         }
+        resolve_stop_ties();
         std::vector<Candidate> candidates;
         for(Car* c:order) {
             bool wait=c->s.speed<=0.1 && (c->s.state==3 || c->s.state==4);
