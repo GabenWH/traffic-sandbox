@@ -104,3 +104,30 @@ class HumboldtTest(unittest.TestCase):
             self.assertEqual(vertices.shape[1], 7)
             self.assertEqual(len(vertices) % 3, 0)
             self.assertTrue(3000 < len(vertices) < 600000)
+
+    def test_pavement_batches(self):
+        from color_palette import panda_rgba
+        from ui.humboldt_scene import ASPHALT, PAINT, STUDY, SurfaceFinish
+
+        district = District(self.region, (-1820, 4695), 510, proposal=True)
+        vertices = district.compile()
+        xyz = vertices[:, :3].copy()
+        kinds = district.materials(vertices)
+        self.assertEqual(len(kinds) * 3, len(vertices))
+        self.assertEqual(set(kinds), set(SurfaceFinish))
+        np.testing.assert_array_equal(kinds, district.materials(vertices))
+        np.testing.assert_array_equal(vertices[:, :3], xyz)
+        colors = vertices[::3, 3:]
+        for color, kind in (
+            (ASPHALT, None),
+            (PAINT, SurfaceFinish.MARKING),
+            (STUDY, SurfaceFinish.PLAIN),
+        ):
+            matched = np.all(np.isclose(colors, panda_rgba(color)), axis=1)
+            self.assertTrue(matched.any())
+            if kind is None:
+                self.assertEqual(set(kinds[matched]), {SurfaceFinish.LOCAL, SurfaceFinish.HIGHWAY})
+            else:
+                self.assertEqual(set(kinds[matched]), {kind})
+        for name in ("paint", "highway", "asphalt"):
+            self.assertTrue((ROOT / "assets/humboldt" / f"{name}.png").is_file())
