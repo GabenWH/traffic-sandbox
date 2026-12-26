@@ -524,10 +524,13 @@ class Road(Buildable):
     speed_limit_mph: float | None = None
     pedestrian_sides: tuple[str, ...] | None = None
     pedestrian_offset: float = 3.0
+    driveway_access: str = "both"
     pedestrian_lanes: list[PedestrianLane] = field(default_factory=list, init=False)
     inspection_title = "Road"
 
     def __post_init__(self) -> None:
+        if self.driveway_access not in ('both','right','none'):
+            raise ValueError("Invalid driveway access")
         if self.pedestrian_sides is None:
             # Legacy Arcata imports encode the road class in the name. New
             # callers can specify sides explicitly, including no walkways.
@@ -700,6 +703,7 @@ class Road(Buildable):
             forward_lane_count=self.forward_lane_count,
             reverse_lane_count=self.reverse_lane_count,
             speed_limit_mph=self.speed_limit_mph,
+            driveway_access=self.driveway_access,
             pedestrian_sides=self.pedestrian_sides,
             pedestrian_offset=self.pedestrian_offset,
             buildable_id=self.buildable_id,
@@ -729,6 +733,7 @@ class Road(Buildable):
             forward_lane_count=self.forward_lane_count,
             reverse_lane_count=self.reverse_lane_count,
             speed_limit_mph=self.speed_limit_mph,
+            driveway_access=self.driveway_access,
             pedestrian_sides=self.pedestrian_sides,
             pedestrian_offset=self.pedestrian_offset,
             buildable_id=self.buildable_id,

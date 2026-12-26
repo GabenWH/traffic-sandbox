@@ -50,6 +50,8 @@ def _roads(db, world):
                 _encode(road["elevations"]), road["lane_width"], road["forward_lane_count"],
                 road["reverse_lane_count"], road["speed_limit_mph"], _encode(road["pedestrian_sides"]),
                 road["pedestrian_offset"], road["buildable_id"])
+        if road.get("driveway_access","both")!="both":
+            _insert(db,"map_driveway_access",ident,road["driveway_access"])
         for pos, lane in enumerate(road["lanes"]):
             _insert(db, "map_lane", ident, pos, lane["direction"], lane["index"],
                     lane["name"], lane["following_gap"])
@@ -186,6 +188,9 @@ def _read_network(db, states):
             "pedestrian_sides": json.loads(row["pedestrian_sides_v1"]),
             "buildable_state": states["road",ident], "lanes": [],
         }
+    if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='map_driveway_access'").fetchone():
+        for road,policy in db.execute("SELECT road_id,policy FROM map_driveway_access"):
+            roads[road]["driveway_access"]=policy
     right_only = set()
     if db.execute("SELECT 1 FROM sqlite_schema WHERE name='map_right_only_lane'").fetchone():
         right_only = {r[0] for r in db.execute("SELECT lane_id FROM map_right_only_lane")}
