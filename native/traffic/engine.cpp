@@ -23,7 +23,14 @@ thread_local std::string error;
 void require(bool ok, const char* message) { if (!ok) throw std::invalid_argument(message); }
 void check_finite(double x) { require(std::isfinite(x), "nonfinite native input"); }
 double clamp(double x, double lo, double hi) { return std::max(lo, std::min(hi, x)); }
+struct Driveway {
+    int lane=-1;
+    double station=0, span=0;
+    std::vector<std::pair<int,double>> crossing;
+};
 struct Route {
+    Driveway departure, destination;
+    bool curb_departure=false, curb_arrival=false;
     bool terminal_flexible=false, start_flexible=false;
     bool private_lane_alternative=false;
     bool sections_ordered_by_start=true;
@@ -522,6 +529,17 @@ public:
     double cruise(Car& c) {
         double mph=c.s.cap<0?speed:std::min(speed,c.s.cap), v=mph*22/15;
         auto& sections=route(c).sections;
+        const auto& r=route(c);
+        if (!sections.empty()) {
+            const double crawl=6*22.0/15;
+            if (r.curb_departure && c.s.distance < sections.front().end)
+                v=std::min(v,crawl);
+            if (r.curb_arrival) {
+                double ahead=std::max(0.,sections.back().start-c.s.distance);
+                v=std::min(v,std::sqrt(crawl*crawl+24*ahead));
+                v=std::min(v,std::sqrt(std::max(.25,20*(r.length-c.s.distance))));
+            }
+        }
         // Road limits share the canonical occupancy keys for all vehicle types.
         auto first=std::upper_bound(sections.begin(),sections.end(),c.s.distance,
             [](double distance,const NTSection& section){return distance<section.end;});
@@ -580,6 +598,26 @@ public:
         return {-1,0};
     }
 #include "multilane.h"
+    // A driveway is a distinct path. Occupy each affected travel lane
+    // only while the turning body can still block it. Membership comes
+    // from route progress, so resuming a checkpoint restores the claim.
+    static double driveway_gate(const Route& r,double length) {
+        return std::max(0.,r.sections.front().end-r.departure.span-length/2-4.);
+    }
+    void driveway_shadow(Car& c, std::unordered_map<int,std::vector<Entry>>& additions) {
+        auto& r=route(c);
+        if(r.departure.lane>=0 && c.s.distance>driveway_gate(r,c.s.length) && c.s.distance<r.sections.front().end+c.s.length/2) {
+            auto& d=r.departure;
+            additions[d.lane].push_back({&c,d.station,-1});
+            for(auto [key,station]:d.crossing) additions[key].push_back({&c,station,-1});
+        }
+        if(r.destination.lane>=0 && c.s.distance>r.sections.back().start &&
+           c.s.distance<r.sections.back().start+r.destination.span+c.s.length/2+4) {
+            auto& d=r.destination;
+            additions[d.lane].push_back({&c,d.station,-1});
+            for(auto [key,station]:d.crossing) additions[key].push_back({&c,station,-1});
+        }
+    }
     void index(const std::vector<Car*>& order) {
         // Entries persist across ticks; only section membership changes.
         std::unordered_map<int,std::vector<Entry>> additions;
@@ -592,6 +630,7 @@ public:
             while(c.section_stop<ss.size() && ss[c.section_stop].start<=high) ++c.section_stop;
             if(c.lane_source>=0)
                 additions[c.lane_source].push_back({&c,c.lane_source_distance,-1});
+            driveway_shadow(c,additions);
             int shadow=-1;
             int occupied_connection=!c.claims.empty()?c.claims.back():
                 (!c.signal_occupancy.empty()?c.signal_occupancy.back():-1);
@@ -989,6 +1028,54 @@ public:
             } else ++i;
         }
     }
+    // A through vehicle owns the gap. Require enough time for the
+    // crossing car to clear at parking speed, including a standing start.
+    // Test moving and static occupants, approaches on upstream links,
+    // and grants from this tick before committing the turn.
+    using CurbClaims=std::unordered_map<int,std::vector<double>>;
+    double driveway_limit(Car& c, MergeSnapshot& snapshot, CurbClaims& grants) {
+        const auto& r=route(c);
+        const bool leaving=r.departure.lane>=0 && c.s.distance<=driveway_gate(r,c.s.length);
+        if(!leaving && (r.destination.lane<0 || r.destination.crossing.empty())) return inf;
+        const auto& d=leaving?r.departure:r.destination;
+        double remaining=(leaving?driveway_gate(r,c.s.length):r.sections.back().start)-c.s.distance;
+        if(remaining<0 || remaining>c.s.speed*c.s.speed/24+30) return inf;
+        const double path=std::min(leaving?r.sections.front().end:r.length-r.sections.back().start,
+                                   d.span+4+(leaving?c.s.length/2:0));
+        const double horizon=1.+(path+c.s.length*.5)/8.8;
+        prepare_merge_snapshot(snapshot);
+        auto conflict=[&](int key,double at) {
+            auto unsafe=[&](const Car* car,double pos) {
+                if(car==&c) return false;
+                double pad=(car->s.length+c.s.length)*.5+9;
+                if(pos-at>pad) return false;
+                double v=car->s.speed;
+                auto limit=key_speeds.find(key);
+                double cap=std::max(v,(limit==key_speeds.end()?speed:limit->second)*22/15);
+                double accel=std::min(horizon,(cap-v)/10);
+                double approach=v*accel+5*accel*accel+cap*(horizon-accel);
+                return at-pos<pad+approach;
+            };
+            auto occupied=lanes.find(key);
+            if(occupied!=lanes.end()) for(const auto& e:occupied->second)
+                if(unsafe(e.car,e.position)) return true;
+            auto parked=obstacle_lanes.find(key);
+            if(parked!=obstacle_lanes.end()) for(const auto& e:parked->second)
+                if(std::abs(e.position-at)<(e.car->s.length+c.s.length)*.5+9) return true;
+            auto incoming=snapshot.lanes.find(key);
+            if(incoming!=snapshot.lanes.end()) for(const auto& e:incoming->second.approaching)
+                if(unsafe(e.car,e.position)) return true;
+            for(double other:grants[key]) if(std::abs(at-other)<c.s.length+25) return true;
+            return false;
+        };
+        if(leaving && conflict(d.lane,d.station)) return remaining;
+        for(auto [key,at]:d.crossing) if(conflict(key,at)) return remaining;
+        if(remaining<2) {
+            grants[d.lane].push_back(d.station);
+            for(auto [key,at]:d.crossing) grants[key].push_back(at);
+        }
+        return inf;
+    }
     void tick(double dt) {
         trace.clear();trace_vehicles.clear();
         time+=dt;
@@ -1162,15 +1249,22 @@ public:
         }
         mark_phase(profile.arbitration_ms);
         std::unordered_map<int,double> travels;
+        CurbClaims driveway_grants;
         for(auto& i:intents) {
             auto& c=*i.car;
+            double curb_limit=driveway_limit(c,merge_snapshot,driveway_grants);
+            if(curb_limit<inf) {
+                i.decision.desired=std::min(i.decision.desired,std::sqrt(24*curb_limit));
+                c.s.desired=i.decision.desired;
+                c.reason="yielding at driveway";
+            }
             if(c.stop_at_end) {
                 i.decision.desired=std::min(i.decision.desired,
                     std::sqrt(48*std::max(0.0,route(c).length-c.s.distance)));
                 c.s.desired=i.decision.desired;
             }
             double delta=i.decision.desired-c.s.speed,limit=(delta>0?10:24)*dt;
-            i.next_speed=c.s.speed+clamp(delta,-limit,limit);i.travel=i.next_speed*dt;
+            i.next_speed=c.s.speed+clamp(delta,-limit,limit);i.travel=std::min(curb_limit,i.next_speed*dt);
             if(c.stop_at_end) i.travel=std::min(i.travel,route(c).length-c.s.distance);
             if(i.movement>=0 && !i.claimed && !i.decision.signal_entry)
                 i.travel=std::min(i.travel,std::max(0.0,gate(route(c).movements[i.movement])-c.s.length/2-c.s.distance));
@@ -1324,6 +1418,7 @@ public:
                 where.first!=stopped->second.key || std::abs(where.second-stopped->second.position)>1e-6) return false;
             candidate.s.speed=0;
         }
+        if(routes[s.route].curb_departure) candidate.s.speed=0;
         if(!key_speeds.empty()) candidate.s.speed=std::min(candidate.s.speed,cruise(candidate));
         for(auto& pair:cars) if(overlaps(candidate,*pair.second)) return false;
         for(auto& pair:obstacles) if(pair.first!=id && overlaps(candidate,*pair.second.car)) return false;
@@ -1693,7 +1788,16 @@ int nt_restore_lane_change(void* p,const NTLaneChange* state){return guarded([&]
 }
 
 extern "C" {
-int nt_route_terminal(void* p,int route,int flexible){return guarded([&]{auto& r=engine(p).routes.at(route);r.terminal_flexible=(flexible&1)!=0;r.start_flexible=(flexible&2)!=0;return 0;});}
+int nt_driveway(void* p,int route,int code,int key,double position,double span){return guarded([&]{
+    auto& r=engine(p).routes.at(route);
+    require(!r.sections.empty() && (code==4 || code==5 || code==8 || code==9) &&
+            key>=0 && position>=0 && std::isfinite(position) && span>0 && std::isfinite(span),"invalid driveway");
+    auto& d=code<8?r.departure:r.destination;
+    if(code%2) d.crossing.emplace_back(key,position);
+    else {d.lane=key; d.station=position; d.span=span;}
+    return 0;
+});}
+int nt_route_terminal(void* p,int route,int flexible){return guarded([&]{auto& r=engine(p).routes.at(route);r.terminal_flexible=(flexible&1)!=0;r.start_flexible=(flexible&2)!=0;r.curb_departure=(flexible&4)!=0;r.curb_arrival=(flexible&8)!=0;return 0;});}
 int nt_lane_change_state(void* p,int h,NTLaneChange* out){return guarded([&]{auto& c=engine(p).shared_car(h);require(out,"missing lane state");
     *out={h,c.s.route,c.lane_source,c.lane_target,c.lane_source_distance,c.lane_elapsed,c.lane_duration,c.lane_cooldown,0,0};return 0;});}
 }

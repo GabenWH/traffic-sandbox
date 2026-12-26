@@ -93,6 +93,7 @@
         return result;
     }
     int alternate(Car& c,size_t section,int target) {
+        if(route(c).curb_arrival || (route(c).curb_departure && section==0)) return -1;
         auto cache_key=std::make_tuple(c.s.route,int(section),target);
         auto cached=lane_alternatives.find(cache_key);if(cached!=lane_alternatives.end()) return cached->second;
         const auto original=route(c); // compile_path may grow routes
