@@ -30,6 +30,8 @@ struct Driveway {
 };
 struct Route {
     Driveway departure, destination;
+    struct Shift { int section, target; double station; };
+    std::vector<Shift> shifts;
     bool curb_departure=false, curb_arrival=false;
     bool terminal_flexible=false, start_flexible=false;
     bool private_lane_alternative=false;
@@ -606,6 +608,11 @@ public:
     }
     void driveway_shadow(Car& c, std::unordered_map<int,std::vector<Entry>>& additions) {
         auto& r=route(c);
+        for(const auto& change:r.shifts) {
+            const auto& part=r.sections[change.section];
+            if(c.s.distance>part.start && c.s.distance<part.end)
+                additions[change.target].push_back({&c,change.station+c.s.distance-part.start,-1});
+        }
         if(r.departure.lane>=0 && c.s.distance>driveway_gate(r,c.s.length) && c.s.distance<r.sections.front().end+c.s.length/2) {
             auto& d=r.departure;
             additions[d.lane].push_back({&c,d.station,-1});
@@ -662,7 +669,16 @@ public:
         Car* best=nullptr; double gap=inf;
         auto& ss=route(c).sections;
         auto first=std::lower_bound(ss.begin(),ss.end(),distance-c.s.length/2,[](auto& s,double d){return s.end<d;});
-        for(auto it=first;it!=ss.end();++it) {
+        // An adjacent car is not a longitudinal leader before the
+        // merge. During the sweep use its actual target-lane station.
+        auto stop=ss.end();
+        for(const auto& change:route(c).shifts) {
+            if(distance<ss[change.section].end) {
+                stop=ss.begin()+change.section+1;
+                break;
+            }
+        }
+        for(auto it=first;it<stop;++it) {
             auto& s=*it; if(s.start>distance+look) break;
             Car* local=nullptr; double local_gap=inf; int order=0;
             auto inspect=[&](const auto& entries,double longest) -> bool {
@@ -696,6 +712,12 @@ public:
             auto stopped=obstacle_lanes.find(s.key);
             if(stopped!=obstacle_lanes.end() && inspect(stopped->second,max_obstacle_length)) return {local,local_gap};
             if(local && local_gap<gap) {best=local;gap=local_gap;}
+        }
+        for(const auto& change:route(c).shifts) {
+            const auto& part=ss[change.section];
+            if(distance<=part.start || distance>=part.end) continue;
+            auto other=lane_leader(c,change.target,change.station+distance-part.start);
+            if(other.second<gap) {best=other.first;gap=other.second;}
         }
         if(c.lane_source>=0 && std::abs(distance-c.s.distance)<1e-6) {
             auto shadow=lane_leader(c,c.lane_source,c.lane_source_distance);
@@ -1033,6 +1055,27 @@ public:
     // Test moving and static occupants, approaches on upstream links,
     // and grants from this tick before committing the turn.
     using CurbClaims=std::unordered_map<int,std::vector<double>>;
+    // A route to an off-street entrance can have one or more early
+    // adjacent-lane transitions. Use the ordinary phantom gap decision,
+    // and retain both lane occupancies until each sweep is complete.
+    double shift_limit(Car& c, CurbClaims& grants, double dt) {
+        auto& r=route(c);
+        for(const auto& change:r.shifts) {
+            const auto& part=r.sections[change.section];
+            double remaining=part.start-c.s.distance;
+            if(remaining<0 || remaining>c.s.speed*c.s.speed/24+30) continue;
+            if(!lane_merge_choice(c,change.target,change.station-remaining).clear) return remaining;
+            for(auto [key,at]:{std::pair<int,double>{part.key,part.offset},
+                              {change.target,change.station}})
+                for(double reserved:grants[key])
+                    if(std::abs(at-reserved)<c.s.length+25) return remaining;
+            if(remaining<=(c.s.speed+10*dt)*dt) {
+                grants[part.key].push_back(part.offset);
+                grants[change.target].push_back(change.station);
+            }
+        }
+        return inf;
+    }
     double driveway_limit(Car& c, MergeSnapshot& snapshot, CurbClaims& grants) {
         const auto& r=route(c);
         const bool leaving=r.departure.lane>=0 && c.s.distance<=driveway_gate(r,c.s.length);
@@ -1253,10 +1296,12 @@ public:
         for(auto& i:intents) {
             auto& c=*i.car;
             double curb_limit=driveway_limit(c,merge_snapshot,driveway_grants);
+            double shift=shift_limit(c,driveway_grants,dt);
+            curb_limit=std::min(curb_limit,shift);
             if(curb_limit<inf) {
                 i.decision.desired=std::min(i.decision.desired,std::sqrt(24*curb_limit));
                 c.s.desired=i.decision.desired;
-                c.reason="yielding at driveway";
+                c.reason=shift<inf?"waiting for driveway lane":"yielding at driveway";
             }
             if(c.stop_at_end) {
                 i.decision.desired=std::min(i.decision.desired,
@@ -1788,6 +1833,14 @@ int nt_restore_lane_change(void* p,const NTLaneChange* state){return guarded([&]
 }
 
 extern "C" {
+int nt_access_shift(void* p,int route,int section,int key,double station){return guarded([&]{
+    auto& r=engine(p).routes.at(route);
+    require(section>0 && size_t(section)+1<r.sections.size() && key>=0 &&
+            station>=0 && std::isfinite(station) && r.sections[section].key!=key &&
+            r.sections[section+1].key==key,"invalid access shift");
+    r.shifts.push_back({section,key,station});
+    return 0;
+});}
 int nt_driveway(void* p,int route,int code,int key,double position,double span){return guarded([&]{
     auto& r=engine(p).routes.at(route);
     require(!r.sections.empty() && (code==4 || code==5 || code==8 || code==9) &&

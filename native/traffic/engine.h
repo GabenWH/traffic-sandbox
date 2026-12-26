@@ -51,6 +51,7 @@ struct NTProfile {
     uint64_t ticks, vehicle_visits;
     double preparation_ms, control_ms, decision_ms, arbitration_ms, movement_ms;
 };
+int nt_access_shift(void*, int, int, int, double);
 int nt_driveway(void*, int, int, int, double, double);
 int nt_route_terminal(void*, int, int);
 int nt_lane_change_state(void*, int, NTLaneChange*);

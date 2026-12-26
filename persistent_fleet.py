@@ -465,13 +465,26 @@ class PersistentFleet:
                     self.last_dispatch_status = 'inaccessible';return False
                 nearest = min(positions, key=lambda x:x[0][1])[1]
                 origins = [nearest_lane_position(lane,origin_point)[0] for lane in nearest.lanes]
+                if lot and lot.driveway:
+                    # An exact in-road origin is not a choice of parallel lanes.
+                    actual, offset = min(positions, key=lambda x:x[0][1])[0]
+                    if offset <= nearest.lane_width/2:
+                        origins = [actual]
             targets = accesses(destination)
             if roadside:
                 from truck_stops import loading_position
                 targets = [p for position in targets if (p := loading_position(position, v.length)) is not None]
             if not origins or not targets:
                 self.last_dispatch_status = 'inaccessible';return False
-            if self.routing is not None:
+            direct = None
+            if lot and lot.driveway and not roadside:
+                from street_access import approach_route
+                road = next((r for r in self.transit.city.roads if r.id == targets[0].lane.road_id), None)
+                if road is not None:
+                    direct = approach_route(road, origins, targets)
+            if direct is not None:
+                self.routes[key] = direct
+            elif self.routing is not None:
                 from commute_routing import PENDING
                 route=self.routing.get_route(v.id,v.site,destination,origins,targets,
                     day=int(self.transit.time//86400),blocking=not self.background)

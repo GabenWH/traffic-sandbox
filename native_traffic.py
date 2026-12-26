@@ -125,6 +125,7 @@ def _library():
         'nt_create': (C.c_void_p, [C.c_double]), 'nt_destroy': (None, [C.c_void_p]),
         'nt_network': (C.c_int, [C.c_void_p, C.POINTER(_Connection), C.c_int, C.POINTER(C.c_ubyte), C.POINTER(C.c_ubyte)]),
         'nt_route': (C.c_int, [C.c_void_p, C.POINTER(_Point), C.c_int, C.POINTER(_Section), C.c_int, C.POINTER(_Movement), C.c_int]),
+        'nt_access_shift': (C.c_int,[C.c_void_p,C.c_int,C.c_int,C.c_int,C.c_double]),
         'nt_driveway': (C.c_int,[C.c_void_p,C.c_int,C.c_int,C.c_int,C.c_double,C.c_double]),
         'nt_route_release': (C.c_int, [C.c_void_p,C.c_int]),
         'nt_pedestrian_lane_release': (C.c_int, [C.c_void_p,C.c_int]),
@@ -312,6 +313,11 @@ class NativeTrafficEngine:
         flags = (int(bool(route_edges and route_edges[-1].kind == 'route_endpoint'))
                  | (int(bool(route_edges and route_edges[0].kind == 'route_endpoint')) << 1))
         nodes = getattr(getattr(car, 'route', None), 'nodes', ())
+        shifts = tuple(
+            (i, self._key(('lane', node[1])), node[2])
+            for i, node in enumerate(nodes)
+            if isinstance(node, tuple) and node[:1] == ('access_shift',)
+        )
         driveways=[]
         for index,flag in ((0,4),(-1,8)):
             if nodes and isinstance(nodes[index],tuple) and nodes[index][:1]==('driveway',):
@@ -322,11 +328,13 @@ class NativeTrafficEngine:
                     driveways.append((flag+1,self._key(('lane',other)),at,span))
         # Compact value keys deduplicate separately materialized paths without
         # keeping their Python object graphs alive.
-        signature = (point_signature, bytes(sections), bytes(movements), flags, tuple(driveways))
+        signature = (point_signature, bytes(sections), bytes(movements), flags, tuple(driveways), shifts)
         route = self._routes.get(signature)
         if route is None:
             route = self._call('nt_route', points, len(car.points), sections, len(sections), movements, len(movements))
             self._call('nt_route_terminal', route, flags)
+            for section,key,at in shifts:
+                self._call('nt_access_shift',route,section,key,at)
             for code,key,at,span in driveways:
                 self._call('nt_driveway',route,code,key,at,span)
             self._routes[signature] = route
