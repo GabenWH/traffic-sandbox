@@ -589,6 +589,18 @@ class PersistentFleet:
         if route is None:
             self.last_dispatch_status = 'inaccessible'
             return False
+        from street_access import attach_driveway
+        for sid,leaving,skip in ((v.site,True,origin_point is not None or stopped is not None),
+                                 (destination,False,roadside)):
+            parking=self.sites[sid].get("parking_lot")
+            if skip or not parking or parking.curbside or not parking.driveway:
+                continue
+            access=self.sites[sid]['road_position']
+            road=next(r for r in self.transit.city.roads if r.id==access.lane.road_id)
+            route=attach_driveway(route,road,parking,leaving)
+            if route is None:
+                self.last_dispatch_status='inaccessible'
+                return False
         if departure or arrival:
             from pathfinding import Path
             from mobility import vehicle_link_points
@@ -644,14 +656,19 @@ class PersistentFleet:
     def _track_trip(self,vehicle,route,*,saved=None):
         from commute_routing import link_key,link_points
         boundaries=[];distance=0.;last=None
-        for link in route.edges:
+        for i,link in enumerate(route.edges):
             points=link_points(link)
             if not points:continue
             length=polyline_length(points)+(dist(last,points[0]) if last is not None else 0.)
             distance+=length;last=points[-1]
             if length<=1e-8:continue
             full=polyline_length(link.value.lane.points) if isinstance(link.value,LaneTraversal) else length
-            boundaries.append((distance,link_key(link),full/length))
+            node=route.nodes[0 if i==0 else -1] if route.nodes and i in (0,len(route.edges)-1) else None
+            if isinstance(node,tuple) and node[:1]==("driveway",):
+                # Do not learn a whole road speed from a slow parking maneuver.
+                boundaries.append((distance,"driveway:"+node[1],1.))
+            else:
+                boundaries.append((distance,link_key(link),full/length))
         revision=getattr(vehicle._actor,'_route_ruler_revision',0)
         state=dict(segments=boundaries,cursor=0,entered=self.transit.time,
                    previous_time=self.transit.time,previous_distance=0.,route_revision=revision,

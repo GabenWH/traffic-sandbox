@@ -97,3 +97,68 @@ def frontage(road, lot):
             continue
         result.append(Frontage(p, left, crossed))
     return tuple(result)
+
+
+def attach_driveway(path, road, lot, departing):
+    """Replace only the last few feet on a partial lane by a tangent turn.
+
+    The off-street endpoint is the authored lot entrance. Parking-space
+    allocation inside the lot remains a discrete fleet operation.
+    """
+    from mobility import LaneTraversal, MobilityLink
+    from models import cubic_bezier_points, slice_polyline
+    from pathfinding import Path
+
+    i = 0 if departing else -1
+    if not path.edges or path.edges[i].kind != "lane":
+        return None
+    part = path.edges[i].value
+    lane = getattr(part, "lane", part)
+    access = next(
+        (f for f in frontage(road, lot) if f.address.lane.id == lane.id), None
+    )
+    if not access:
+        return None
+    length = polyline_length(part.points)
+    entrance = tuple(lot.driveway[-2])
+    mouth = lot.driveway[-1]
+    offset = dist(access.address.point, entrance)
+    if length < 1e-4 or offset < 1e-4:
+        return None
+    span = min(length * 0.4, 12.0, offset * 0.65)
+    sign = 1 if departing else -1
+    mid = lane_position_at_distance(lane, access.address.distance + sign * span)
+    vec = tangent(mid)
+    start = tuple(mid.point[k] - sign * span * 0.55 * vec[k] for k in (0, 1))
+    unit = tuple((mouth[k] - entrance[k]) / dist(mouth, entrance) for k in (0, 1))
+    near = tuple(entrance[k] + unit[k] * min(offset * 0.5, 12.0) for k in (0, 1))
+    arc = [entrance, *cubic_bezier_points(entrance, near, start, mid.point, steps=24)]
+    if not departing:
+        arc.reverse()
+    points = slice_polyline(
+        part.points, span if departing else 0, length if departing else length - span
+    )
+    points[0 if departing else -1] = mid.point
+    nodes = list(path.nodes)
+    edges = list(path.edges)
+    edges[i] = MobilityLink("lane", LaneTraversal(lane, points))
+    movement = MobilityLink("lane", LaneTraversal(lane, arc))
+    # Crossings are stored as actual lane IDs and longitudinal stations.
+    # The exit must also reserve its receiving stream before moving.
+    # Distance from the turn start to the pavement edge. Preserve a
+    # straight off-street section on long driveways. Reserve the pavement
+    # only while the body is entering or leaving the road.
+    ordered = arc[::-1] if departing else arc
+    station = 0.0
+    for a, b in zip(ordered, ordered[1:]):
+        station += dist(a, b)
+        if road.distance_to(b) >= road.width / 2 + 1:
+            break
+    node = ("driveway", lot.id, lane.id, mid.distance, access.crossed, station)
+    if departing:
+        nodes.insert(0, node)
+        edges.insert(0, movement)
+    else:
+        nodes.append(node)
+        edges.append(movement)
+    return Path(tuple(nodes), tuple(edges), path.cost + polyline_length(arc) - span)

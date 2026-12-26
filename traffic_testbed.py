@@ -896,14 +896,17 @@ def _route_occupancy_segments(
 ) -> tuple[tuple[float, float, tuple[object, ...], float], ...]:
     distance_along = 0.0
     result: list[tuple[float, float, tuple[object, ...], float]] = []
-    for link in route.edges:
+    for i,link in enumerate(route.edges):
         points = vehicle_link_points(link)
         length = polyline_length(list(points)) if len(points) >= 2 else 0.0
         if length <= 0:
             continue
         key: tuple[object, ...]
         offset = 0.0
-        if link.kind == "lane" and isinstance(link.value, Lane):
+        node = route.nodes[0 if i==0 else -1] if route.nodes and i in (0,len(route.edges)-1) else None
+        if isinstance(node,tuple) and node[:1]==('driveway',):
+            key = ('driveway',node[1])
+        elif link.kind == "lane" and isinstance(link.value, Lane):
             key = ("lane", link.value.id)
         elif link.kind == "lane" and isinstance(link.value, LaneTraversal):
             key = ("lane", link.value.lane.id)
