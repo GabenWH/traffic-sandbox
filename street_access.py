@@ -162,3 +162,97 @@ def attach_driveway(path, road, lot, departing):
         nodes.append(node)
         edges.append(movement)
     return Path(tuple(nodes), tuple(edges), path.cost + polyline_length(arc) - span)
+
+
+def approach_route(road, origins, targets):
+    """Construct an early lane change between addresses on the same road.
+
+    Use the normal router for a missed entrance, insufficient approach
+    distance, restricted lanes or nonparallel geometry. Every change is
+    separately gated by the native merge policy. Never cross the centreline.
+    """
+    if not permitted(road):
+        return None
+    options = []
+    for origin in origins:
+        for target in targets:
+            first, last = origin.lane, target.lane
+            if first.road_id != road.id or last.road_id != road.id:
+                continue
+            if first.direction != last.direction or first.id == last.id:
+                continue
+            direction = 1 if last.lane_index > first.lane_index else -1
+            lanes = sorted(
+                (
+                    lane
+                    for lane in road.lanes
+                    if lane.direction == first.direction
+                    and min(first.lane_index, last.lane_index)
+                    <= lane.lane_index
+                    <= max(first.lane_index, last.lane_index)
+                ),
+                key=lambda lane: lane.lane_index * direction,
+            )
+            if any(lane.right_only for lane in lanes[:-1]):
+                continue
+            course = _approach(road, origin, target, lanes)
+            if course is not None:
+                options.append(course)
+    return min(options, key=lambda r: r.cost, default=None)
+
+
+def _approach(road, origin, target, lanes):
+    from mobility import LaneTraversal, MobilityLink
+    from models import slice_polyline
+    from pathfinding import Path
+
+    # Keep an approach both before and after each three-second transition.
+    speed = max(25.0, road.speed_limit_mph or 25.0) * 22 / 15
+    run = max(110.0, speed * 3)
+    lead = max(100.0, speed * 3)
+    edges, nodes = [], [("address_start", origin.lane.id)]
+    at = origin.distance
+
+    def add(lane, points, end):
+        edges.append(MobilityLink("lane", LaneTraversal(lane, points)))
+        nodes.append(end)
+
+    for src, dst in zip(lanes, lanes[1:]):
+        begin = at + lead
+        if begin + run > polyline_length(src.points):
+            return None
+        start = lane_position_at_distance(src, begin)
+        finish = lane_position_at_distance(src, begin + run)
+        onto, _ = nearest_lane_position(dst, start.point)
+        end, _ = nearest_lane_position(dst, finish.point)
+        if abs(end.distance - onto.distance - run) > 0.5:
+            return None
+        points = []
+        for index in range(33):
+            t = index / 32
+            p = lane_position_at_distance(src, begin + t * run)
+            q = lane_position_at_distance(
+                dst, onto.distance + (end.distance - onto.distance) * t
+            )
+            if abs(dist(p.point, q.point) - road.lane_width) > 0.25:
+                return None
+            blend = t * t * (3 - 2 * t)
+            points.append(tuple(a + blend * (b - a) for a, b in zip(p.point, q.point)))
+        points[0], points[-1] = start.point, end.point
+        add(
+            src,
+            slice_polyline(src.points, at, begin),
+            ("access_shift", dst.id, onto.distance),
+        )
+        add(src, points, ("access_aligned", dst.id))
+        at = end.distance
+    if target.distance - at < lead + 12:
+        return None
+    add(
+        target.lane,
+        slice_polyline(target.lane.points, at, target.distance),
+        ("address_end", target.lane.id),
+    )
+    return Path(
+        tuple(nodes), tuple(edges), sum(polyline_length(e.value.points) for e in edges)
+    )
