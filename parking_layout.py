@@ -2,6 +2,7 @@
 from collections import defaultdict
 from math import atan2, ceil, cos, dist, floor, hypot, pi, sin
 
+from street_access import permitted, frontage
 from building_footprints import distance_to_ring, open_ring
 from parking import ParkingLot, ParkingSpace, bounds, oriented_rectangle, polygons_overlap
 
@@ -92,7 +93,7 @@ class _RoadIndex:
         self.cells=defaultdict(set);self.segments=[]
         self.flat={r.id:all(abs(z)<=1 for z in r.elevations) for r in city.roads}
         for road in city.roads:
-            if not road.lanes:continue
+            if not permitted(road):continue
             for a,b in zip(road.centerline,road.centerline[1:]):
                 if a==b:continue
                 index=len(self.segments);self.segments.append((road,a,b))
@@ -121,7 +122,7 @@ def _near_roads(city, point, road_index=None, reach=600):
     if road_index is not None:return road_index.near(point,reach)
     choices = []
     for road in city.roads:
-        if not road.lanes:
+        if not permitted(road):
             continue
         segments = [(dist(point, _projection(point,a,b)), a, b)
                     for a,b in zip(road.centerline,road.centerline[1:]) if a != b
@@ -342,19 +343,22 @@ def _share_nearby_parking(city, created):
 
 def parking_access(city, lot, roads_by_id=None):
     """Resolve a driveway mouth after road edits, without moving the lot."""
-    from mobility import nearest_lane_position
-    if not lot.driveway:
+    if len(lot.driveway)<2:
         return None
-    mouth = lot.driveway[-1]
-    roads_by_id=roads_by_id if roads_by_id is not None else {r.id:r for r in city.roads}
-    authored=roads_by_id.get(lot.road_id)
-    def positions(roads):
-        choices=[(nearest_lane_position(lane,mouth),road) for road in roads for lane in road.lanes]
-        return [(position,road) for (position,distance),road in choices
-                if distance<=road.width/2+2 and abs(road.elevation_at(position.point))<=1]
-    candidates=positions([authored]) if authored else []
-    if not candidates:candidates=positions(city.roads)
-    if not candidates:
-        return None
-    position, road = min(candidates, key=lambda item:dist(item[0].point,mouth))
-    return position
+    roads = roads_by_id if roads_by_id is not None else {r.id:r for r in city.roads}
+    authored = roads.get(lot.road_id)
+    # Old maps can reference a retired road after a split. Do not cross
+    # over to an adjacent carriageway when an authored road rejects access.
+    mouth=lot.driveway[-1]
+    if authored and authored.distance_to(mouth)<=authored.width/2+2:
+        candidates=[authored]
+    else:
+        # Splitting a road retains the old ID only on its first half.
+        # Rebind solely to an unambiguous segment through the saved mouth.
+        candidates=[r for r in roads.values() if r.distance_to(mouth)<1e-5
+                    and abs(r.elevation_at(mouth)-getattr(lot,"elevation",0))<=1]
+        if len(candidates)!=1:
+            return None
+    approaches = [f for road in candidates for f in frontage(road,lot)]
+    best = min(approaches, key=lambda f:dist(f.address.point,lot.driveway[-2]), default=None)
+    return best.address if best else None

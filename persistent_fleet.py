@@ -451,6 +451,12 @@ class PersistentFleet:
                 road = next((r for r in self.transit.city.roads if r.id == authored.lane.road_id), None)
                 if road is None:
                     return []
+                from street_access import frontage, permitted
+                parking = self.sites[site].get('parking_lot')
+                if parking is not None and parking.driveway:
+                    return [f.address for f in frontage(road,parking)]
+                if not permitted(road):
+                    return []
                 return [nearest_lane_position(lane, authored.point)[0] for lane in road.lanes]
             origins = [stopped] if stopped is not None else accesses(v.site)
             if origin_point is not None and stopped is None:

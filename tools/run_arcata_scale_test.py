@@ -480,6 +480,7 @@ def add_piece(
             cleaned.append(point)
     if len(cleaned) < 2:
         return
+    from street_access import osm_driveway_access
     forward, reverse = road_lanes(tags)
     road_id = "osm-way:{}:{}|{}|{}".format(
         way_id, piece_index,
@@ -493,6 +494,7 @@ def add_piece(
         centerline=[to_feet((point.lon, point.lat)) for point in cleaned],
         forward_lane_count=forward, reverse_lane_count=reverse,
         speed_limit_mph=posted_speed_mph(tags),
+        driveway_access=osm_driveway_access(tags),
     )
     roads.append(road)
     for point in (cleaned[0], cleaned[-1]):
