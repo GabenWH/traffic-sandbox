@@ -43,6 +43,10 @@ CREATE TABLE map_road (
     holder_kind TEXT GENERATED ALWAYS AS ('road') VIRTUAL,
     FOREIGN KEY(holder_kind,id) REFERENCES map_buildable(holder_kind,holder_id)
 ) STRICT;
+CREATE TABLE map_driveway_access (
+    road_id TEXT PRIMARY KEY REFERENCES map_road(id),
+    policy TEXT NOT NULL CHECK(policy IN ('right','none'))
+) STRICT;
 CREATE TABLE map_lane (
     road_id TEXT NOT NULL REFERENCES map_road(id), ordinal INTEGER NOT NULL CHECK(ordinal>=0),
     direction TEXT NOT NULL CHECK(direction IN ('forward','reverse')), lane_index INTEGER NOT NULL CHECK(lane_index>=0),

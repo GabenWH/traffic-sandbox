@@ -239,6 +239,7 @@ class CityMap:
         speed_limit_mph: float | None = None,
         pedestrian_sides: tuple[str, ...] | None = None,
         pedestrian_offset: float = 3.0,
+        driveway_access: str = "both",
         buildable_id: str | None = None,
         lane_metadata: list[dict[str, object]] | None = None,
         create_intersections: bool = True,
@@ -267,6 +268,7 @@ class CityMap:
             speed_limit_mph=speed_limit_mph,
             pedestrian_sides=pedestrian_sides,
             pedestrian_offset=pedestrian_offset,
+            driveway_access=driveway_access,
             buildable_id=buildable_id,
         )
         road.rebuild_lanes(lane_metadata)

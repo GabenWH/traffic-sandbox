@@ -186,7 +186,7 @@ class BackgroundRoutes:
         self.sync();snapshot=self._snapshot
         if not origins or not targets:return None
         origins=snapshot.endpoints(origins);targets=snapshot.endpoints(targets)
-        signature=lambda rows:tuple((e.lane,e.distance) for e in rows)
+        signature=lambda rows:tuple((e.lane,round(e.distance,9)) for e in rows)
         key=(vehicle,source,destination,signature(origins),signature(targets),day,snapshot.revision)
         if key in self._ready:
             self._ready.move_to_end(key);return self._ready[key]
