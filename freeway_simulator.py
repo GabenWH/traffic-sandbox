@@ -18,11 +18,16 @@ def parse_args(argv=None):
     world = parser.add_mutually_exclusive_group()
     world.add_argument('--open-map', type=Path, metavar='PATH',
                        help='Open a saved SQLite or JSON map at startup')
-    world.add_argument('--scenario', choices=('arcata', 'owned', 'nyc-parcels'),
-                       help='Open an Arcata or owned-car workday, or the NYC visual gallery')
+    world.add_argument('--scenario', choices=('arcata', 'owned', 'nyc-parcels', 'humboldt'),
+                       help='Open an Arcata or owned-car workday, or a NYC or Humboldt visual map')
     parser.add_argument('--households', type=int, metavar='N',
                         help='Number of households in a generated scenario (default: 16000)')
+    parser.add_argument('--capture-humboldt', type=Path, help='Save regional map views offscreen and exit')
     options = parser.parse_args(argv)
+    if options.scenario == 'humboldt' and (options.households is not None or options.viewer == 'tk' or options.inspect_sql):
+        parser.error('humboldt opens the regional Panda3D map')
+    if options.capture_humboldt and options.scenario != 'humboldt':
+        parser.error('--capture-humboldt requires --scenario humboldt')
     if options.scenario == 'nyc-parcels' and (options.households is not None or options.viewer == 'tk' or options.inspect_sql):
         parser.error('nyc-parcels opens a static Panda3D gallery and uses its saved survey')
     if options.households is not None and (not options.scenario or options.households < 1):
@@ -68,6 +73,9 @@ def install_scenario(game, scenario, households):
 
 def main(argv=None):
     options = parse_args(argv)
+    if options.scenario == 'humboldt':
+        from humboldt_preview import main as open_humboldt
+        return open_humboldt(capture=options.capture_humboldt)
     if options.scenario == 'nyc-parcels':
         from nyc_city_preview import main as open_nyc
         return open_nyc()
