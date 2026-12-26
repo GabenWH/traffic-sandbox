@@ -18,6 +18,12 @@ python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 ```
 
+Explore [Humboldt Bay and Cal Poly Humboldt](docs/HUMBOLDT.md) with
+`.venv/bin/python freeway_simulator.py --scenario humboldt`. Press **9** for
+the regional map, click a neighborhood or use **1–8** and **0** to jump to
+a landmark. **B** compares the mapped bike facilities with a Sunset Avenue
+proposal. This visual scenario runs independently of the Arcata workday.
+
 Open the SQL-backed New York City visual map with `python3 nyc_city_preview.py` or
 `python3 freeway_simulator.py --scenario nyc-parcels`. It includes five neighborhood
 views, the East River waterfront and mapped subway entrances. See the
