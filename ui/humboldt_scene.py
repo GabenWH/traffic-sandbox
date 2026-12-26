@@ -2,6 +2,7 @@
 
 import itertools
 from dataclasses import replace
+from enum import IntEnum
 from functools import lru_cache
 from math import atan2, ceil, cos, floor, pi, sin
 from random import Random
@@ -20,16 +21,24 @@ from ui.nyc_buildings import build_fitted, fit_building
 from ui.nyc_visuals import WATER_COLOR, clip_triangle
 from ui.scene_buffers import GeometryBuffer, box_quads
 
-GRASS = "#9fbd79"
-PAVING = "#ded6bd"
-ASPHALT = "#515962"
-PAINT = "#fffbdf"
-CYCLE = "#389f85"
-LAWNS = ("#92b970", "#a5c682", "#8fb575", "#99c17b", "#b2c989")
-LEAVES = ("#498659", "#528e50", "#668f43", "#729c48", "#49826a", "#497e42")
+GRASS = "#98aa84"
+PAVING = "#ccc7b9"
+ASPHALT = "#878480"
+PAINT = "#fff9eb"
+CYCLE = "#459d85"
+STUDY = "#f49543"
+LAWNS = ("#899d77", "#9fae8a", "#859c7d", "#8aa17f", "#acb691")
+LEAVES = ("#47765a", "#53794f", "#697e4d", "#778d58", "#487666", "#486947")
 PAINTS = ("#b85442", "#e4a744", "#4189a1", "#e5e5d8", "#405978", "#b1bbc0", "#669981")
 ROOFS = ("#765e54", "#6a7372", "#986455", "#506471", "#886756", "#7d817e")
 HOUSES = ("#e9d4ac", "#a3bab2", "#ede1c6", "#d7a982", "#90aebd", "#c6ceae")
+
+
+class SurfaceFinish(IntEnum):
+    PLAIN = 0
+    LOCAL = 1
+    HIGHWAY = 2
+    MARKING = 3
 
 
 def tint(color, factor):
@@ -219,6 +228,27 @@ class District:
         self.detail = min(700, radius * 0.78)
         self.flat = False
         self.trees = []
+        # Ranges refer to existing triangles, never extra coplanar decals.
+        self.material_ranges = []
+        self.freeways = []
+
+    def mark(self, start, material: SurfaceFinish):
+        if not self.plain and len(self.buf.triangles) > start:
+            self.material_ranges.append((start // 3, len(self.buf.triangles) // 3, material))
+
+    def materials(self, vertices):
+        """Return one material per triangle. Preserve the original merged road mesh."""
+        result = np.zeros(len(vertices) // 3, dtype=np.uint8)
+        for first, last, material in self.material_ranges:
+            result[first:last] = material
+        if self.freeways:
+            # A single intersection union can contain both local and motorway lanes.
+            # Classify its faces by their center, independently of lifted bridges.
+            deck = np.flatnonzero(result == SurfaceFinish.LOCAL)
+            centers = vertices.reshape(-1, 3, 7)[deck, :, :2].mean(axis=1)
+            high = sh.contains_xy(sh.union_all(self.freeways), centers[:, 0], centers[:, 1])
+            result[deck[high]] = SurfaceFinish.HIGHWAY
+        return result
 
     def terrain(self):
         west, south, east, north = self.bounds.bounds
@@ -237,7 +267,7 @@ class District:
         if self.bounds.intersects(box(-540, 3700, -200, 4280)):
             field = box(-494, 3760, -262, 4220)
             self.surface(field.buffer(38), "#b67f5a", 0.09)
-            self.surface(field, "#529659", 0.12)
+            self.surface(field, "#5f8d6b", 0.12)
             for y in range(3790, 4210, 30):
                 self.surface(box(-490, y, -266, y + 1.7), PAINT, 0.17)
         self.buf.faces(
@@ -273,7 +303,7 @@ class District:
         ):
             return
         self.plants.add(key)
-        self.surface(Point(x + 4, y + 2).buffer(11 if tall else 8, quad_segs=3), "#759659", 0.18)
+        self.surface(Point(x + 4, y + 2).buffer(11 if tall else 8, quad_segs=3), "#70845f", 0.18)
         variant = rng.randrange(6)
         self.trees.append((tall, variant, x, y, self.z(x, y)))
 
@@ -305,7 +335,9 @@ class District:
         shadow = sh.affinity.translate(path, rise * 0.52, -rise * 0.36).buffer(extent)
         self.surface(shadow.intersection(water()), "#367586", 0.14)
         strip(0, 0.52, 2 * extent + 6, "#626966")
+        begin = len(self.buf.triangles)
         strip(0, 0.7, 2 * extent, ASPHALT)
+        self.mark(begin, SurfaceFinish.HIGHWAY)
         for side in (1, -1):
             for part in sh.get_parts(path.offset_curve(side * (extent + 2))):
                 rail = [(x, y, deck(x, y)) for x, y in part.segmentize(9).coords]
@@ -348,6 +380,7 @@ class District:
         )
 
         def stripe(offset, color, size, dash=()):
+            paint_start = len(self.buf.triangles)
             shape = line.offset_curve(offset)
             for part in sh.get_parts(shape):
                 if part.length:
@@ -358,11 +391,15 @@ class District:
                         dash,
                     )
 
+            # Leave the proposed alignment legible as a study overlay.
+            if color != STUDY:
+                self.mark(paint_start, SurfaceFinish.MARKING)
+
         lane_width = road["width"]
         divider = (road["f"] - road["r"]) * lane_width * 0.5
         if major and min(road["f"], road["r"]):
             for d in (-0.48, 0.48):
-                stripe(divider + d, "#f3c868", 0.43)
+                stripe(divider + d, "#eec671", 0.43)
         for lane in range(1, road["f"] + road["r"]):
             if lane != road["f"] or not min(road["f"], road["r"]):
                 stripe((lane - (road["f"] + road["r"]) / 2) * lane_width, PAINT, 0.45, (9, 16))
@@ -371,10 +408,11 @@ class District:
         if major or has_bike or proposed:
             for side in (-1, 1):
                 if has_bike or proposed:
-                    stripe((width - 2.8) * side, "#f49543" if proposed else CYCLE, 4.45)
+                    stripe((width - 2.8) * side, STUDY if proposed else CYCLE, 4.45)
                     stripe((width - 5.25) * side, PAINT, 0.48)
                 else:
                     stripe((width - 1.2) * side, PAINT, 0.48)
+        paint_start = len(self.buf.triangles)
         if (
             (major or -25900 < path.centroid.x < -22800)
             and road["kind"] != "motorway"
@@ -393,6 +431,7 @@ class District:
                         for p in (path.interpolate(dist - 4), path.interpolate(dist + 4))
                     ]
                     self.buf.stroke([(x, y, self.z(x, y) + 0.93) for x, y in mark], PAINT, 1.85)
+        self.mark(paint_start, SurfaceFinish.MARKING)
         if road["kind"] != "service":
             for distance in np.arange(rng.uniform(36, 65), path.length - 30, rng.uniform(72, 142)):
                 a, b = path.interpolate(distance - 1), path.interpolate(distance + 1)
@@ -469,13 +508,13 @@ class District:
             wall = (
                 "#f0d9aa"
                 if name == "Founders Hall"
-                else "#b97056"
+                else "#b1715c"
                 if campus
                 else rng.choice(HOUSES)
                 if home
                 else fit.style.wall
             )
-            fit = replace(fit, style=replace(fit.style, roof=roof, wall=wall, glass="#345669"))
+            fit = replace(fit, style=replace(fit.style, roof=roof, wall=wall, glass="#354e5b"))
             if carson:
                 fit = replace(
                     fit, style=replace(fit.style, wall="#92a37e", trim="#f8e3b5", roof="#47594c")
@@ -501,9 +540,9 @@ class District:
                             shrub(self.buf, p.x, p.y, self.z(p.x, p.y), 3, rng.choice(LEAVES))
         if detail:
             self.surface(
-                sh.affinity.translate(poly, height * 0.54, -height * 0.31), "#78945c", 0.16
+                sh.affinity.translate(poly, height * 0.54, -height * 0.31), "#667859", 0.16
             )
-            self.surface(poly.buffer(2.3), "#677962", 0.17)
+            self.surface(poly.buffer(2.3), "#586657", 0.17)
         ground = [self.z(x, y) for x, y in poly.exterior.coords]
         base = max(ground) + 0.5
         if max(ground) - min(ground) > 0.25:
@@ -580,6 +619,8 @@ class District:
                 ):
                     sidewalk.append(geometry.buffer(width + 8, quad_segs=4))
                 deck.append(geometry.buffer(width, quad_segs=6))
+                if road["kind"] in ("motorway", "motorway_link", "trunk", "trunk_link"):
+                    self.freeways.append(deck[-1])
             segments.append((road, geometry, width))
         islands = []
         for j in self.region.raw["junctions"]:
@@ -611,14 +652,16 @@ class District:
         )
         sh.prepare(self.blocked)
         if not self.plain:
-            self.surface(walk, "#c2c3a0", 0.27)
+            self.surface(walk, "#b2b3a0", 0.27)
             self.surface(walk.buffer(-1.1), PAVING, 0.32)
             self.surface(asphalt.buffer(2.4), "#7c8583", 0.39)
-            self.surface(asphalt.buffer(1.65), "#e9e1c8", 0.47)
+            self.surface(asphalt.buffer(1.65), "#e0d9c7", 0.47)
+        begin = len(self.buf.triangles)
         self.surface(asphalt, ASPHALT, 0.52)
+        self.mark(begin, SurfaceFinish.LOCAL)
         for island in islands:
             self.surface(island.buffer(2), PAVING, 0.96)
-            self.surface(island, "#78a657", 1.02)
+            self.surface(island, "#789064", 1.02)
             for a in np.arange(0, 2 * pi, pi / 4):
                 p = island.boundary.interpolate(a / (2 * pi), normalized=True)
                 x, y = (p.x + island.centroid.x) * 0.5, (p.y + island.centroid.y) * 0.5

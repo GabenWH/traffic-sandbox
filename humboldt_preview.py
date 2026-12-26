@@ -14,14 +14,18 @@ from panda3d.core import (
     GeomVertexData,
     GeomVertexFormat,
     OrthographicLens,
+    RenderState,
+    SamplerState,
     TextNode,
+    Texture,
+    TextureAttrib,
     loadPrcFileData,
 )
 
 from color_palette import panda_rgba
-from ui.humboldt import Region, unproject
+from ui.humboldt import ASSETS, Region, unproject
 from ui.humboldt_places import PLACES
-from ui.humboldt_scene import GRASS, District, overview
+from ui.humboldt_scene import GRASS, District, SurfaceFinish, overview
 
 VIEWS = {
     "campus": ("Cal Poly Humboldt", (-1050, 4090), 1210, 52, -26),
@@ -40,24 +44,70 @@ VIEWS = {
         90,
     ),
     "bridge": ("Humboldt Bay   /   Samoa Bridge", (-22435, -20205), 515, 21, -31),
+    "surface": ("McKinleyville   /   Manzanita Street", (-6644, 26470), 132, 32, 62),
+    "crosswalk": ("Northtown   /   16th and H", (-2736, 3210), 145, 38, 13),
 }
 
 
-def upload(vertices):
-    data = GeomVertexData("Humboldt", GeomVertexFormat.getV3c4(), Geom.UHStatic)
+def road_textures(loader):
+    textures = {}
+    for i, name in (
+        (SurfaceFinish.LOCAL, "asphalt"),
+        (SurfaceFinish.HIGHWAY, "highway"),
+        (SurfaceFinish.MARKING, "paint"),
+    ):
+        tex = loader.loadTexture(str(ASSETS / f"{name}.png"))
+        tex.setWrapU(Texture.WMRepeat)
+        tex.setWrapV(Texture.WMRepeat)
+        tex.setMinfilter(SamplerState.FTLinearMipmapLinear)
+        tex.setMagfilter(SamplerState.FTLinear)
+        tex.setAnisotropicDegree(4)
+        textures[i] = tex
+    return textures
+
+
+def upload(vertices, materials=None, textures=None):
+    node = GeomNode("Humboldt")
+    if materials is None:
+        batch(node, vertices, 0, None)
+    else:
+        faces = vertices.reshape(-1, 3, 7)
+        for kind in SurfaceFinish:
+            group = faces[materials == kind].reshape(-1, 7)
+            if len(group):
+                batch(node, group, kind, textures.get(kind))
+    return node
+
+
+def batch(node, vertices, kind, texture):
+    fmt = GeomVertexFormat.getV3c4t2() if texture else GeomVertexFormat.getV3c4()
+    data = GeomVertexData("Humboldt", fmt, Geom.UHStatic)
     data.setNumRows(len(vertices))
-    packed = np.empty((len(vertices), 4), np.float32)
+    packed = np.empty((len(vertices), 6 if texture else 4), np.float32)
+    if texture:
+        # Feet in the Arcata frame keep aggregate fixed across pans and rebuilds.
+        scale = 43.0 if kind == SurfaceFinish.MARKING else 192.0
+        # Skew both axes slightly so a straight block doesn't repeat every tile.
+        x, y = vertices[:, 0], vertices[:, 1]
+        packed[:, 4] = (x + 0.113 * y) / scale
+        packed[:, 5] = (y - 0.113 * x) / scale
+        if kind == SurfaceFinish.HIGHWAY:
+            vertices[:, 3:6] = (0.46, 0.46, 0.455)
+        if kind in (SurfaceFinish.LOCAL, SurfaceFinish.HIGHWAY):
+            age = np.sin(x * 0.019 + y * 0.011) * np.cos(y * 0.024 - x * 0.009)
+            vertices[:, 3:6] += age[:, None] * np.array([0.034, 0.028, 0.019], np.float32)
     packed[:, :3] = vertices[:, :3]
-    packed.view("uint8")[:, 12:] = np.rint(vertices[:, 3:] * 255).clip(0, 255).astype("uint8")
+    packed.view("uint8")[:, 12:16] = np.rint(vertices[:, 3:] * 255).clip(0, 255).astype("uint8")
     memoryview(data.modifyArray(0)).cast("B")[:] = packed.tobytes()
     prim = GeomTriangles(Geom.UHStatic)
     prim.setIndexType(Geom.NTUint32)
     prim.addConsecutiveVertices(0, len(vertices))
     geom = Geom(data)
     geom.addPrimitive(prim)
-    node = GeomNode("Humboldt")
-    node.addGeom(geom)
-    return node
+    if texture:
+        node.addGeom(geom, RenderState.make(TextureAttrib.make(texture)))
+    else:
+        node.addGeom(geom)
 
 
 class Viewer(ShowBase):
@@ -67,6 +117,7 @@ class Viewer(ShowBase):
         self.disableMouse()
         self.setBackgroundColor(*panda_rgba(GRASS))
         self.cam.node().setLens(OrthographicLens())
+        self.textures = road_textures(self.loader)
         self.model = None
         self.labels = []
         self.proposal = self.plain = False
@@ -91,7 +142,7 @@ class Viewer(ShowBase):
         )
         if not capture:
             self.help = OnscreenText(
-                text="  0-8  Places    9  Bay (click to explore)    Arrows  Move    Q/E  Orbit    O  Overhead    B  Bike study    Esc  Exit  ",
+                text="  0-8  Places    9  Bay    F1/F2  Pavement    Arrows  Move    Q/E  Orbit    O  Overhead    B  Bike study    Esc  Exit  ",
                 parent=self.a2dBottomLeft,
                 pos=(0.04, 0.095),
                 scale=0.034,
@@ -100,7 +151,7 @@ class Viewer(ShowBase):
                 bg=(0.08, 0.17, 0.19, 0.9),
             )
             for i, key in enumerate(VIEWS, 1):
-                self.accept(str(i % 10), self.select, [key])
+                self.accept(str(i % 10) if i <= 10 else f"f{i - 10}", self.select, [key])
             self.accept("escape", self.userExit)
             self.accept("o", self.overhead)
             self.accept("mouse1", self.explore)
@@ -210,14 +261,18 @@ class Viewer(ShowBase):
     def rebuild(self):
         start = time.perf_counter()
         self.loaded = self.center
+        materials = None
         if self.key == "bay":
             vertices = overview(self.region)
             vertices[:, :3] *= 0.001
         else:
-            vertices = District(
+            district = District(
                 self.region, self.center, self.radius, proposal=self.proposal, plain=self.plain
-            ).compile()
-        node = self.render.attachNewNode(upload(vertices))
+            )
+            vertices = district.compile()
+            if not self.plain:
+                materials = district.materials(vertices)
+        node = self.render.attachNewNode(upload(vertices, materials, self.textures))
         node.setTwoSided(True)
         if self.model:
             self.model.removeNode()
