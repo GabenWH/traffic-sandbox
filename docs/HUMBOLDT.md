@@ -97,7 +97,7 @@ stacked records are suppressed when drawing. Most heights, all decorative
 facades, yard limits and landscaping are estimates. The two inherited
 self-intersecting centerlines remain in the source geometry.
 
-**Bike study.** Teal represents a mapped lane tag. Orange is a hypothetical
+**Bike study.** White edge lines and occasional bicycle symbols indicate mapped lanes. Symbol spacing is illustrative. Green conflict patches require site evidence and none are assumed here. Orange is a hypothetical
 continuation on two sections of Sunset Avenue, ways 26321006 and 582320415.
 The source lacks a continuous lane tag there. This may reflect incomplete
 mapping. The [Annie and Mary Trail report](https://www.cityofarcata.org/DocumentCenter/View/9430/Annie-and-Mary-Trail-Project-Report#page=38)

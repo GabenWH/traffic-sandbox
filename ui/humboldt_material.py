@@ -59,8 +59,7 @@ void main(){
     }else if(kind==3){
         float chip=texture(chips,p/39.).r;
         float loss=fade*(.55+.97*(1.-chip)+.4*variation);
-        bool bike=base.g>base.r+.15;
-        vec3 paint=bike?vec3(.126,.566,.42):base.rgb;
+        vec3 paint=base.rgb;
         color=mix(paint,vec3(.432,.423,.393),clamp(loss,0.,.94));
         color+=variation*(.04+fade*.15);
     }else{

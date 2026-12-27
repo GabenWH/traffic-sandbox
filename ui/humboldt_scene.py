@@ -14,6 +14,7 @@ from shapely import LineString, Point, box
 from shapely.ops import nearest_points, substring
 
 from color_palette import panda_rgba
+from ui.bike_stencil import bicycle
 from ui.humboldt import ASSETS, project
 from ui.humboldt_places import CAMPUS, COVERED, STOPS, WALKS
 from ui.humboldt_routes import ANCHORS, PROPOSAL, graph, shortest
@@ -25,7 +26,6 @@ GRASS = "#98aa84"
 PAVING = "#ccc7b9"
 ASPHALT = "#878480"
 PAINT = "#fff9eb"
-CYCLE = "#459d85"
 STUDY = "#f49543"
 LAWNS = ("#899d77", "#9fae8a", "#859c7d", "#8aa17f", "#acb691")
 LEAVES = ("#47765a", "#53794f", "#697e4d", "#778d58", "#487666", "#486947")
@@ -414,7 +414,26 @@ class District:
         if major or has_bike or proposed:
             for side in (-1, 1):
                 if has_bike or proposed:
-                    stripe((width - 2.8) * side, STUDY if proposed else CYCLE, 4.45)
+                    if proposed:
+                        stripe((width - 2.8) * side, STUDY, 4.45)
+                    elif line.length >= 44:
+                        start = len(self.buf.triangles)
+                        for part in sh.get_parts(line.offset_curve((width - 2.5) * side)):
+                            if part.length < 44:
+                                continue
+                            count = ceil(part.length / 190)
+                            for i in range(count):
+                                d = part.length * (i + 0.5) / count
+                                a, b = part.interpolate(d - 1), part.interpolate(d + 1)
+                                angle = atan2(b.y - a.y, b.x - a.x)
+                                bicycle(
+                                    self.buf,
+                                    part.interpolate(d),
+                                    angle + (pi if side == 1 else 0),
+                                    self.z,
+                                    PAINT,
+                                )
+                        self.mark(start, SurfaceFinish.MARKING, road)
                     stripe((width - 5.25) * side, PAINT, 0.48)
                 else:
                     stripe((width - 1.2) * side, PAINT, 0.48)

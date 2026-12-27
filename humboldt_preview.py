@@ -298,7 +298,7 @@ class Viewer(ShowBase):
             else ""
         )
         if key == "sunset" and not plain:
-            suffix = "   /   Teal = mapped" + ("    Orange = proposal" if proposal else "")
+            suffix = "   /   White bike markings" + ("    Orange = proposal" if proposal else "")
         self.title.setText("  " + name + suffix + "  ")
         for label in self.labels:
             label.destroy()
