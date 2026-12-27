@@ -74,9 +74,11 @@ def upload(vertices, meta=None):
 
 
 class Viewer(ShowBase):
-    def __init__(self, region, shot, capture=False):
+    def __init__(self, region, shot, capture=False, *, replay=False):
         super().__init__(windowType="offscreen" if capture else "onscreen")
         self.region = region
+        self.replay = replay
+        self.replay_surfaces = ()
         self.disableMouse()
         self.setBackgroundColor(*panda_rgba(GRASS))
         self.cam.node().setLens(OrthographicLens())
@@ -289,7 +291,7 @@ class Viewer(ShowBase):
         self.key, self.plain, self.proposal = key, plain, proposal
         name, self.center, self.width, self.pitch, self.yaw = location or VIEWS[key]
         self.initial_pitch = self.pitch
-        self.radius = max(510, self.width * 0.98)
+        self.radius = max(510, self.width * (0.53 if self.replay else 0.98))
         suffix = (
             "   /   Proposed connection"
             if proposal
@@ -341,6 +343,8 @@ class Viewer(ShowBase):
             district = District(
                 self.region, self.center, self.radius, proposal=self.proposal, plain=self.plain
             )
+            district.display_cars = not self.replay
+            district.replay_surfaces = self.replay_surfaces
             vertices = district.compile()
             if not self.plain:
                 materials = district.materials(vertices)

@@ -219,6 +219,9 @@ def mansion(buf, z):
 
 
 class District:
+    display_cars = True
+    replay_surfaces = ()
+
     def __init__(self, region, center, radius, *, proposal=False, plain=False):
         self.region, self.center = region, Point(center)
         self.ground = self.z = region.ground
@@ -460,7 +463,7 @@ class District:
                     ]
                     self.buf.stroke([(x, y, self.z(x, y) + 0.93) for x, y in mark], PAINT, 1.85)
         self.mark(paint_start, SurfaceFinish.MARKING, road)
-        if road["kind"] != "service":
+        if self.display_cars and road["kind"] != "service":
             for distance in np.arange(rng.uniform(36, 65), path.length - 30, rng.uniform(72, 142)):
                 a, b = path.interpolate(distance - 1), path.interpolate(distance + 1)
                 angle = atan2(b.y - a.y, b.x - a.x)
@@ -662,6 +665,14 @@ class District:
                 if self.bounds.intersects(LineString(xy))
             )
         asphalt = sh.union_all(deck).buffer(6, quad_segs=4).buffer(-6, quad_segs=4)
+        # Optional supplied polygons fill only their declared extents. No inferred links.
+        shoulders = []
+        if self.replay_surfaces:
+            extra = []
+            for kind, shape in self.replay_surfaces:
+                if self.bounds.intersects(shape):
+                    (shoulders if kind == "shoulder" else extra).append(shape)
+            asphalt = sh.union_all([asphalt, *extra])
         walk = sh.union_all(sidewalk + paths)
         if self.bounds.intersects(box(-1400, 4000, -900, 4370)) and not self.plain:
             self.surface(box(-1290, 4122, -1040, 4200).buffer(8), "#c2b293", 0.19)
@@ -672,6 +683,7 @@ class District:
         self.blocked = sh.union_all(
             [
                 asphalt,
+                *shoulders,
                 walk,
                 box(-525, 3720, -236, 4250),
                 *[g.buffer(w + 5) for _, g, w in bridges],
@@ -680,6 +692,8 @@ class District:
         )
         sh.prepare(self.blocked)
         if not self.plain:
+            if shoulders:
+                self.surface(sh.union_all(shoulders), "#888575", 0.36)
             shoulder_start = len(self.buf.triangles)
             self.surface(walk, "#b2b3a0", 0.27)
             self.surface(walk.buffer(-1.1), PAVING, 0.32)

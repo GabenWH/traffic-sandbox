@@ -250,3 +250,41 @@ Existing truck, bus and pedestrian batches are retained. The regional
 editable runtime. A visual preference file affects neither saved topology nor
 commute demand. The grass, window and roof colors, roadside trees and pavement
 conditions are illustrative.
+
+## Recorded motion
+
+With the same SDK, FFmpeg with libx264 and the Panda3D EGL module available,
+run the following with a local pack. Choose an unused output filename. The
+export writes the first frame to a PNG with the same stem.
+
+```sh
+python humboldt_replay.py trace600.json junction.mp4 --size 1080
+```
+
+The white frame encloses 500 m by 500 m. North is up. The export adds margins
+for the title, attribution and clock. It disables all illustrative cars and
+submits one recorded snapshot to the native actor batches per video frame.
+All offscreen actors remain in the trace. No interpolation or turn prediction
+is applied. The regional map is context for the supplied motion, with
+approximate building heights and draped roads. Confirm the source network,
+bridge heights and connector coverage before analyzing any particular junction.
+
+A pack is UTF-8 JSON with the following fields.
+
+* `hz` must be 20. `origin` and `scale` must match the longitude/latitude origin
+  and feet per degree in `ui/humboldt.py`. The live Arcata import uses
+  `axis: "north"`. The Y-reflected elevation save uses `axis: "south"`.
+* `source` and `label` identify the run and camera. `center` is an x,y pair in
+  source feet and `start` is in simulated seconds.
+* `vehicles` maps string IDs to kind, color, length and width in feet.
+  Truck shapes can be specified separately. `frames` holds an array per tick
+  with one [ID, x, y, headingX, headingY, signal] row per active vehicle.
+  Heading is a unit vector. Signal uses native codes 0 through 3 for off,
+  left, right and hazards. Empty frames are valid.
+* Optional `deck_offsets` gives deck height above regional ground in feet
+  for every tick and pose, in matching order. Without it vehicles follow
+  ground. Elevated spans require supplied height evidence.
+* Optional `surfaces` contains supplemental ground polygons with `kind` equal
+  to road, connector or shoulder and `ring` holding source x,y pairs.
+  Paved polygons join the existing surface and shoulders remain below it.
+  No additional links are inferred or written to the simulation.
