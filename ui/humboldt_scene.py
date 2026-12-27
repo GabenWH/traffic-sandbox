@@ -39,6 +39,7 @@ class SurfaceFinish(IntEnum):
     LOCAL = 1
     HIGHWAY = 2
     MARKING = 3
+    SHOULDER = 4
 
 
 def tint(color, factor):
@@ -231,10 +232,15 @@ class District:
         # Ranges refer to existing triangles, never extra coplanar decals.
         self.material_ranges = []
         self.freeways = []
+        self.explicit_segments = []
 
-    def mark(self, start, material: SurfaceFinish):
+    def mark(self, start, material: SurfaceFinish, road=None):
         if not self.plain and len(self.buf.triangles) > start:
             self.material_ranges.append((start // 3, len(self.buf.triangles) // 3, material))
+            if road is not None:
+                self.explicit_segments.append(
+                    (start // 3, len(self.buf.triangles) // 3, road["id"])
+                )
 
     def materials(self, vertices):
         """Return one material per triangle. Preserve the original merged road mesh."""
@@ -337,7 +343,7 @@ class District:
         strip(0, 0.52, 2 * extent + 6, "#626966")
         begin = len(self.buf.triangles)
         strip(0, 0.7, 2 * extent, ASPHALT)
-        self.mark(begin, SurfaceFinish.HIGHWAY)
+        self.mark(begin, SurfaceFinish.HIGHWAY, road)
         for side in (1, -1):
             for part in sh.get_parts(path.offset_curve(side * (extent + 2))):
                 rail = [(x, y, deck(x, y)) for x, y in part.segmentize(9).coords]
@@ -393,7 +399,7 @@ class District:
 
             # Leave the proposed alignment legible as a study overlay.
             if color != STUDY:
-                self.mark(paint_start, SurfaceFinish.MARKING)
+                self.mark(paint_start, SurfaceFinish.MARKING, road)
 
         lane_width = road["width"]
         divider = (road["f"] - road["r"]) * lane_width * 0.5
@@ -431,7 +437,7 @@ class District:
                         for p in (path.interpolate(dist - 4), path.interpolate(dist + 4))
                     ]
                     self.buf.stroke([(x, y, self.z(x, y) + 0.93) for x, y in mark], PAINT, 1.85)
-        self.mark(paint_start, SurfaceFinish.MARKING)
+        self.mark(paint_start, SurfaceFinish.MARKING, road)
         if road["kind"] != "service":
             for distance in np.arange(rng.uniform(36, 65), path.length - 30, rng.uniform(72, 142)):
                 a, b = path.interpolate(distance - 1), path.interpolate(distance + 1)
@@ -652,10 +658,12 @@ class District:
         )
         sh.prepare(self.blocked)
         if not self.plain:
+            shoulder_start = len(self.buf.triangles)
             self.surface(walk, "#b2b3a0", 0.27)
             self.surface(walk.buffer(-1.1), PAVING, 0.32)
             self.surface(asphalt.buffer(2.4), "#7c8583", 0.39)
             self.surface(asphalt.buffer(1.65), "#e0d9c7", 0.47)
+            self.mark(shoulder_start, SurfaceFinish.SHOULDER)
         begin = len(self.buf.triangles)
         self.surface(asphalt, ASPHALT, 0.52)
         self.mark(begin, SurfaceFinish.LOCAL)

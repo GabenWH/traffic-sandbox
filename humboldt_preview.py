@@ -14,18 +14,16 @@ from panda3d.core import (
     GeomVertexData,
     GeomVertexFormat,
     OrthographicLens,
-    RenderState,
-    SamplerState,
     TextNode,
-    Texture,
-    TextureAttrib,
     loadPrcFileData,
 )
 
 from color_palette import panda_rgba
-from ui.humboldt import ASSETS, Region, unproject
+from ui.humboldt import Region, unproject
+from ui.humboldt_finish import Layer, SurfaceMap, preset
+from ui.humboldt_material import lookup, resources
 from ui.humboldt_places import PLACES
-from ui.humboldt_scene import GRASS, District, SurfaceFinish, overview
+from ui.humboldt_scene import GRASS, District, overview
 
 VIEWS = {
     "campus": ("Cal Poly Humboldt", (-1050, 4090), 1210, 52, -26),
@@ -46,56 +44,23 @@ VIEWS = {
     "bridge": ("Humboldt Bay   /   Samoa Bridge", (-22435, -20205), 515, 21, -31),
     "surface": ("McKinleyville   /   Manzanita Street", (-6644, 26470), 132, 32, 62),
     "crosswalk": ("Northtown   /   16th and H", (-2736, 3210), 145, 38, 13),
+    "hstreet": ("Arcata   /   H Street", (-2694, 3355), 94, 20, -46),
+    "gstreet": ("Eureka   /   G Street", (-24955, -22783), 104, 32, 12),
+    "eleventh": ("Eureka   /   11th and F", (-24841, -25078), 146, 29, -18),
+    "alliance": ("Arcata   /   Alliance Road", (-4375, 3729), 110, 26, 8),
+    "elk": ("Elk River Road", (-28762, -45032), 116, 20, 26),
+    "us101": ("McKinleyville   /   US 101", (-11408, 29931), 138, 18, 9),
 }
 
 
-def road_textures(loader):
-    textures = {}
-    for i, name in (
-        (SurfaceFinish.LOCAL, "asphalt"),
-        (SurfaceFinish.HIGHWAY, "highway"),
-        (SurfaceFinish.MARKING, "paint"),
-    ):
-        tex = loader.loadTexture(str(ASSETS / f"{name}.png"))
-        tex.setWrapU(Texture.WMRepeat)
-        tex.setWrapV(Texture.WMRepeat)
-        tex.setMinfilter(SamplerState.FTLinearMipmapLinear)
-        tex.setMagfilter(SamplerState.FTLinear)
-        tex.setAnisotropicDegree(4)
-        textures[i] = tex
-    return textures
-
-
-def upload(vertices, materials=None, textures=None):
+def upload(vertices, meta=None):
     node = GeomNode("Humboldt")
-    if materials is None:
-        batch(node, vertices, 0, None)
-    else:
-        faces = vertices.reshape(-1, 3, 7)
-        for kind in SurfaceFinish:
-            group = faces[materials == kind].reshape(-1, 7)
-            if len(group):
-                batch(node, group, kind, textures.get(kind))
-    return node
-
-
-def batch(node, vertices, kind, texture):
-    fmt = GeomVertexFormat.getV3c4t2() if texture else GeomVertexFormat.getV3c4()
+    fmt = GeomVertexFormat.getV3c4t2() if meta is not None else GeomVertexFormat.getV3c4()
     data = GeomVertexData("Humboldt", fmt, Geom.UHStatic)
     data.setNumRows(len(vertices))
-    packed = np.empty((len(vertices), 6 if texture else 4), np.float32)
-    if texture:
-        # Feet in the Arcata frame keep aggregate fixed across pans and rebuilds.
-        scale = 43.0 if kind == SurfaceFinish.MARKING else 192.0
-        # Skew both axes slightly so a straight block doesn't repeat every tile.
-        x, y = vertices[:, 0], vertices[:, 1]
-        packed[:, 4] = (x + 0.113 * y) / scale
-        packed[:, 5] = (y - 0.113 * x) / scale
-        if kind == SurfaceFinish.HIGHWAY:
-            vertices[:, 3:6] = (0.46, 0.46, 0.455)
-        if kind in (SurfaceFinish.LOCAL, SurfaceFinish.HIGHWAY):
-            age = np.sin(x * 0.019 + y * 0.011) * np.cos(y * 0.024 - x * 0.009)
-            vertices[:, 3:6] += age[:, None] * np.array([0.034, 0.028, 0.019], np.float32)
+    packed = np.empty((len(vertices), 6 if meta is not None else 4), np.float32)
+    if meta is not None:
+        packed[:, 4:] = np.repeat(meta, 3, axis=0)
     packed[:, :3] = vertices[:, :3]
     packed.view("uint8")[:, 12:16] = np.rint(vertices[:, 3:] * 255).clip(0, 255).astype("uint8")
     memoryview(data.modifyArray(0)).cast("B")[:] = packed.tobytes()
@@ -104,10 +69,8 @@ def batch(node, vertices, kind, texture):
     prim.addConsecutiveVertices(0, len(vertices))
     geom = Geom(data)
     geom.addPrimitive(prim)
-    if texture:
-        node.addGeom(geom, RenderState.make(TextureAttrib.make(texture)))
-    else:
-        node.addGeom(geom)
+    node.addGeom(geom)
+    return node
 
 
 class Viewer(ShowBase):
@@ -117,7 +80,12 @@ class Viewer(ShowBase):
         self.disableMouse()
         self.setBackgroundColor(*panda_rgba(GRASS))
         self.cam.node().setLens(OrthographicLens())
-        self.textures = road_textures(self.loader)
+        self.shader, self.textures = resources(self.loader)
+        self.layer = Layer()
+        self.sheet = self.paved = None
+        self.dim = False
+        self.editing = False
+        self.index = 0
         self.model = None
         self.labels = []
         self.proposal = self.plain = False
@@ -142,7 +110,7 @@ class Viewer(ShowBase):
         )
         if not capture:
             self.help = OnscreenText(
-                text="  0-8  Places    9  Bay    F1/F2  Pavement    Arrows  Move    Q/E  Orbit    O  Overhead    B  Bike study    Esc  Exit  ",
+                text="  0-9  Places    F1-F8  Roads    Arrows  Move    Q/E  Orbit    O  Above    B  Bike    - / =  Wear    P  Segment    L  Light    Esc  Exit  ",
                 parent=self.a2dBottomLeft,
                 pos=(0.04, 0.095),
                 scale=0.034,
@@ -168,7 +136,102 @@ class Viewer(ShowBase):
             ]:
                 self.accept(event, self.move, [dx, dy, spin])
                 self.accept(event + "-repeat", self.move, [dx, dy, spin])
+            self.panel = OnscreenText(
+                text="",
+                parent=self.a2dTopLeft,
+                pos=(0.055, -0.17),
+                scale=0.043,
+                align=TextNode.ALeft,
+                fg=(1, 0.98, 0.88, 1),
+                bg=(0.055, 0.12, 0.14, 0.94),
+                mayChange=True,
+            )
+            self.reticle = OnscreenText(
+                text="+", pos=(0, -0.014), scale=0.06, fg=(1, 0.94, 0.68, 1), shadow=(0, 0, 0, 1)
+            )
+            self.accept("l", self.light)
+            for key, delta in (("-", -10), ("=", 10), ("backspace", 0)):
+                self.accept(key, self.preview, [delta])
+            for key in ("p", "tab", ",", ".", "enter", "delete"):
+                self.accept(key, self.segment, [key])
             self.select(shot)
+
+    fields = ("wear", "patch", "seal", "fade")
+
+    def update_panel(self, message=""):
+        if not hasattr(self, "panel"):
+            return
+        lines = []
+        if self.dim:
+            lines.append("Overcast light")
+        if self.layer.preview is not None:
+            lines.append(
+                f"Global wear preview   {self.layer.preview} / 100     Backspace restores segments"
+            )
+        if self.editing and self.sheet:
+            row = self.sheet.nearest(self.center)
+            if row:
+                f = self.layer.get(row)
+                name = row["id"].partition("|")[0]
+                lines.append(f"{row['name']}    {name}    /    {preset(row)} preset")
+                lines.append(
+                    "     ".join(
+                        f"{field.upper() if i == self.index else field}  {getattr(f, field)}"
+                        for i, field in enumerate(self.fields)
+                    )
+                )
+                lines.append(
+                    "Tab  Field     , / .  Adjust     Delete  Reset segment     Enter  Save layer"
+                )
+        if self.layer.error or message:
+            lines.append(self.layer.error or message)
+        self.panel.setText("\n".join("  " + line + "  " for line in lines))
+        if self.editing and self.sheet:
+            self.reticle.show()
+        else:
+            self.reticle.hide()
+
+    def light(self):
+        self.dim = not self.dim
+        factors = (0.78, 0.836, 0.903, 1) if self.dim else (1, 1, 1, 1)
+        self.render.setColorScale(*factors)
+        self.setBackgroundColor(*(a * b for a, b in zip(panda_rgba(GRASS), factors)))
+        self.update_panel()
+
+    def preview(self, delta):
+        current = self.layer.preview if self.layer.preview is not None else 50
+        self.layer.preview = min(100, max(0, current + delta)) if delta else None
+        self.refresh_finish()
+        self.update_panel()
+
+    def segment(self, action):
+        if action == "p":
+            self.editing = not self.editing
+            self.update_panel()
+            return
+        if not self.editing or not self.sheet:
+            return
+        row = self.sheet.nearest(self.center)
+        if not row:
+            return
+        if action == "tab":
+            self.index = (self.index + 1) % len(self.fields)
+            self.update_panel()
+            return
+        if action == "enter":
+            try:
+                self.layer.save()
+                self.update_panel("Saved all segment overrides")
+            except (ValueError, OSError) as exc:
+                self.update_panel(str(exc))
+            return
+        self.layer.preview = None
+        if action == "delete":
+            self.layer.overrides.pop(row["id"], None)
+        else:
+            self.layer.edit(row, self.fields[self.index], 5 if action == "." else -5)
+        self.refresh_finish()
+        self.update_panel("Session changes   /   Enter to save")
 
     def explore(self):
         if self.key != "bay" or not self.mouseWatcherNode.hasMouse():
@@ -202,10 +265,11 @@ class Viewer(ShowBase):
         if np.linalg.norm(np.subtract(self.center, self.loaded)) > self.radius * 0.22:
             self.rebuild()
         self.aim()
+        self.update_panel()
 
     def zoom(self, factor):
         if self.key != "bay":
-            self.width = min(self.radius * 1.17, max(140, self.width * factor))
+            self.width = min(self.radius * 1.17, max(65, self.width * factor))
             self.aim()
 
     def aim(self):
@@ -257,6 +321,14 @@ class Viewer(ShowBase):
                 )
         self.rebuild()
         self.aim()
+        self.update_panel()
+
+    def refresh_finish(self):
+        if self.paved:
+            self.paved.setShaderInput("profiles", lookup(self.sheet.table(self.layer)))
+            self.paved.setShaderInput(
+                "preview", -1.0 if self.layer.preview is None else self.layer.preview * 0.01
+            )
 
     def rebuild(self):
         start = time.perf_counter()
@@ -272,7 +344,27 @@ class Viewer(ShowBase):
             vertices = district.compile()
             if not self.plain:
                 materials = district.materials(vertices)
-        node = self.render.attachNewNode(upload(vertices, materials, self.textures))
+        self.sheet = self.paved = None
+        if materials is None:
+            node = self.render.attachNewNode(upload(vertices))
+        else:
+            self.sheet = SurfaceMap(district)
+            faces = vertices.reshape(-1, 3, 7)
+            active = materials != 0
+            meta = np.zeros((len(faces), 2), np.float32)
+            meta[:, 0] = materials
+            for first, end, key in district.explicit_segments:
+                meta[first:end, 1] = self.sheet.slot.get(key, 0)
+            node = self.render.attachNewNode(upload(faces[~active].reshape(-1, 7)))
+            if active.any():
+                self.paved = node.attachNewNode(upload(faces[active].reshape(-1, 7), meta[active]))
+                self.paved.setShader(self.shader)
+                for name, tex in self.textures.items():
+                    self.paved.setShaderInput(name, tex)
+                self.paved.setShaderInput("ownership", lookup(self.sheet.raster()))
+                a, b, c, d = self.sheet.bounds
+                self.paved.setShaderInput("extent", a, b, c - a, d - b)
+                self.refresh_finish()
         node.setTwoSided(True)
         if self.model:
             self.model.removeNode()
@@ -306,9 +398,14 @@ def main(view="campus", capture=None):
             if key == "street"
             else ["", "-plain", "-proposal"]
             if key == "sunset"
+            else ["", "-overcast"]
+            if key == "alliance"
             else [""]
         ):
             viewer.select(key, plain=suffix == "-plain", proposal=suffix == "-proposal")
+            if suffix == "-overcast":
+                viewer.light()
+                viewer.title.setText("  Arcata   /   Alliance Road   /   Overcast light  ")
             viewer.graphicsEngine.renderFrame()
             start = time.perf_counter()
             for _ in range(8):
@@ -317,4 +414,6 @@ def main(view="campus", capture=None):
             print("Frame ms, 8 samples:", round((time.perf_counter() - start) * 125, 2), flush=True)
             if not viewer.win.saveScreenshot(str(capture / (key + suffix + ".png"))):
                 raise RuntimeError("Could not write capture")
+            if suffix == "-overcast":
+                viewer.light()
     viewer.destroy()

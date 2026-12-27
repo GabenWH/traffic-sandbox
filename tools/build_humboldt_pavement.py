@@ -1,4 +1,4 @@
-"""Bake seamless grayscale detail for the Humboldt viewer. Requires NumPy and Pillow."""
+"""Bake seamless procedural detail for the Humboldt viewer. Requires NumPy and Pillow."""
 
 import math
 from pathlib import Path
@@ -65,6 +65,10 @@ def bake():
         paint(points, draw.choice([81, 94, 100, 110, 145]))
         paint(points + [points[0]], draw.randint(53, 97), draw.choice([1, 2]))
 
+    patch = repairs.copy()
+    repairs = Image.new("L", (size, size), 0)
+    ink = ImageDraw.Draw(repairs)
+
     def fissure(x, y, angle, count, width):
         pts = [(x, y)]
         for _ in range(count):
@@ -75,7 +79,7 @@ def bake():
             pts.append((x, y))
             if width > 1 and draw.random() < 0.065:
                 fissure(x, y, angle + draw.choice([-1, 1]), draw.randrange(4, 13), 1)
-        paint(pts, draw.randint(39, 83), width)
+        paint(pts, draw.randint(158, 254), width)
 
     for _ in range(126):
         fissure(
@@ -85,14 +89,14 @@ def bake():
             draw.randrange(7, 34),
             draw.choice([1, 1, 2, 2, 3]),
         )
-    seams = np.asarray(repairs.filter(ImageFilter.GaussianBlur(0.48)), dtype=np.float32) - 128
-    aggregate = rng.normal(0, 15, (size, size))
-    save("asphalt.png", mix + seams + aggregate)
-    # Less contrast and much less crack seal on higher speed surfaces.
-    save(
-        "highway.png",
-        217 + 0.64 * (mix[::2, ::2] - 205) + 0.31 * seams[::2, ::2] + aggregate[::2, ::2] * 0.62,
-    )
+    # Luminance, cold patch edges, crack network, and a wider repair strip.
+    aggregate = rng.normal(0, 23, (size, size))
+    grit = Image.fromarray((mix - 77 + aggregate).clip(0, 255).astype("uint8"))
+    sealed = repairs.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(0.9))
+    atlas = Image.merge("RGBA", (grit, patch, repairs, sealed))
+    Image.merge(
+        "RGBA", tuple(ch.resize((1024, 1024), Image.Resampling.LANCZOS) for ch in atlas.split())
+    ).save(OUT / "road_masks.png")
     flakes = (
         212 + 21 * noise(512, rng, 10) + 17 * noise(512, rng, 60) + rng.normal(0, 21, (512, 512))
     )
