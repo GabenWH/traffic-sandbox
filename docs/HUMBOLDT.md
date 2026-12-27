@@ -217,3 +217,36 @@ submissions after one warmup. An offline llvmpipe run drew 259,567 campus
 triangles (4.77 s build, 29 ms per submission) and 158,033 overview triangles
 (0.93 s, 26 ms). These short runs exclude interactive panning and simulation.
 No physical GTX 1070 measurement is available.
+
+## Editable Arcata game on this branch
+
+Launch the production game using Python, Tk and the matching Panda3D C++ SDK
+described in [the native setup](../native/viewer/README.md).
+
+```sh
+python freeway_simulator.py --scenario arcata --households 512
+```
+
+Click **3D roads**. The map uses the actual workday and may initially show only
+parked cars. At 512 households the seed 42 test scheduled the first departure
+about 308 simulated seconds after startup. Omit the household option for the
+standard population. The same renderer is available through **Open map** and
+`--open-map saves/Arcata-elevation-parking.json`.
+
+With the 3D viewport focused, F9 compares original and coastal static materials.
+F11 and F12 lower and raise wear preview. F10 clears the preview and reloads the
+regional segment settings by full road ID. F9 also hides decorative roadside
+planting and walk surfaces. The game's pedestrian lane paths determine where
+the walks appear. These paths may reflect importer defaults. On mapped bicycle
+roads the game draws white edge lines within the existing road width. The
+regional exhibit has room for white stencils on its wider mapped lane strips.
+Neither view assumes any green conflict paint.
+
+The game keeps the native vehicle snapshot, instancing, dimensions, paint,
+signals, camera, editor and route heights. The shared simplified passenger body
+uses the H Street geometry. The detailed separate NYC fleet is not bundled.
+Existing truck, bus and pedestrian batches are retained. The regional
+`--scenario humboldt` remains a visual reference and has no countywide
+editable runtime. A visual preference file affects neither saved topology nor
+commute demand. The grass, window and roof colors, roadside trees and pavement
+conditions are illustrative.

@@ -18,6 +18,17 @@ void* nv_create(void* root,void* camera){
     }catch(const std::exception& e){error=e.what();return nullptr;}
 }
 void nv_destroy(void* p){delete static_cast<ViewerScene*>(p);}
+int nv_passenger(void* p,const NVVertex* v,int count){
+    return checked([&]{
+        auto& scene=get(p);
+        if(!v || count<3 || count%3 || !scene.batches.empty() || !scene.parked_batches.empty())
+            throw std::invalid_argument("Install a passenger mesh before actor upload");
+        scene.passenger.assign(v,v+count);
+    });
+}
+int nv_surfaces(void* p,const NVVertex* t,int nt,const NVVertex* l,int nl,const NVSurface* m){
+    return checked([&]{get(p).replace_static(t,nt,l,nl,m);});
+}
 int nv_static(void* p,const NVVertex* t,int nt,const NVVertex* l,int nl){return checked([&]{get(p).replace_static(t,nt,l,nl);});}
 int nv_register(void* p,const NVVisual* v,const double* heights,int count){return checked([&]{if(!v)throw std::invalid_argument("Missing visual");get(p).register_vehicle(*v,heights,count);});}
 int nv_clear_metadata(void* p){return checked([&]{get(p).clear_metadata();});}

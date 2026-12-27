@@ -8,7 +8,7 @@ from panda3d.core import (NativeWindowHandle,Point2,Point3,Vec3,WindowProperties
 from color_palette import Palette,panda_rgba
 from land_ports import land_port_focus_point
 from native_viewer import NativeScene
-from .scene_buffers import compile_city,GeometryBuffer
+from .scene_buffers import GeometryBuffer
 from .scene_presenter import ScenePresenter
 from .sky import SkyDome
 from .camera3d import OrbitCamera,map_to_panda,panda_to_map,ray_to_height
@@ -35,6 +35,8 @@ class _OffscreenFrame:
 
 
 class PandaWorldView:
+    finishes = None
+
     def __init__(self,parent=None,*,mode='perspective',offscreen=False,width=960,height=640,audio=None):
         self.frame=_OffscreenFrame(width,height) if offscreen else tk.Frame(
             parent, width=width, height=height, bg=Palette.ROAD_SURFACE)
@@ -52,7 +54,10 @@ class PandaWorldView:
         self.orbit=OrbitCamera((2500,1750,0));self.map_view=Viewport(0,0,1)
         self.mode=mode;self.city=None;self.overlay_canvas=None
         self.sky=None
-        self.native_scene=NativeScene(self.base.render,self.base.cam)
+        from .live_surfaces import LiveSurfaces
+        self.world=self.base.render.attachNewNode("editable-map")
+        self.native_scene=NativeScene(self.world,self.base.cam)
+        self.finishes=LiveSurfaces(self)
         self.presenter=ScenePresenter(self.native_scene)
         self.overlay_scene=NativeScene(self.base.pixel2d)
         self.preview_scene=NativeScene(self.base.render)
@@ -181,10 +186,17 @@ class PandaWorldView:
     def show_city(self,city):
         if self.city is not city:self.orbit.target=(*land_port_focus_point(city),0)
         self.audio.set_city(city)
-        triangles,lines=compile_city(city)
-        self.native_scene.replace_static(triangles,lines)
+        if self.finishes is None:
+            from .scene_buffers import compile_city
+            self.native_scene.replace_static(*compile_city(city))
+        else:
+            self.finishes.install(city)
         self.city=city;self.presenter.invalidate()
-        self.base.setBackgroundColor(*panda_rgba(city.terrain.grass_color));self._apply_camera()
+        if self.finishes:
+            self.finishes.apply()
+        else:
+            self.base.setBackgroundColor(*panda_rgba(city.terrain.grass_color))
+        self._apply_camera()
 
     def update_road_vehicles(self,simulation,running=True):
         if not getattr(self,'_closed',False) and self.city is not None:
@@ -194,7 +206,9 @@ class PandaWorldView:
 
     def set_mode(self,mode):
         if mode not in ('map','perspective'):raise ValueError('Unknown Panda camera mode')
-        self.mode=mode;self._apply_camera()
+        self.mode=mode
+        if self.finishes: self.finishes.apply()
+        self._apply_camera()
 
     def _apply_camera(self):
         if self.base.camera is None or self.base.camera.isEmpty():return
@@ -271,6 +285,7 @@ class PandaWorldView:
         else:
             self.audio.stop()
         self.base.taskMgr.remove(self._presentation_task_name)
+        self.finishes.verges.close()
         self.native_scene.close();self.overlay_scene.close();self.preview_scene.close()
         if self.sky is not None:self.sky.close()
         if self.base.win is not None:self.base.closeWindow(self.base.win)

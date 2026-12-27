@@ -194,9 +194,9 @@ def _stop_sign(buf, position, right, z):
                         point(w-nx,h-ny,.065), point(u-nx,v-ny,.065))], Palette.WHITE)
 
 
-def compile_city(city):
+def compile_city(city, *, surfaces=None):
     """Return owned contiguous triangle/line buffers, each row XYZ + RGBA."""
-    buf=GeometryBuffer()
+    buf=surfaces if surfaces is not None else GeometryBuffer()
     left, bottom, right, top = 0., 0., city.width, city.height
     for road in city.roads:
         margin = max(road.width, 64)
@@ -215,6 +215,7 @@ def compile_city(city):
                 roundabouts_by_road.setdefault(approach.id, []).append(junction)
     decks_by_road = {}
     for road in city.roads:
+        if surfaces is not None: surfaces.road(road)
         decks = decks_by_road[road.id] = road_deck_quads(road)
         sides=[]
         for a,b,c,d in decks:
@@ -240,6 +241,7 @@ def compile_city(city):
                        Palette.ROAD_DIVIDER if opposing else Palette.ROAD_MARKING,
                        .45, () if opposing else (10,20))
     for junction in city.intersections:
+        if surfaces is not None: surfaces.junction(junction)
         if junction.kind is IntersectionKind.ROUNDABOUT:
             for quads,color in zip(roundabout_deck_quads(junction),
                 [Palette.ROAD_SURFACE,Palette.ROAD_EDGE,Palette.ROUNDABOUT_ISLAND]):buf.quads(quads,color)
@@ -279,10 +281,12 @@ def compile_city(city):
                 buf.stroke([(*p, z+.12) for p in bar], Palette.ROAD_MARKING, 1.5)
             _stop_sign(buf, sign, right, z)
     for bulb in city.cul_de_sacs:
+        if surfaces is not None: surfaces.junction(bulb)
         pavement,curb=cul_de_sac_deck_quads(bulb)
         buf.quads(pavement,Palette.ROAD_SURFACE)
         buf.quads(curb,Palette.ROAD_EDGE)
     for road in city.roads:
+        if surfaces is not None: surfaces.road(road)
         for arrow in right_turn_arrows(road):
             buf.stroke([(*p,road.elevation_at(p)+.32) for p in arrow],Palette.ROAD_MARKING,1.15)
         if road.phase is BuildablePhase.DEMOLISHING:
@@ -291,6 +295,7 @@ def compile_city(city):
     roads = {r.id: r for r in city.roads}
     for lot in city.parking_lots:
         road = roads.get(lot.road_id)
+        if surfaces is not None: surfaces.road(road)
         if frontage := lot.curb_frontage(road):
             pavement, rim, stripes = frontage
             def on_deck(p, offset):
@@ -319,7 +324,9 @@ def compile_city(city):
                 buf.stroke([(*a,lot.elevation+.09),(*b,lot.elevation+.09)],Palette.ROAD_MARKING,.34)
     lot_heights = {lot.id: lot.elevation for lot in city.parking_lots}
     for building in city.buildings:
+        if surfaces is not None: surfaces.building(building)
         _building(buf, building, lot_heights.get(building.parking_lot_id, 0))
+    if surfaces is not None: surfaces.vegetation()
     for i,(x,y) in enumerate(city.terrain.trees):_tree(buf,i,x,y)
     for x,y in land_port_positions(city):
         for dy in (-14,14):buf.line([(x+12,y+dy,.5),(x+12,y+dy,34)],'#ffd166')

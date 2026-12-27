@@ -10,6 +10,7 @@
 #include <cstdint>
 
 struct NVVertex { float x,y,z,r,g,b,a; };
+struct NVSurface { float kind,slot; };
 struct NVVisual { int handle,shape,cargo,workers; float length,width,height,r,g,b,load; };
 struct NVParked { NVVisual visual; double x,y,z,hx,hy; };
 struct NVPose { int handle,kind; double x,y,z,hx,hy; };
@@ -39,7 +40,7 @@ class ViewerScene {
 public:
     ViewerScene(const NodePath &root,const NodePath &camera);
     ~ViewerScene();
-    void replace_static(const NVVertex*,int,const NVVertex*,int);
+    void replace_static(const NVVertex*,int,const NVVertex*,int,const NVSurface* = nullptr);
     void register_vehicle(const NVVisual&,const double*,int);
     void clear_metadata();
     void replace_parked(const NVParked*,int);
@@ -53,6 +54,7 @@ public:
     std::map<int,NVActor> actors;
     std::map<std::array<int,6>,NVBatch> batches,parked_batches;
     std::vector<NVPose> poses;
+    std::vector<NVVertex> passenger;
     NVStats stats{};
 private:
     struct ParkedSlot { NVBatchKey key; std::size_t offset; };
@@ -71,5 +73,5 @@ private:
     void upload(std::map<std::array<int,6>,NVBatch>&,int=-1);
 };
 
-NodePath nv_geometry(const std::vector<NVVertex>&,bool,const NodePath&,const std::string&);
+NodePath nv_geometry(const std::vector<NVVertex>&,bool,const NodePath&,const std::string&,const std::vector<NVSurface>* = nullptr);
 std::vector<NVVertex> nv_model(const NVVisual&);

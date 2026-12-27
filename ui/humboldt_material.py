@@ -10,11 +10,13 @@ in vec4 p3d_Vertex;
 in vec4 p3d_Color;
 in vec2 p3d_MultiTexCoord0;
 out vec2 pos;
+out float elevation;
 out vec4 base;
 flat out vec2 meta;
 void main(){
     gl_Position=p3d_ModelViewProjectionMatrix*p3d_Vertex;
     pos=p3d_Vertex.xy;
+    elevation=p3d_Vertex.z;
     base=p3d_Color;
     meta=p3d_MultiTexCoord0;
 }
@@ -25,14 +27,22 @@ uniform sampler2D pavement, chips, ownership, profiles;
 uniform vec4 extent, p3d_ColorScale;
 uniform float preview;
 in vec2 pos;
+in float elevation;
 in vec4 base;
 flat in vec2 meta;
 out vec4 result;
 void main(){
+#ifdef GAME
+    if(meta.x<.5){result=base;return;}
+    if(meta.x>4.5){result=cityFinish(int(meta.x+.5));return;}
+    vec4 road=vec4(0.);
+    int slot=int(meta.y+.5);
+#else
     vec2 uv=(pos-extent.xy)/extent.zw;
     vec4 road=texture(ownership,uv);
     int slot=int(meta.y+.5);
     if(slot==0) slot=int(road.r*255.+.5)+256*int(road.g*255.+.5);
+#endif
     vec4 controls=texelFetch(profiles,ivec2(slot,0),0)*2.55;
     vec4 flags=texelFetch(profiles,ivec2(slot,1),0);
     float wear=preview<0.?controls.x:preview;
@@ -82,8 +92,12 @@ void main(){
 """
 
 
-def resources(loader):
-    shader = Shader.make(Shader.SL_GLSL, VERTEX, FRAGMENT)
+def resources(loader, game=False):
+    fragment = FRAGMENT
+    if game:
+        from ui.live_surfaces import CITY_GLSL
+        fragment = fragment.replace("void main(){", CITY_GLSL + "\nvoid main(){")
+    shader = Shader.make(Shader.SL_GLSL, VERTEX, fragment)
     textures = {}
     for name, path in (("pavement", "road_masks.png"), ("chips", "paint.png")):
         tex = loader.loadTexture(Filename.fromOsSpecific(str(ASSETS / path)))

@@ -13,11 +13,15 @@
 #include <algorithm>
 
 NodePath nv_geometry(const std::vector<NVVertex>& vertices,bool lines,
-                     const NodePath& parent,const std::string& name) {
-    PT(GeomVertexData) data=new GeomVertexData(name,GeomVertexFormat::get_v3c4(),Geom::UH_static);
+                     const NodePath& parent,const std::string& name,const std::vector<NVSurface>* surfaces) {
+    PT(GeomVertexData) data=new GeomVertexData(name,surfaces?GeomVertexFormat::get_v3c4t2():GeomVertexFormat::get_v3c4(),Geom::UH_static);
     data->set_num_rows(static_cast<int>(vertices.size()));
     GeomVertexWriter p(data,"vertex"),c(data,"color");
     for(const auto& v:vertices){p.add_data3(v.x,v.y,v.z);c.add_data4(v.r,v.g,v.b,v.a);}
+    if(surfaces){
+        GeomVertexWriter uv(data,"texcoord");
+        for(const auto& f:*surfaces)for(int j=0;j<3;++j)uv.add_data2(f.kind,f.slot);
+    }
     PT(GeomPrimitive) prim;
     if(lines)prim=new GeomLines(Geom::UH_static);else prim=new GeomTriangles(Geom::UH_static);
     int size=lines?2:3;
@@ -42,10 +46,11 @@ void ViewerScene::set_bounds(double l,double t,double r,double b){
     bounded=std::isfinite(l)&&std::isfinite(t)&&std::isfinite(r)&&std::isfinite(b);
     bounds={l,t,r,b};
 }
-void ViewerScene::replace_static(const NVVertex* triangles,int nt,const NVVertex* lines,int nl){
+void ViewerScene::replace_static(const NVVertex* triangles,int nt,const NVVertex* lines,int nl,const NVSurface* materials){
     if(nt<0||nl<0||nt%3||nl%2||(!triangles&&nt)||(!lines&&nl))throw std::invalid_argument("Invalid static geometry counts");
     using Key=std::tuple<int,int,int>;
     std::map<Key,std::vector<NVVertex>> cells;
+    std::map<Key,std::vector<NVSurface>> surfaces;
     auto append=[&](const NVVertex* data,int count,int step,int kind){
         for(int i=0;i<count;i+=step){
             double x=0,y=0;
@@ -54,14 +59,20 @@ void ViewerScene::replace_static(const NVVertex* triangles,int nt,const NVVertex
                 for(float value:values)if(!std::isfinite(value))throw std::invalid_argument("Non-finite static geometry");
                 x+=v.x;y+=v.y;
             }
-            auto &out=cells[{static_cast<int>(std::floor(x/step/500)),static_cast<int>(std::floor(y/step/500)),kind}];
+            Key key{static_cast<int>(std::floor(x/step/500)),static_cast<int>(std::floor(y/step/500)),kind};
+            auto &out=cells[key];
+            if(materials && !kind)surfaces[key].push_back(materials[i/3]);
             out.insert(out.end(),data+i,data+i+step);
         }
     };
     append(triangles,nt,3,0);append(lines,nl,2,1);
     // Construct a detached replacement first: malformed data cannot erase the world.
     NodePath replacement("static");
-    for(const auto& entry:cells)nv_geometry(entry.second,std::get<2>(entry.first)!=0,replacement,"cell");
+    for(const auto& entry:cells){
+        bool line=std::get<2>(entry.first)!=0;
+        nv_geometry(entry.second,line,replacement,line?"line":"cell",
+                    materials && !line ? &surfaces.at(entry.first):nullptr);
+    }
     static_root.remove_node();static_root=replacement;static_root.reparent_to(world);
     stats.static_geoms=static_cast<int>(cells.size());stats.static_triangles=nt/3;stats.static_lines=nl/2;
 }

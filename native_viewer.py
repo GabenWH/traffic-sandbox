@@ -162,6 +162,8 @@ def _library():
     P=C.c_void_p;I=C.c_int;D=C.c_double
     signatures={
         'nv_abi':(I,[]),'nv_error':(C.c_char_p,[]),'nv_create':(P,[P,P]),'nv_destroy':(None,[P]),
+        'nv_passenger':(I,[P,P,I]),
+        'nv_surfaces':(I,[P,P,I,P,I,P]),
         'nv_static':(I,[P,P,I,P,I]),'nv_register':(I,[P,C.POINTER(Visual),P,I]),
         'nv_clear_metadata':(I,[P]),'nv_parked':(I,[P,C.POINTER(Parked),I]),
         'nv_patch_parked':(I,[P,C.POINTER(Parked),I,C.POINTER(I),I]),
@@ -210,6 +212,20 @@ class NativeScene:
     def replace_static(self,triangles,lines):
         triangles,lines=_vertices(triangles),_vertices(lines)
         self._call('nv_static',triangles.ctypes.data,len(triangles),lines.ctypes.data,len(lines))
+
+    def passenger_template(self, vertices):
+        data = _vertices(vertices)
+        if not np.isfinite(data).all():
+            raise ValueError('Invalid passenger vertices')
+        self._call('nv_passenger', data.ctypes.data, len(data))
+
+    def replace_surfaces(self, triangles, lines, meta):
+        triangles, lines = _vertices(triangles), _vertices(lines)
+        meta = np.ascontiguousarray(meta, dtype=np.float32)
+        if meta.shape != (len(triangles)//3, 2) or not np.isfinite(meta).all():
+            raise ValueError('Require one finite material and segment pair per triangle')
+        self._call('nv_surfaces', triangles.ctypes.data, len(triangles),
+                   lines.ctypes.data, len(lines), meta.ctypes.data)
 
     def register_vehicle(self,handle,appearance,length,width,color,heights):
         heights=np.ascontiguousarray(heights,dtype=np.float64)

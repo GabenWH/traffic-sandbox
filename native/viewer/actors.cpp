@@ -140,7 +140,8 @@ NVBatch& ViewerScene::batch(std::map<std::array<int,6>,NVBatch>& groups,const NV
     PT(GeomVertexFormat) format=new GeomVertexFormat();format->add_array(vertex);format->add_array(inst);
     auto registered=GeomVertexFormat::register_format(format);
     PT(GeomVertexData) data=new GeomVertexData("instances",registered,Geom::UH_stream);
-    auto model=nv_model(v);data->modify_array(0)->set_num_rows(static_cast<int>(model.size()));
+    auto model=v.shape==0 && !passenger.empty() ? passenger : nv_model(v);
+    data->modify_array(0)->set_num_rows(static_cast<int>(model.size()));
     GeomVertexWriter p(data,"vertex"),c(data,"color");
     for(const auto& point:model){p.add_data3(point.x,point.y,point.z);c.add_data4(point.r,point.g,point.b,point.a);}
     PT(GeomTriangles) triangles=new GeomTriangles(Geom::UH_static);

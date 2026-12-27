@@ -119,11 +119,11 @@ def canopy(tall, variant):
     return buf.arrays()[0]
 
 
-def car(buf, p, heading, z, rng):
-    """Faceted glasshouse, belt line and tapered bumpers. Display traffic only."""
+def car(buf, p, heading, z, rng, *, template=False):
+    """Shared body for regional illustrations and the native instance template."""
     x, y = p
     u, v = cos(heading), sin(heading)
-    color = rng.choice(PAINTS)
+    color = "#ffffff" if template else rng.choice(PAINTS)
 
     def at(a, b, h):
         return x + a * u - b * v, y + a * v + b * u, z + h
@@ -163,9 +163,12 @@ def car(buf, p, heading, z, rng):
                 ],
                 "#222934",
             )
+        if template:
+            for a in (7.3, -7.3):
+                buf.quads([[(a, side*b, h) for b,h in ((1.8,1.3),(2.35,1.3),(2.35,2.0),(1.8,2.0))]],"#ffb000")
         for a, c in ((7.25, "#fff7d7"), (-7.3, "#fd5c44")):
             buf.quads(
-                [[at(a, side * b, h) for b, h in ((0.9, 1.5), (2.3, 1.5), (2.3, 2.2), (0.9, 2.2))]],
+                [[at(a, side * b, h) for b, h in ((0.9, 1.5), (1.8 if template else 2.3, 1.5), (1.8 if template else 2.3, 2.2), (0.9, 2.2))]],
                 c,
             )
 
