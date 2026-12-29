@@ -1,0 +1,9 @@
+*.zip
+*.json
+*.gz
+*.csv
+*.npz
+*.npy
+*.log
+*.env
+__pycache__/

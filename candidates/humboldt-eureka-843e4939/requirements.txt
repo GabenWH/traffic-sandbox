@@ -1,0 +1,7 @@
+numpy==2.3.5
+scipy==1.17.0
+pandas==2.2.3
+pyproj==3.8.0
+shapely==2.1.2
+moderngl==5.13.0
+glcontext==3.3.0

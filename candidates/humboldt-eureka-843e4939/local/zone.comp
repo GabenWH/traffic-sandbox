@@ -1,0 +1,27 @@
+#version 430
+layout(local_size_x=1) in;
+layout(std430,binding=0)readonly buffer Inputs {int x[];};
+layout(std430,binding=1)buffer Outputs {int y[];};
+int brake(int v){int n=max(0,(v-1)/15);return n*v-15*n*(n+1)/2;}
+int limitAt(int gap,int v){
+ int lo=max(v-15,0),hi=v+7;
+ if(gap<brake(v))return -1;
+ while(lo<hi){int m=(lo+hi+1)/2;if(m+brake(m)<=gap)lo=m;else hi=m-1;}
+ return lo;
+}
+void main(){
+ // One atomic pair transaction on a common physical resource. Native controls still govern entry.
+ int owner=x[0];int cap[2];bool request[2];
+ for(int i=0;i<2;i++){
+  int k=1+i*6;int at=x[k],v=x[k+1],gate=x[k+2],rear=x[k+3];
+  if(owner==i && (at>=rear))owner=-1;
+  request[i]=at<rear && gate-at<=v+7+brake(v+7) && x[k+4]!=0 && x[k+5]==0;
+ }
+ if(owner<0){int first=x[13];if(request[first])owner=first;else if(request[1-first])owner=1-first;}
+ y[0]=owner;
+ for(int i=0;i<2;i++){
+  int k=1+i*6;
+  bool mustWait=owner!=i && x[k]<x[k+3] && x[k+5]==0;
+  y[i+1]=mustWait?limitAt(x[k+2]-x[k],x[k+1]):x[k+1]+7;
+ }
+}
